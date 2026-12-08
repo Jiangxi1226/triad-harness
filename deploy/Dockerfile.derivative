@@ -1,0 +1,47 @@
+# 衍生 demo 镜像：Node + Bun + Python Mock，预装 pi / omp / oh-my-pi / jamwil。
+# 构建：docker build -f deploy/Dockerfile.derivative -t agent-derivative:local .
+# 运行：docker compose -f deploy/compose.test.yml --profile demos run --rm demos
+#
+# 不依赖 apt：桥接网络下 deb.debian.org:80 在部分环境不可达，
+# 因此以 python:3.13-slim 为基座，从官方镜像复制 node / bun 二进制。
+FROM node:22-bookworm-slim AS nodebin
+FROM oven/bun:1.4.5 AS bunbin
+
+FROM python:3.13-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+COPY --from=nodebin /usr/local/bin/node /usr/local/bin/node
+COPY --from=nodebin /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
+
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && pip install --no-cache-dir fastapi==0.165.0 uvicorn==0.54.0 httpx==0.29.0 \
+    && npm i -g \
+        @jamwil/pi-coding-agent@1.6.0 \
+        @oh-my-pi/pi-coding-agent@19.3.0 \
+        oh-my-pi@0.2.0 \
+        @earendil-works/pi-coding-agent@1.7.0
+
+WORKDIR /app
+COPY derivative-arena ./derivative-arena
+COPY agent-arena ./agent-arena
+COPY tools ./tools
+
+RUN cd derivative-arena/deepagentsjs && npm ci --omit=dev
+
+ENV HOME=/app/derivative-arena/omp_home
+RUN PI_CODING_AGENT_DIR=/app/derivative-arena/pi_home \
+        node /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js \
+        install npm:oh-my-pi
+
+RUN useradd -m -u 10001 arena \
+    && mkdir -p /artifacts \
+    && chown -R arena:arena /app /artifacts
+USER arena
+
+ENV MOCK_BASE=http://127.0.0.1:8799
+ENTRYPOINT ["python3", "/app/tools/verify.py"]

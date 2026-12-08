@@ -1,0 +1,169 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * *"
+
+jobs:
+  arena:
+    name: arena-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pi CLI
+        run: npm i -g @earendil-works/pi-coding-agent@1.7.0
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # 完整冻结闭包直接安装，避免 Linux 侧重新解析出 browser-use/aiohttp 冲突
+          python -m pip install --no-deps -r requirements.lock
+      - name: Run 124-case suite
+        env:
+          MOCK_BASE: http://127.0.0.1:8799
+        run: python tools/verify.py --suite tests --env ci --out artifacts/arena-${{ matrix.os }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-${{ matrix.os }}
+          path: artifacts/arena-${{ matrix.os }}
+          if-no-files-found: warn
+
+  derivative:
+    name: derivative-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install fastapi==0.165.0 uvicorn==0.54.0 httpx==0.29.0 pydantic==2.14.4
+          npm i -g bun@1.4.5
+          npm i -g @jamwil/pi-coding-agent@1.6.0
+          npm i -g @oh-my-pi/pi-coding-agent@19.3.0 oh-my-pi@0.2.0
+          npm i -g @earendil-works/pi-coding-agent@1.7.0 --force
+      - name: Install deepagentsjs dependencies
+        working-directory: derivative-arena/deepagentsjs
+        run: npm ci
+      - name: Install oh-my-pi extension
+        shell: pwsh
+        env:
+          PI_CODING_AGENT_DIR: ${{ github.workspace }}\derivative-arena\pi_home
+        run: pi install npm:oh-my-pi
+      - name: Run derivative demos
+        env:
+          MOCK_BASE: http://127.0.0.1:8799
+        run: python tools/verify.py --suite demos --env ci --out artifacts/derivative
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: derivative-windows
+          path: artifacts/derivative
+          if-no-files-found: warn
+
+  container:
+    name: container-ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arena image
+        run: docker build -f deploy/Dockerfile.arena -t agent-arena:ci .
+      - name: Run tests in container
+        run: |
+          set +e
+          docker volume create arena-artifacts
+          docker run --name arena-ci -v arena-artifacts:/artifacts agent-arena:ci \
+            --suite tests --env container --out /artifacts
+          code=$?
+          mkdir -p artifacts/container
+          docker cp arena-ci:/artifacts/. artifacts/container/ || true
+          docker rm -f arena-ci || true
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: container-ubuntu
+          path: artifacts/container
+          if-no-files-found: warn
+
+  pi-runtime:
+    name: pi-runtime-ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-deps -r requirements.lock
+      - name: Install pi CLI
+        run: npm i -g @earendil-works/pi-coding-agent@1.7.0
+      - name: Run pi runtime smoke
+        env:
+          SMOKE_APP_PORT: "18987"
+          SMOKE_MOCK_PORT: "18999"
+          SMOKE_OFFICE_PORT: "18901"
+          SMOKE_CORP_PORT: "18903"
+        run: python tools/pi_arena_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pi-runtime-ubuntu
+          path: artifacts/pi-runtime
+          if-no-files-found: warn
+
+  real-model:
+    name: real-model-smoke
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install runner dependencies
+        run: python -m pip install httpx==0.29.0
+      - name: Run smoke
+        env:
+          RUN_REAL_MODEL: "1"
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          REAL_MODEL: ${{ vars.REAL_MODEL }}
+          SMOKE_PROTOCOL: ${{ vars.SMOKE_PROTOCOL }}
+          PRICE_INPUT_PER_1M: ${{ vars.PRICE_INPUT_PER_1M }}
+          PRICE_OUTPUT_PER_1M: ${{ vars.PRICE_OUTPUT_PER_1M }}
+          MAX_USD: ${{ vars.MAX_USD }}
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "OPENAI_API_KEY 未配置，跳过真实模型 smoke"
+            exit 0
+          fi
+          python tools/verify.py --suite smoke --env ci --out artifacts/real-model
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-model-smoke
+          path: artifacts/real-model
+          if-no-files-found: warn

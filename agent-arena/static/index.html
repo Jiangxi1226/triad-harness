@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Arena · 多运行时对比实验台</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --line:#232936;
+    --txt:#e6e9f0; --dim:#8b94a7; --accent:#5eead4; --accent2:#a78bfa;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171; --tool:#60a5fa;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f121a,#0b0d12);flex-wrap:wrap}
+  header .brand{display:flex;flex-direction:column;gap:3px}
+  header h1{font-size:16px;margin:0;letter-spacing:.3px}
+  header .sub{color:var(--dim);font-size:12px}
+  .modes{display:flex;gap:6px;align-items:center}
+  .mode{padding:6px 11px;border-radius:8px;border:1px solid var(--line);color:var(--dim);text-decoration:none;font-size:12px}
+  .mode:hover{color:var(--txt);border-color:#3a4356}
+  .mode.active{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  .chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:999px;color:var(--dim);font-family:var(--mono);font-size:11px}
+  .chip b{color:var(--txt);font-weight:600}
+  main{padding:16px 22px 40px;display:flex;flex-direction:column;gap:14px}
+
+  .guide{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;flex-wrap:wrap}
+  .guide .g-title{font-weight:700;color:var(--accent);white-space:nowrap}
+  .guide .g-desc{margin:0;color:var(--dim);font-size:12px;flex:1;min-width:260px;line-height:1.6}
+  .steps{display:flex;gap:12px;list-style:none;padding:0;margin:0;flex-wrap:wrap}
+  .steps li{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:12px;white-space:nowrap}
+  .steps b{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#1b2130;border:1px solid var(--line);align-items:center;justify-content:center;color:var(--txt);font-size:11px}
+
+  .taskbar{display:flex;gap:12px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.grow{flex:1;min-width:260px}
+  .field .lab{font-size:11px;color:var(--dim)}
+  .field input[type=text],.field select{background:#0d1017;border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:9px;font-size:12px}
+  .field input[type=text]{font-family:var(--mono)}
+  .options{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-bottom:2px}
+  .options label{display:flex;gap:5px;align-items:center;color:var(--dim);font-size:12px;white-space:nowrap}
+  button{background:#1b2130;border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:12px;transition:.15s}
+  button:hover{border-color:#3a4356;background:#202736}
+  button.primary{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  button.primary:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:11px;padding:0 2px;font-family:var(--mono)}
+  .legend .lg{display:inline-flex;align-items:center;gap:5px}
+  .legend .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}
+  .legend .dot.message{background:var(--accent2)}
+  .legend .dot.tool_call{background:var(--tool)}
+  .legend .dot.tool_result{background:#4ade80}
+  .legend .dot.subagent{background:#f472b6}
+  .legend .dot.status{background:#6b7280}
+  .legend .dot.error{background:var(--err)}
+  .legend .dot.interrupt{background:var(--warn)}
+  .legend .dot.condense{background:#818cf8}
+
+  .arena-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(370px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:520px}
+  .card .top{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .card .rt{display:flex;flex-direction:column;gap:2px}
+  .card .top .name{font-weight:700;letter-spacing:.3px}
+  .card .top .ver{color:var(--dim);font-family:var(--mono);font-size:11px}
+  .card .desc{margin:0;padding:8px 14px;color:var(--dim);font-size:11px;line-height:1.6;border-bottom:1px solid var(--line)}
+  .variantbar{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:11px}
+  .variantbar select{background:#0d1017;border:1px solid var(--line);color:var(--txt);padding:5px 8px;border-radius:7px;font-size:11px}
+  .badge{margin-left:auto;font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .badge.starting{color:#93c5fd;border-color:#1e3a5f}
+  .badge.running{color:#06231f;background:var(--accent);border-color:var(--accent)}
+  .badge.done{color:var(--ok);border-color:#1f4d3d}
+  .badge.paused,.badge.interrupted{color:var(--warn);border-color:#4d3d1f}
+  .badge.error,.badge.rejected{color:var(--err);border-color:#4d1f1f}
+
+  .statusline{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:#0e1118;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .statusline b{color:var(--txt);font-weight:600}
+  .statusline .last{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .timeline{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;max-height:420px}
+  .hint{color:var(--dim);font-size:11px;font-family:var(--mono);line-height:1.7}
+  .ev{border-left:2px solid var(--line);padding:6px 10px;background:#0f1219;border-radius:0 8px 8px 0}
+  .ev .h{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--dim);font-family:var(--mono)}
+  .ev .k{font-size:10px;letter-spacing:.3px}
+  .ev .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:middle}
+  .ev .ev-title{margin-top:4px;font-family:var(--mono);font-size:12px;color:#c9d2e3;font-weight:600}
+  .ev .body{margin-top:4px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px;line-height:1.5}
+  .ev-more{margin-top:4px}
+  .ev-more summary{cursor:pointer;color:var(--dim);font-size:11px;font-family:var(--mono)}
+  .ev-more .body{margin-top:4px}
+  .ev.tool_call{border-left-color:var(--tool)} .ev.tool_call .k{color:var(--tool)} .ev.tool_call .dot{background:var(--tool)}
+  .ev.tool_result{border-left-color:#2f6d5f} .ev.tool_result .k{color:#4ade80} .ev.tool_result .dot{background:#4ade80}
+  .ev.message{border-left-color:var(--accent2)} .ev.message .k{color:var(--accent2)} .ev.message .dot{background:var(--accent2)}
+  .ev.subagent{border-left-color:#f472b6} .ev.subagent .k{color:#f472b6} .ev.subagent .dot{background:#f472b6}
+  .ev.status{border-left-color:#3a4356} .ev.status .k{color:var(--dim)} .ev.status .dot{background:#6b7280}
+  .ev.interrupt{border-left-color:var(--warn);background:#1a1608} .ev.interrupt .k{color:var(--warn)} .ev.interrupt .dot{background:var(--warn)}
+  .ev.error{border-left-color:var(--err);background:#1a0d0d} .ev.error .k{color:var(--err)} .ev.error .dot{background:var(--err)}
+  .ev.condense{border-left-color:#818cf8} .ev.condense .k{color:#818cf8} .ev.condense .dot{background:#818cf8}
+
+  .controls{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel2);flex-wrap:wrap;align-items:center}
+  .controls .ctl-lab{color:var(--dim);font-size:11px;margin-right:2px;white-space:nowrap}
+  .state{border-top:1px solid var(--line);padding:10px 14px;background:#0e1118;display:none}
+  .state.open{display:block}
+  .state .state-title{font-size:12px;font-weight:700;margin-bottom:6px}
+  .state .files-title{font-size:11px;color:var(--dim);margin-top:10px}
+  .state pre{margin:6px 0 0;font-family:var(--mono);font-size:11px;color:#a9b3c6;white-space:pre-wrap;max-height:220px;overflow:auto}
+  .state details.raw{margin-top:8px}
+  .state details.raw summary{cursor:pointer;color:var(--dim);font-size:11px;font-family:var(--mono)}
+  .kv{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .kv b{color:var(--txt)}
+  .files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .file{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--dim)}
+  .file:hover{color:var(--txt);border-color:#3a4356}
+
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .section .mhead{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .section .mhead h2{margin:0;padding:0;border:0;background:none;font-size:13px}
+  .section .mhead p{margin:4px 0 0;color:var(--dim);font-size:11px}
+  .table-scroll{overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.4px}
+  .yes{color:var(--ok)} .no{color:var(--err)} .part{color:var(--warn)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .tag.ready{color:var(--ok);border-color:#1f4d3d}
+  .tag.catalog{color:#93c5fd;border-color:#1e3a5f}
+  .tag.external{color:var(--warn);border-color:#4d3d1f}
+  .tag.experimental{color:var(--accent2);border-color:#3b2f6b}
+  .tag.unsupported{color:var(--err);border-color:#4d1f1f}
+  .tag.needs-install{color:var(--warn);border-color:#4d3d1f}
+  .prio{font-family:var(--mono);font-size:10px;color:var(--dim)}
+  .prio.P0{color:var(--accent)} .prio.P1{color:#93c5fd} .prio.P2{color:var(--dim)} .prio.P3{color:#6b7280}
+  .catalog-filters{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .catalog-filters button.active{border-color:var(--accent);color:var(--accent)}
+  .catalog-table td:first-child{min-width:210px}
+  .catalog-table .hint{font-size:10px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}
+  .modal.open{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(860px,90vw);max-height:80vh;display:flex;flex-direction:column}
+  .modal .box .hd{display:flex;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px}
+  .modal .box pre{overflow:auto;padding:14px;margin:0;font-family:var(--mono);font-size:12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Agent Arena · 多运行时对比实验台</h1>
+    <p class="sub">同一任务 · pi / Deep Agents / OpenHands 及其变体 · 真实工具执行（Mock 或真实模型）</p>
+  </div>
+  <div class="modes">
+    <a class="mode active" href="/">测试控制台</a>
+    <a class="mode" href="/chat">使用模式</a>
+    <a class="mode" href="/inbox">HITL 收件箱</a>
+  </div>
+  <div class="chips">
+    <span class="chip">Mock 调用 <b id="mockHealth">0</b></span>
+    <span class="chip">生态项 <b id="catalogCount">-</b></span>
+    <span class="chip">真实模型 <b id="realModel">-</b></span>
+    <span class="chip">Deep Agents <b id="vDeep">-</b></span>
+    <span class="chip">OpenHands <b id="vOh">-</b></span>
+  </div>
+</header>
+
+<main>
+  <section class="guide">
+    <div class="g-title">怎么看</div>
+    <p class="g-desc">主界面只保留三条主线：pi、Deep Agents、OpenHands。pi 卡片内可切换 omp / oh-my-pi / jamwil 变体；同一任务下对比工具调用、用时、产物数量与事件类型。下方生态目录列出全部可接入项。</p>
+    <ol class="steps">
+      <li><b>1</b>输入任务</li>
+      <li><b>2</b>选场景</li>
+      <li><b>3</b>运行 runtime</li>
+      <li><b>4</b>看事件与指标</li>
+      <li><b>5</b>查生态目录</li>
+    </ol>
+  </section>
+
+  <section class="taskbar">
+    <label class="field grow">
+      <span class="lab">任务描述</span>
+      <input id="task" type="text" value="用 Python 构建一个 todo CLI：先写计划，再实现并通过自检。" />
+    </label>
+    <label class="field">
+      <span class="lab">运行场景</span>
+      <select id="scenario">
+        <option value="main">标准任务：规划 → 写代码 → 自检</option>
+        <option value="long">长任务：连续产出 6 个文件</option>
+        <option value="approval">人工确认（pi 无审批门，会直接跑完）</option>
+        <option value="mcp">企业 MCP：查询 CRM 客户</option>
+      </select>
+    </label>
+    <div class="options">
+      <label><input type="checkbox" id="optMcp" /> 启用 MCP</label>
+      <label><input type="checkbox" id="optPersist" checked /> 持久化检查点</label>
+      <label>模型
+        <select id="mode">
+          <option value="mock">Mock</option>
+          <option value="real">真实模型</option>
+        </select>
+      </label>
+    </div>
+    <button class="primary" id="btnRunCore">运行三路对比</button>
+    <button class="ghost" id="btnReset">清空</button>
+  </section>
+
+  <div class="legend">
+    <span class="lg"><i class="dot message"></i>模型消息</span>
+    <span class="lg"><i class="dot tool_call"></i>调用工具</span>
+    <span class="lg"><i class="dot tool_result"></i>工具返回</span>
+    <span class="lg"><i class="dot subagent"></i>子智能体</span>
+    <span class="lg"><i class="dot status"></i>状态变化</span>
+    <span class="lg"><i class="dot interrupt"></i>等待确认</span>
+    <span class="lg"><i class="dot error"></i>错误</span>
+    <span class="lg"><i class="dot condense"></i>上下文压缩</span>
+  </div>
+
+  <div id="arena" class="arena-grid"></div>
+
+  <section class="section">
+    <div class="mhead">
+      <h2>当前会话对比</h2>
+      <p>运行后按 runtime 汇总事件数、工具调用、用时与产物数量；pi 变体可直接对照工具密度。</p>
+    </div>
+    <div id="compareBody"><div class="hint" style="padding:12px 14px">尚未运行会话。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="mhead">
+      <h2>生态目录</h2>
+      <p>全部已盘点项。可运行项直接出现在上方；控制面、SDK、外部服务与实验性项目在此登记，避免 demo 里遗漏。</p>
+    </div>
+    <div class="catalog-filters" id="catalogFilters"></div>
+    <div class="table-scroll">
+      <table class="catalog-table">
+        <thead><tr><th>项目</th><th style="width:8%">优先级</th><th style="width:10%">状态</th><th style="width:10%">形态</th><th style="width:18%">说明 / 链接</th></tr></thead>
+        <tbody id="catalogBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="mhead">
+      <h2>能力验证矩阵</h2>
+      <p>由 tests 真实执行后生成。绿色表示支持，黄色表示部分支持，红色表示不支持。</p>
+    </div>
+    <div id="matrixBody"><div style="padding:12px 14px" class="hint">运行 tests 后刷新页面</div></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="box"><div class="hd"><span id="modalTitle"></span><button style="margin-left:auto" onclick="document.getElementById('modal').classList.remove('open')">关闭</button></div><pre id="modalBody"></pre></div></div>
+
+<script>
+const KINDS = {
+  message: "模型消息", tool_call: "调用工具", tool_result: "工具返回",
+  subagent: "子智能体", status: "状态变化", error: "错误",
+  interrupt: "等待确认", condense: "上下文压缩",
+};
+const STATUS_TEXT = {
+  idle: "待运行", created: "已创建", starting: "启动中", running: "运行中",
+  done: "已完成", error: "失败", paused: "已暂停", rejected: "已拒绝",
+  interrupted: "已中断", confirm: "等待确认", waiting: "等待确认",
+};
+const CATALOG_STATUS = {
+  ready: "可运行", catalog: "已登记", external: "需外部资源",
+  partial: "部分验证", blocked: "环境受阻",
+  experimental: "实验性", unsupported: "不支持", "needs-install": "待安装",
+};
+const FAMILY_LABEL = { "pi": "pi", "Deep Agents": "Deep Agents", "OpenHands": "OpenHands", "Arena": "Arena" };
+const ACT_TEXT = { pause: "暂停", resume: "继续", approve: "批准", reject: "拒绝" };
+
+const LIVE = {};      // key -> catalog item
+const S = {};         // key -> runtime state
+let VARIANTS = {};
+let CATALOG = [];
+let ECO = {};         // key -> ecosystem probe evidence
+let FILTER = "全部";
+
+function fmtTs(ts){ const d = new Date((ts || Date.now()/1000) * 1000); return d.toTimeString().slice(0,8); }
+function esc(s){ return (s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+function statusText(v){ return STATUS_TEXT[v] || v || "—"; }
+
+function ensureState(key){
+  if (!S[key]) {
+    S[key] = { session: null, es: null, events: 0, toolCalls: 0, started: 0, ended: true, elapsed: 0, files: 0, status: "idle", variant: "", variantLabel: "" };
+  }
+  return S[key];
+}
+
+function setStatus(key, raw){
+  const s = ensureState(key);
+  s.status = raw || "idle";
+  const badge = document.getElementById("badge-" + key);
+  if (badge) {
+    badge.textContent = statusText(raw);
+    badge.className = "badge " + (raw || "idle");
+  }
+  const st = document.getElementById("st-" + key);
+  if (st) st.textContent = statusText(raw);
+  if (["done","error","paused","rejected","interrupted"].includes(raw) && !s.ended) {
+    s.elapsed = s.started ? (Date.now() - s.started) / 1000 : 0;
+    s.ended = true;
+    refreshFiles(key);
+    renderCompare();
+  }
+}
+
+function setControls(key, enabled){
+  document.querySelectorAll(`button[data-key="${key}"]`).forEach(b => {
+    if (b.dataset.act === "run") return;
+    b.disabled = !enabled;
+  });
+}
+
+function updateCounters(key){
+  const s = ensureState(key);
+  const ev = document.getElementById("ev-" + key);
+  if (ev) ev.textContent = s.events;
+  const tm = document.getElementById("time-" + key);
+  if (tm) {
+    const secs = s.started ? (s.ended ? s.elapsed : (Date.now() - s.started) / 1000) : 0;
+    tm.textContent = secs.toFixed(1) + "s";
+  }
+  renderCompare();
+}
+setInterval(() => { Object.keys(S).forEach(updateCounters); }, 250);
+
+async function refreshFiles(key){
+  const s = S[key];
+  if (!s || !s.session) return;
+  try {
+    const j = await (await fetch(`/api/sessions/${s.session}/state`)).json();
+    s.files = (j.files || []).length;
+    const el = document.getElementById("files-" + key);
+    if (el) el.textContent = s.files + " 个";
+    renderCompare();
+  } catch (e) {}
+}
+
+function addEvent(key, ev){
+  const tl = document.getElementById("tl-" + key);
+  if (!tl) return;
+  const hint = tl.querySelector(".hint");
+  if (hint) tl.innerHTML = "";
+  const cls = ev.kind || "status";
+  const label = KINDS[ev.kind] || "事件";
+  const agent = ev.agent && ev.agent !== "main" ? ` · ${esc(ev.agent)}` : "";
+  let body = ev.body || "";
+  if (ev.kind === "status" && body) body = statusText(body);
+  const bodyHtml = !body ? "" : (body.length > 500
+    ? `<details class="ev-more"><summary>展开完整内容（${body.length} 字符）</summary><div class="body">${esc(body)}</div></details>`
+    : `<div class="body">${esc(body)}</div>`);
+  const div = document.createElement("div");
+  div.className = "ev " + cls;
+  div.innerHTML = `<div class="h"><span class="k"><i class="dot"></i>${label}</span><span>${fmtTs(ev.ts)}${agent}</span><span>#${ev.seq}</span></div>`
+    + (ev.title ? `<div class="ev-title">${esc(ev.title)}</div>` : "")
+    + bodyHtml;
+  tl.appendChild(div);
+  tl.scrollTop = tl.scrollHeight;
+
+  const s = ensureState(key);
+  s.events += 1;
+  if (ev.kind === "tool_call") s.toolCalls += 1;
+  updateCounters(key);
+  const last = document.getElementById("last-" + key);
+  if (last) {
+    if (ev.kind === "tool_call") last.textContent = "调用 " + (ev.title || "工具");
+    else if (ev.kind === "message") last.textContent = "模型输出";
+    else if (ev.kind === "error") last.textContent = "出现错误";
+    else if (ev.kind === "interrupt") last.textContent = "等待人工确认";
+  }
+}
+
+function connect(key, id){
+  const s = ensureState(key);
+  if (s.es) s.es.close();
+  const e = new EventSource(`/api/sessions/${id}/stream`);
+  s.es = e;
+  e.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.kind === "status" && ev.body) setStatus(key, ev.body);
+    addEvent(key, ev);
+    if (ev.data && ev.data.final) { e.close(); s.es = null; }
+  };
+  e.onerror = () => {};
+}
+
+function resetOne(key){
+  const s = ensureState(key);
+  if (s.es) { s.es.close(); s.es = null; }
+  S[key] = { session: null, es: null, events: 0, toolCalls: 0, started: 0, ended: true, elapsed: 0, files: 0, status: "idle", variant: "", variantLabel: "" };
+  const tl = document.getElementById("tl-" + key);
+  if (tl) tl.innerHTML = `<div class="hint">点击「运行」后，这里会按时间显示每一步。</div>`;
+  const state = document.getElementById("state-" + key);
+  if (state) state.classList.remove("open");
+  const last = document.getElementById("last-" + key);
+  if (last) last.textContent = "—";
+  const files = document.getElementById("files-" + key);
+  if (files) files.textContent = "—";
+  setStatus(key, "idle");
+  setControls(key, false);
+  updateCounters(key);
+}
+
+async function start(key){
+  const info = LIVE[key];
+  if (!info) return;
+  resetOne(key);
+  const s = ensureState(key);
+  s.started = Date.now();
+  s.ended = false;
+  setStatus(key, "starting");
+  const tl = document.getElementById("tl-" + key);
+  if (tl) tl.innerHTML = `<div class="hint">正在创建 ${esc(info.label)} 会话…</div>`;
+  const scenario = document.getElementById("scenario").value;
+  const task = document.getElementById("task").value;
+  const mode = document.getElementById("mode").value;
+  const mcp = document.getElementById("optMcp").checked;
+  const persist = document.getElementById("optPersist").checked;
+  let runtime = key;
+  if (key === "pi") {
+    const sel = document.getElementById("variant-pi");
+    runtime = sel ? sel.value : "pi";
+    const v = (VARIANTS.pi || []).find(x => x.key === runtime);
+    s.variant = runtime;
+    s.variantLabel = v ? v.label : runtime;
+  }
+  try {
+    const r = await fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ runtime, scenario, task, mode, mcp, persist }),
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    s.session = j.id;
+    setControls(key, true);
+    connect(key, j.id);
+    addEvent(key, { seq: "-", ts: Date.now()/1000, kind: "status", title: "会话已创建", body: "工作区：" + (j.workspace || "") });
+  } catch (err) {
+    setStatus(key, "error");
+    addEvent(key, { seq: "-", ts: Date.now()/1000, kind: "error", title: "启动失败", body: String(err) });
+  }
+}
+
+async function handleAct(key, act){
+  const s = ensureState(key);
+  if (act === "run") { await start(key); return; }
+  if (act === "state") {
+    if (!s.session) return;
+    const j = await (await fetch(`/api/sessions/${s.session}/state`)).json();
+    renderState(key, j);
+    return;
+  }
+  if (act === "export") {
+    if (s.session) window.open(`/api/sessions/${s.session}/export`, "_blank");
+    return;
+  }
+  if (!s.session) return;
+  try {
+    const r = await fetch(`/api/sessions/${s.session}/${act}`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    addEvent(key, { seq: "-", ts: Date.now()/1000, kind: "status", title: "操作：" + (ACT_TEXT[act] || act), body: j.result || j.detail || "已执行" });
+  } catch (err) {
+    addEvent(key, { seq: "-", ts: Date.now()/1000, kind: "error", title: "操作失败", body: String(err) });
+  }
+}
+
+function renderState(key, j){
+  const box = document.getElementById("state-" + key);
+  if (!box) return;
+  const files = (j.files || []).map(f => `<span class="file" data-key="${key}" data-path="${esc(f)}">${esc(f)}</span>`).join("");
+  const meta = j.meta || {};
+  box.innerHTML = `
+    <div class="state-title">运行状态与产物</div>
+    <div class="kv">
+      <span>状态 <b>${statusText(j.status)}</b></span>
+      <span>消息数 <b>${j.message_count ?? "-"}</b></span>
+      <span>工具调用 <b>${j.tool_calls ?? "-"}</b></span>
+      <span>检查点 <b>${j.checkpoints ?? "-"}</b></span>
+      <span>待办 <b>${(j.todos || []).length}</b></span>
+      <span>压缩 <b>${j.condensations ?? 0}</b></span>
+      ${meta.input_tokens !== undefined ? `<span>Tokens <b>${meta.input_tokens}+${meta.output_tokens || 0}</b></span>` : ""}
+    </div>
+    <div class="files-title">产物文件（点击查看内容）</div>
+    <div class="files">${files || '<span class="hint">暂无产物文件</span>'}</div>
+    <details class="raw"><summary>原始运行信息（排查用）</summary><pre>${esc(JSON.stringify({ todos: j.todos || [], meta }, null, 2))}</pre></details>`;
+  box.classList.toggle("open");
+  box.querySelectorAll(".file").forEach(el => {
+    el.onclick = async () => {
+      const sid = S[key] && S[key].session;
+      if (!sid) return;
+      const r = await fetch(`/api/sessions/${sid}/file?path=${encodeURIComponent(el.dataset.path)}`);
+      const t = await r.text();
+      document.getElementById("modalTitle").textContent = el.dataset.path;
+      document.getElementById("modalBody").textContent = t;
+      document.getElementById("modal").classList.add("open");
+    };
+  });
+}
+
+function renderArena(primary, variants){
+  const box = document.getElementById("arena");
+  box.innerHTML = primary.map(x => {
+    const k = x.key;
+    const variantBar = k === "pi" ? `<div class="variantbar">变体
+      <select id="variant-pi">${(variants.pi || []).map(v => `<option value="${v.key}">${esc(v.label)}</option>`).join("")}</select>
+    </div>` : "";
+    return `<section class="card" id="card-${k}">
+      <div class="top">
+        <div class="rt"><span class="name">${esc(x.label)}</span><span class="ver">${esc(x.family)} · ${esc(x.version)}</span></div>
+        <span class="badge idle" id="badge-${k}">待运行</span>
+      </div>
+      <p class="desc">${esc(x.description)}</p>
+      ${variantBar}
+      <div class="statusline">
+        <span>状态 <b id="st-${k}">待运行</b></span>
+        <span>事件 <b id="ev-${k}">0</b></span>
+        <span>用时 <b id="time-${k}">0.0s</b></span>
+        <span>产物 <b id="files-${k}">—</b></span>
+        <span class="last">最近动作 <b id="last-${k}">—</b></span>
+      </div>
+      <div class="timeline" id="tl-${k}"><div class="hint">点击「运行」后，这里会按时间显示每一步。</div></div>
+      <div class="controls">
+        <span class="ctl-lab">运行控制</span>
+        <button class="primary" data-act="run" data-key="${k}">运行</button>
+        <button data-act="pause" data-key="${k}" disabled>暂停</button>
+        <button data-act="resume" data-key="${k}" disabled>继续</button>
+        <button data-act="approve" data-key="${k}" disabled>批准</button>
+        <button data-act="reject" data-key="${k}" disabled>拒绝</button>
+        <button data-act="state" data-key="${k}" disabled>状态/产物</button>
+        <button data-act="export" data-key="${k}" disabled>导出</button>
+      </div>
+      <div class="state" id="state-${k}"></div>
+    </section>`;
+  }).join("");
+  box.querySelectorAll("button[data-act]").forEach(b => {
+    b.onclick = () => handleAct(b.dataset.key, b.dataset.act);
+  });
+  primary.forEach(x => { LIVE[x.key] = x; ensureState(x.key); });
+}
+
+function renderCompare(){
+  const keys = Object.keys(S).filter(k => S[k].started);
+  const body = document.getElementById("compareBody");
+  if (!keys.length) { body.innerHTML = '<div class="hint" style="padding:12px 14px">尚未运行会话。</div>'; return; }
+  const rows = keys.map(k => {
+    const s = S[k], info = LIVE[k] || {};
+    const label = k === "pi" && s.variantLabel ? `${info.label}（${s.variantLabel}）` : (info.label || k);
+    const secs = s.started ? (s.ended ? s.elapsed : (Date.now() - s.started) / 1000) : 0;
+    return `<tr><td><b>${esc(label)}</b><div class="hint">${esc(info.family || "")}</div></td>
+      <td>${statusText(s.status)}</td>
+      <td>${s.events}</td><td>${s.toolCalls}</td><td>${secs.toFixed(1)}s</td><td>${s.files || "—"}</td></tr>`;
+  }).join("");
+  body.innerHTML = `<div class="table-scroll"><table>
+    <thead><tr><th>运行时</th><th>状态</th><th>事件</th><th>工具调用</th><th>用时</th><th>产物</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+function renderCatalog(items, families){
+  const filters = document.getElementById("catalogFilters");
+  const names = ["全部", ...families];
+  filters.innerHTML = names.map(f => `<button class="${FILTER === f ? "active" : ""}" data-filter="${esc(f)}">${esc(FAMILY_LABEL[f] || f)}</button>`).join("");
+  filters.querySelectorAll("button").forEach(b => b.onclick = () => { FILTER = b.dataset.filter; renderCatalog(CATALOG, families); });
+  const rows = items.filter(x => FILTER === "全部" || x.family === FILTER).map(x => {
+    const docs = x.docs ? `<a href="${esc(x.docs)}" target="_blank" rel="noopener noreferrer">文档</a>` : "";
+    const ev = ECO[x.key];
+    const probe = ev ? ` <span class="tag ${esc(ev.status)}">探针·${esc(ev.status)}</span>` : "";
+    return `<tr>
+      <td><b>${esc(x.label)}</b><div class="hint">${esc(x.family)} · ${esc(x.kind)}</div></td>
+      <td><span class="prio ${esc(x.priority)}">${esc(x.priority)}</span></td>
+      <td><span class="tag ${esc(x.status)}">${esc(CATALOG_STATUS[x.status] || x.status)}</span>${probe}</td>
+      <td>${esc(x.kind)}</td>
+      <td class="hint">${esc(x.description)} ${docs}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("catalogBody").innerHTML = rows || `<tr><td colspan="5" class="hint">无匹配项</td></tr>`;
+}
+
+async function loadCatalog(){
+  try {
+    const [c, eco] = await Promise.all([
+      (await fetch("/api/catalog")).json(),
+      fetch("/api/ecosystem").then(r => r.json()).catch(() => ({ probes: [] })),
+    ]);
+    ECO = Object.fromEntries((eco.probes || []).map(p => [p.key, p]));
+    CATALOG = c.catalog;
+    VARIANTS = c.variants || {};
+    document.getElementById("catalogCount").textContent = c.counts.total;
+    renderArena(c.primary || c.live, VARIANTS);
+    renderCatalog(c.catalog, c.families);
+  } catch (e) {
+    document.getElementById("arena").innerHTML = `<div class="hint">目录加载失败：${esc(String(e))}</div>`;
+  }
+}
+
+async function loadHealth(){
+  try {
+    const h = await (await fetch("/api/health")).json();
+    document.getElementById("mockHealth").textContent = h.mock_calls ?? "?";
+    document.getElementById("catalogCount").textContent = h.catalog ?? "-";
+    document.getElementById("realModel").textContent = h.real_model_configured ? "已配置" : "未配置";
+    document.getElementById("vDeep").textContent = h.deepagents ?? "-";
+    document.getElementById("vOh").textContent = h.openhands ?? "-";
+  } catch (e) {}
+}
+
+async function loadMatrix(){
+  try {
+    const m = await (await fetch("/api/matrix")).json();
+    if (m && m.rows && m.rows.length) {
+      const head = `<tr><th style="width:20%">能力</th><th>Deep Agents</th><th>OpenHands</th><th>证据</th></tr>`;
+      const rows = m.rows.map(r => `<tr><td>${esc(r.cap)}</td><td>${score(r.deep)}</td><td>${score(r.openhands)}</td><td class="hint">${esc(r.evidence || "")}</td></tr>`).join("");
+      document.getElementById("matrixBody").innerHTML = `<div class="table-scroll"><table>${head}${rows}</table></div>`;
+    }
+  } catch (e) {}
+}
+function score(v){
+  if (v && typeof v === "object") return `<span class="${v.level || ''}">${esc(v.text)}</span>`;
+  return esc(v ?? "-");
+}
+
+function coreKeys(){
+  return ["deepagents", "openhands", "pi"].filter(k => LIVE[k]);
+}
+
+async function runMany(keys){
+  const btn = document.getElementById("btnRunCore");
+  btn.disabled = true;
+  try {
+    await Promise.all(keys.map(start));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("btnRunCore").onclick = () => runMany(coreKeys());
+document.getElementById("btnReset").onclick = () => { Object.keys(S).forEach(resetOne); renderCompare(); };
+
+loadCatalog();
+loadHealth();
+loadMatrix();
+setInterval(loadHealth, 10000);
+</script>
+</body>
+</html>

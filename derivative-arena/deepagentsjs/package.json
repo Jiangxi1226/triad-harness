@@ -1,0 +1,17 @@
+{
+  "name": "derivative-deepagentsjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/langgraph": "^1.7.5",
+    "@langchain/openai": "^1.8.5",
+    "deepagents": "^1.17.1",
+    "langchain": "^1.6.8",
+    "langsmith": "^0.14.0",
+    "zod": "^4.3.6"
+  }
+}

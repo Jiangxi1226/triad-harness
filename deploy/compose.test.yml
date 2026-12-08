@@ -1,0 +1,82 @@
+# 容器化验证栈：mock 作为独立服务，tests/demos 通过服务名访问。
+# 默认只跑 tests；衍生 demo 使用 --profile demos。
+#
+#   docker compose -f deploy/compose.test.yml up --build --abort-on-container-exit
+#   docker compose -f deploy/compose.test.yml --profile demos run --rm demos
+#
+# 证据目录使用命名卷 arena-artifacts，可用：
+#   docker run --rm -v agent-artifacts:/artifacts alpine ls /artifacts
+services:
+  mock:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.arena
+    entrypoint:
+      - python
+      - -m
+      - uvicorn
+      - mock_llm:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8799"
+      - --log-level
+      - error
+    working_dir: /app/agent-arena
+    environment:
+      MOCK_BASE: http://127.0.0.1:8799
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; raise SystemExit(0 if httpx.get('http://127.0.0.1:8799/health', timeout=2).status_code == 200 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  tests:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.arena
+    depends_on:
+      mock:
+        condition: service_healthy
+    environment:
+      MOCK_BASE: http://mock:8799
+    entrypoint:
+      - python
+      - /app/tools/verify.py
+      - --suite
+      - tests
+      - --env
+      - container
+      - --mock-base
+      - http://mock:8799
+      - --out
+      - /artifacts/tests
+    volumes:
+      - arena-artifacts:/artifacts
+
+  demos:
+    profiles: ["demos"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.derivative
+    depends_on:
+      mock:
+        condition: service_healthy
+    environment:
+      MOCK_BASE: http://mock:8799
+    entrypoint:
+      - python3
+      - /app/tools/verify.py
+      - --suite
+      - demos
+      - --env
+      - container
+      - --mock-base
+      - http://mock:8799
+      - --out
+      - /artifacts/demos
+    volumes:
+      - arena-artifacts:/artifacts
+
+volumes:
+  arena-artifacts:

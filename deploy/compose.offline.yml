@@ -1,0 +1,17 @@
+# 无外联覆盖：内部网络只允许 mock 与测试容器互通，用于验证运行期 egress 为 0。
+# 用法：
+#   docker compose -f deploy/compose.test.yml -f deploy/compose.offline.yml run --rm tests
+services:
+  mock:
+    networks:
+      - arena_internal
+  tests:
+    networks:
+      - arena_internal
+  demos:
+    networks:
+      - arena_internal
+
+networks:
+  arena_internal:
+    internal: true

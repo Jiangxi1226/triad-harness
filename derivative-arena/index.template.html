@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness 衍生与分支生态 Demo</title>
+<style>
+  :root{
+    --navy:#00338D;--blue:#005EB8;--cyan:#0091DA;--ink:#1f2937;--muted:#6b7280;
+    --line:#dfe3ea;--soft:#f5f8fd;--ok:#00706e;--warn:#96610a;--bad:#a4262c;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#f4f6f9;color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1160px;margin:32px auto 64px;padding:0 18px;}
+  header.hero{background:linear-gradient(135deg,#00256a 0%,#00338D 55%,#005EB8 100%);color:#fff;border-radius:8px;padding:44px 46px 38px;position:relative;overflow:hidden;}
+  header.hero::after{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border-radius:50%;background:rgba(0,145,218,.25);}
+  .eyebrow{font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:#a9c8ef;font-weight:600;}
+  h1{font-size:30px;line-height:1.35;margin:10px 0 12px;font-weight:600;letter-spacing:.2px;}
+  .sub{max-width:760px;color:#d8e6fa;font-size:14.5px;margin:0;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);border-radius:5px;overflow:hidden;margin-top:28px;position:relative;z-index:1;}
+  .stat{background:rgba(255,255,255,.07);padding:15px 18px;}
+  .stat b{display:block;font-size:24px;font-weight:600;line-height:1.2;}
+  .stat span{font-size:12px;color:#c9dcf5;}
+  main{margin-top:26px;}
+  section{background:#fff;border:1px solid #e6eaf0;border-radius:6px;padding:28px 30px;margin-bottom:20px;box-shadow:0 1px 3px rgba(16,42,80,.04);}
+  h2{font-size:19px;color:var(--navy);margin:0 0 18px;padding-bottom:11px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;}
+  h2 .n{font-size:11px;color:#fff;background:var(--navy);border-radius:3px;padding:2px 8px;letter-spacing:1px;font-weight:500;}
+  h3{font-size:15px;color:var(--navy);margin:22px 0 10px;padding-left:10px;border-left:3px solid var(--cyan);}
+  p{margin:10px 0;}
+  .muted{color:var(--muted);font-size:13px;}
+  .eco{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .col{border:1px solid #e6eaf0;border-radius:5px;overflow:hidden;background:#fbfcfe;}
+  .col-head{background:#eef3fa;border-bottom:1px solid #dbe4f0;padding:12px 15px;font-weight:600;color:var(--navy);font-size:14px;}
+  .col-head small{display:block;font-weight:400;color:#6b7280;font-size:11.5px;margin-top:2px;}
+  .prod{padding:11px 15px;border-bottom:1px dashed #e8edf4;}
+  .prod:last-child{border-bottom:none;}
+  .prod b{display:block;font-size:13.5px;color:#1f2937;}
+  .prod span{display:block;font-size:12px;color:#5b6472;margin-top:2px;}
+  .pill{display:inline-block;font-size:10.5px;font-weight:600;border-radius:2px;padding:1px 6px;margin-left:6px;vertical-align:1px;}
+  .pill.test{background:#e8f5f3;color:var(--ok);}
+  .pill.research{background:#eef1f5;color:#5b6472;}
+  .pill.block{background:#fdf4e3;color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed;word-break:break-word;}
+  th{background:#eef3fa;color:var(--navy);font-size:12.5px;text-align:left;padding:10px 12px;border-top:2px solid var(--navy);border-bottom:1px solid #d5dce6;}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.65;}
+  tr:nth-child(even) td{background:#fafbfd;}
+  td:first-child{font-weight:600;color:var(--navy);}
+  .status{display:inline-block;font-size:11.5px;font-weight:600;border-radius:2px;padding:1px 7px;white-space:nowrap;}
+  .s-pass{background:#e8f5f3;color:var(--ok);}
+  .s-block{background:#fdf4e3;color:var(--warn);}
+  .s-fail{background:#fbecec;color:var(--bad);}
+  ul{margin:8px 0;padding-left:22px;}
+  li{margin:6px 0;}
+  .finding{border-left:3px solid var(--cyan);background:var(--soft);padding:12px 16px;margin:10px 0;border-radius:0 4px 4px 0;font-size:13.5px;}
+  .finding b{color:var(--navy);}
+  .blocked{font-size:13px;color:#5b6472;background:#fbfcfe;border:1px dashed #dbe4f0;border-radius:4px;padding:12px 16px;margin:8px 0;}
+  footer{text-align:center;color:#8b95a3;font-size:12px;margin-top:18px;}
+  code{font-family:"Cascadia Code",Consolas,monospace;font-size:12px;background:#f1f4f9;border:1px solid #e3e8f0;border-radius:2px;padding:1px 5px;}
+  @media(max-width:900px){
+    .eco{grid-template-columns:1fr;}
+    header.hero{padding:30px 22px;}
+    h1{font-size:22px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    section{padding:20px 16px;}
+    table{font-size:12.5px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Derivative &amp; Fork Ecosystem · Demo Evidence</div>
+    <h1>Agent Harness 衍生与分支开源产品实测</h1>
+    <p class="sub">围绕 pi、Deep Agents 与 OpenHands 三条主线，梳理可落地的衍生品、移植与分支，并用同一套 Mock LLM 与真实工具执行做最小闭环验证。所有 Demo 均离线运行，不依赖云端账号。</p>
+    <div class="stats" id="stats">
+      <div class="stat"><b>3</b><span>主线 SDK</span></div>
+      <div class="stat"><b>15</b><span>衍生 / 分支产品</span></div>
+      <div class="stat"><b id="demoCount">5</b><span>Demo 实测（5 通过）</span></div>
+      <div class="stat"><b id="blockedCount">8</b><span>未实测 / 有前置条件</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2><span class="n">01</span>生态地图</h2>
+      <p class="muted">按“关系类型”标注：<b>实测</b> 表示已跑通最小闭环；<b>调研</b> 表示已确认开源与定位，但受环境或前置条件限制未执行。</p>
+      <div class="eco">
+        <div class="col">
+          <div class="col-head">pi <small>极简 harness，生态以 fork、扩展与下游产品为主</small></div>
+          <div class="prod"><b>oh-my-pi / omp<span class="pill test">实测</span></b><span>功能增强 fork：内置工具 4 → 11，含 task / todo / grep / web_search。</span></div>
+          <div class="prod"><b>oh-my-pi 扩展<span class="pill test">实测</span></b><span>Pi 扩展：注入 orchestrator 提示与 delegate_task / subagent 等工具。</span></div>
+          <div class="prod"><b>@jamwil/pi-coding-agent<span class="pill test">实测</span></b><span>隐私分支：关闭遥测、分享与模型目录刷新，保留四工具。</span></div>
+          <div class="prod"><b>OpenClaw<span class="pill research">调研</span></b><span>下游个人 agent，早期内嵌 pi SDK，TUI 仍依赖 pi 组件。</span></div>
+          <div class="prod"><b>pi_agent_rust<span class="pill research">调研</span></b><span>Rust 重写，强调零 unsafe；需 Rust 工具链，未编译。</span></div>
+          <div class="prod"><b>Pi Durable<span class="pill research">调研</span></b><span>同仓实验分支，面向进程崩溃后的长任务恢复。</span></div>
+        </div>
+        <div class="col">
+          <div class="col-head">Deep Agents <small>官方 SDK + 官方移植 + 终端产品 + UI</small></div>
+          <div class="prod"><b>deepagentsjs<span class="pill test">实测</span></b><span>官方 TypeScript 移植：同一 Mock 下完成工具调用与收尾。</span></div>
+          <div class="prod"><b>Deep Agents Code（dcode）<span class="pill block">未实测</span></b><span>基于 SDK 的终端 coding agent；官方不支持 Windows。</span></div>
+          <div class="prod"><b>deepagents-ui<span class="pill block">未实测</span></b><span>Next.js 前端，连接 LangGraph deployment / langgraph dev。</span></div>
+          <div class="prod"><b>deepagents-quickstarts<span class="pill research">调研</span></b><span>官方示例集，含 deep research 与 UI 集成参考。</span></div>
+        </div>
+        <div class="col">
+          <div class="col-head">OpenHands <small>运行时、控制平面、评测与模型四层</small></div>
+          <div class="prod"><b>Agent Canvas<span class="pill test">实测</span></b><span>自托管控制中心，可驱动 OpenHands / Claude Code / Codex / Gemini / Pi / OpenCode；主界面、server_info、automation 均 200。</span></div>
+          <div class="prod"><b>OpenHands Benchmarks<span class="pill block">未实测</span></b><span>MIT 评测 harness，依赖 Docker 与 SWE-bench 数据。</span></div>
+          <div class="prod"><b>OpenHands LM 32B<span class="pill block">未实测</span></b><span>开源权重模型，本地运行需约 24GB 显存。</span></div>
+          <div class="prod"><b>OpenHands CLI<span class="pill research">调研</span></b><span>旧入口已不再积极维护，官方转向 Agent Canvas。</span></div>
+          <div class="prod"><b>software-agent-sdk<span class="pill research">已用于主测试</span></b><span>主报告的 OpenHands 实测基座。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="n">02</span>Demo 实测结果</h2>
+      <table>
+        <thead><tr><th style="width:18%">产品</th><th style="width:13%">关系</th><th style="width:10%">版本</th><th style="width:12%">状态</th><th>关键证据</th></tr></thead>
+        <tbody id="demoRows"></tbody>
+      </table>
+      <p class="muted" id="demoNote"></p>
+    </section>
+
+    <section>
+      <h2><span class="n">03</span>关键发现</h2>
+      <div id="findings"></div>
+    </section>
+
+    <section>
+      <h2><span class="n">04</span>未实测项与前置条件</h2>
+      <div id="blocked"></div>
+      <p class="muted">未实测不等于不可用；这些产品已确认开源或公开可获取，但当前环境无法满足其运行前置条件。</p>
+    </section>
+  </main>
+
+  <footer>Agent Harness 衍生生态 Demo · 本地 Mock LLM · 真实工具执行 · <span id="generated"></span></footer>
+</div>
+
+<script>
+const DATA = __RESULTS_JSON__;
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function statusClass(s){
+  if (s === "pass") return "s-pass";
+  if (s === "blocked") return "s-block";
+  return "s-fail";
+}
+function render(){
+  const rows = DATA.demos || [];
+  document.getElementById("demoRows").innerHTML = rows.map(d => `
+    <tr>
+      <td>${esc(d.product)}</td>
+      <td>${esc(d.relation)}</td>
+      <td>${esc(d.version)}</td>
+      <td><span class="status ${statusClass(d.status)}">${d.status === "pass" ? "通过" : d.status === "blocked" ? "受阻" : "失败"}</span></td>
+      <td>${esc(d.evidence)}</td>
+    </tr>`).join("");
+  document.getElementById("demoCount").textContent = rows.filter(d => d.status === "pass").length;
+  document.getElementById("blockedCount").textContent = (DATA.blocked || []).length + rows.filter(d => d.status === "blocked").length;
+  document.getElementById("demoNote").textContent = DATA.demo_note || "";
+  document.getElementById("findings").innerHTML = (DATA.findings || []).map((f, i) =>
+    `<div class="finding"><b>${String(i + 1).padStart(2, "0")}</b> · ${esc(f)}</div>`).join("");
+  document.getElementById("blocked").innerHTML = (DATA.blocked || []).map(b =>
+    `<div class="blocked">${esc(b)}</div>`).join("");
+  document.getElementById("generated").textContent = DATA.generated_at || "";
+}
+render();
+</script>
+</body>
+</html>

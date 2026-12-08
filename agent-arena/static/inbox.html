@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Inbox · 人工审批收件箱</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --line:#232936;
+    --txt:#e6e9f0; --dim:#8b94a7; --accent:#5eead4; --warn:#fbbf24; --ok:#34d399; --err:#f87171;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f121a,#0b0d12);flex-wrap:wrap}
+  header h1{font-size:15px;margin:0}
+  header .sub{color:var(--dim);font-size:12px}
+  .modes{display:flex;gap:6px;margin-left:auto}
+  .mode{padding:6px 11px;border-radius:8px;border:1px solid var(--line);color:var(--dim);text-decoration:none;font-size:12px}
+  .mode.active{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  main{padding:18px 22px 40px;display:flex;flex-direction:column;gap:14px;max-width:1100px}
+  .bar{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+  .bar .note{color:var(--dim);font-size:12px;flex:1;min-width:240px}
+  button{background:#1b2130;border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:12px}
+  button:hover{border-color:#3a4356;background:#202736}
+  button.primary{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  button.reject{color:var(--err);border-color:#4d1f1f}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .card .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .card .sid{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .badge{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .badge.interrupted{color:var(--warn);border-color:#4d3d1f}
+  .meta{color:var(--dim);font-size:11px;font-family:var(--mono)}
+  pre{margin:0;background:#0f1219;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;max-height:220px;overflow:auto}
+  .actions{display:flex;gap:8px}
+  .empty{color:var(--dim);font-size:12px;font-family:var(--mono);padding:20px 4px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent Inbox · 人工审批收件箱</h1>
+    <div class="sub">对应 Agent Inbox 的 Accept / Ignore 交互：查看中断负载并批准或拒绝</div>
+  </div>
+  <div class="modes">
+    <a class="mode" href="/">测试控制台</a>
+    <a class="mode" href="/chat">使用模式</a>
+    <a class="mode active" href="/inbox">HITL 收件箱</a>
+  </div>
+</header>
+<main>
+  <section class="bar">
+    <span class="note">这里列出处于 interrupted / paused 的会话。点击「启动审批示例」会创建一个 Deep Agents 审批场景，等待人工确认后继续。</span>
+    <button class="primary" id="demo">启动审批示例</button>
+    <button id="refresh">刷新</button>
+  </section>
+  <div id="list"><div class="empty">加载中…</div></div>
+</main>
+<script>
+const STATUS = { interrupted: "等待确认", paused: "已暂停", running: "运行中", done: "已完成", error: "失败", rejected: "已拒绝" };
+function esc(s){ return (s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+async function api(path, method){ const r = await fetch(path, { method: method || "GET" }); return r.json(); }
+async function refresh(){
+  const box = document.getElementById("list");
+  try {
+    const data = await api("/api/sessions");
+    const rows = (data.sessions || []).filter(s => ["interrupted", "paused"].includes(s.status));
+    if (!rows.length) { box.innerHTML = '<div class="empty">暂无待审批会话。可先点击「启动审批示例」。</div>'; return; }
+    const cards = [];
+    for (const s of rows) {
+      const ev = await api(`/api/sessions/${s.id}/events`);
+      const interrupts = (ev.events || []).filter(e => e.kind === "interrupt");
+      const body = interrupts.length ? interrupts[interrupts.length - 1].body : "（无中断负载）";
+      cards.push(`
+        <section class="card">
+          <div class="hd">
+            <span class="sid">${esc(s.id)}</span>
+            <span class="badge ${s.status}">${STATUS[s.status] || s.status}</span>
+            <span class="meta">${esc(s.runtime)} · ${esc(s.scenario)} · 事件 ${s.events}</span>
+          </div>
+          <pre>${esc(body)}</pre>
+          <div class="actions">
+            <button class="primary" data-approve="${esc(s.id)}">批准并继续</button>
+            <button class="reject" data-reject="${esc(s.id)}">拒绝</button>
+          </div>
+        </section>`);
+    }
+    box.innerHTML = cards.join("");
+    box.querySelectorAll("[data-approve]").forEach(el => el.onclick = async () => { await api(`/api/sessions/${el.dataset.approve}/approve`, "POST"); refresh(); });
+    box.querySelectorAll("[data-reject]").forEach(el => el.onclick = async () => { await api(`/api/sessions/${el.dataset.reject}/reject`, "POST"); refresh(); });
+  } catch (e) {
+    box.innerHTML = `<div class="empty">加载失败：${esc(String(e))}</div>`;
+  }
+}
+document.getElementById("demo").onclick = async () => {
+  await fetch("/api/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ runtime: "deepagents", scenario: "approval", task: "审批演示 [[scenario:approval]]" }),
+  });
+  setTimeout(refresh, 800);
+};
+document.getElementById("refresh").onclick = refresh;
+refresh();
+setInterval(refresh, 2500);
+</script>
+</body>
+</html>

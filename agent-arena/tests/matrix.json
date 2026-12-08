@@ -1,0 +1,84 @@
+{
+  "generated_at": 1796049393.4992054,
+  "rows": [
+    {
+      "cap": "基础任务闭环",
+      "deep": {
+        "level": "yes",
+        "text": "通过",
+        "evidence": "4 个文件 / 12 条消息"
+      },
+      "openhands": {
+        "level": "yes",
+        "text": "通过",
+        "evidence": "4 个文件 / 15 条事件"
+      },
+      "evidence": "4 个文件 / 12 条消息 | 4 个文件 / 15 条事件"
+    },
+    {
+      "cap": "中断续跑",
+      "deep": {
+        "level": "yes",
+        "text": "可暂停/续跑",
+        "evidence": "paused=False, 检查点=1"
+      },
+      "openhands": {
+        "level": "part",
+        "text": "pause/resume 可用；跨进程需 persistence_dir",
+        "evidence": "事件=18"
+      },
+      "evidence": "paused=False, 检查点=1 | 事件=18"
+    },
+    {
+      "cap": "人工介入(HITL)",
+      "deep": {
+        "level": "yes",
+        "text": "interrupt_on + Command(resume)",
+        "evidence": "写操作被拦截→批准后落盘"
+      },
+      "openhands": {
+        "level": "yes",
+        "text": "confirmation policy + approve",
+        "evidence": "确认策略下动作待批→批准后执行"
+      },
+      "evidence": "写操作被拦截→批准后落盘 | 确认策略下动作待批→批准后执行"
+    },
+    {
+      "cap": "上下文工程",
+      "deep": {
+        "level": "part",
+        "text": "内置 SummarizationMiddleware，本 demo 未触发"
+      },
+      "openhands": {
+        "level": "yes",
+        "text": "LLMSummarizingCondenser 可配置并触发",
+        "evidence": "共 879 个事件，含 Condensation"
+      },
+      "evidence": "内置 SummarizationMiddleware，本 demo 未触发 | 共 879 个事件，含 Condensation"
+    },
+    {
+      "cap": "多智能体",
+      "deep": {
+        "level": "yes",
+        "text": "subagents(task 工具)"
+      },
+      "openhands": {
+        "level": "yes",
+        "text": "TaskToolSet(delegate)"
+      },
+      "evidence": "subagents(task 工具) | TaskToolSet(delegate)"
+    },
+    {
+      "cap": "Sandbox",
+      "deep": {
+        "level": "part",
+        "text": "LocalShellBackend(无隔离)/SandboxBackend 可接远程"
+      },
+      "openhands": {
+        "level": "part",
+        "text": "LocalWorkspace 宿主执行；Docker/Remote 需镜像"
+      },
+      "evidence": "LocalShellBackend(无隔离)/SandboxBackend 可接远程 | LocalWorkspace 宿主执行；Docker/Remote 需镜像"
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Harness 助手 · 使用模式</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --line:#232936;
+    --txt:#e6e9f0; --dim:#8b94a7; --accent:#5eead4; --accent2:#a78bfa;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171; --tool:#60a5fa;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f121a,#0b0d12);flex-wrap:wrap}
+  header h1{font-size:15px;margin:0}
+  header .sub{color:var(--dim);font-size:12px}
+  .modes{display:flex;gap:6px;margin-left:auto;align-items:center}
+  .mode{padding:6px 11px;border-radius:8px;border:1px solid var(--line);color:var(--dim);text-decoration:none;font-size:12px}
+  .mode.active{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  .chip{border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:999px;color:var(--dim);font-family:var(--mono);font-size:11px}
+  .chip b{color:var(--txt)}
+  main{display:grid;grid-template-columns:270px 1fr;gap:16px;padding:16px 20px 30px;height:calc(100vh - 58px)}
+  @media(max-width:900px){main{grid-template-columns:1fr;height:auto}}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;height:fit-content}
+  .side h2{font-size:13px;margin:0 0 2px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field .lab{font-size:11px;color:var(--dim)}
+  select,textarea,input{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:9px;font-size:12px}
+  select{padding:8px 10px}
+  textarea{padding:10px 12px;font-family:var(--mono);resize:vertical;min-height:74px}
+  button{background:#1b2130;border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:12px}
+  button:hover{border-color:#3a4356;background:#202736}
+  button.primary{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .note{color:var(--dim);font-size:11px;line-height:1.6}
+  .chat{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;min-height:520px}
+  .chat-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .chat-head .title{font-weight:700}
+  .chat-head .dim{color:var(--dim);font-family:var(--mono);font-size:11px}
+  .badge{margin-left:auto;font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .badge.running{color:#06231f;background:var(--accent);border-color:var(--accent)}
+  .badge.done{color:var(--ok);border-color:#1f4d3d}
+  .badge.error{color:var(--err);border-color:#4d1f1f}
+  .log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 300px)}
+  .hint{color:var(--dim);font-family:var(--mono);font-size:11px;line-height:1.7}
+  .msg{max-width:86%;padding:10px 12px;border-radius:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .msg.user{align-self:flex-end;background:#123b35;border:1px solid #1f6b5d}
+  .msg.assistant{align-self:flex-start;background:#151a24;border:1px solid var(--line)}
+  .msg.tool{align-self:flex-start;background:#0f1219;border-left:2px solid var(--tool);border-radius:0 10px 10px 0;font-family:var(--mono);font-size:12px;max-width:92%}
+  .msg.result{align-self:flex-start;background:#0f1219;border-left:2px solid #2f6d5f;border-radius:0 10px 10px 0;font-family:var(--mono);font-size:12px;max-width:92%}
+  .msg.error{align-self:flex-start;background:#1a0d0d;border-left:2px solid var(--err);border-radius:0 10px 10px 0;color:#fecaca;font-family:var(--mono);font-size:12px}
+  .msg .k{display:block;font-size:10px;color:var(--dim);margin-bottom:4px;font-family:var(--mono);letter-spacing:.4px}
+  .msg details summary{cursor:pointer;color:var(--dim);font-size:11px;margin-top:4px}
+  .composer{border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:10px;align-items:flex-end;background:var(--panel2)}
+  .composer textarea{flex:1}
+  .filesbar{border-top:1px solid var(--line);padding:9px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#0e1118;color:var(--dim);font-size:11px}
+  .file{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--dim);background:#12151d}
+  .file:hover{color:var(--txt);border-color:#3a4356}
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}
+  .modal.open{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(860px,90vw);max-height:80vh;display:flex;flex-direction:column}
+  .modal .hd{display:flex;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px}
+  .modal pre{overflow:auto;padding:14px;margin:0;font-family:var(--mono);font-size:12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent Harness 助手</h1>
+    <div class="sub">使用模式：像 Harness 助手一样对话，真实模型 + 真实工具与文件</div>
+  </div>
+  <div class="modes">
+    <span class="chip">真实模型 <b id="realModel">-</b></span>
+    <a class="mode" href="/">测试控制台</a>
+    <a class="mode active" href="/chat">使用模式</a>
+    <a class="mode" href="/inbox">HITL 收件箱</a>
+  </div>
+</header>
+
+<main>
+  <aside class="side">
+    <h2>会话设置</h2>
+    <div class="field">
+      <span class="lab">运行时</span>
+      <select id="runtime">
+        <option value="pi">pi</option>
+        <option value="deepagents">Deep Agents</option>
+        <option value="openhands">OpenHands</option>
+      </select>
+    </div>
+    <div class="field" id="variantWrap">
+      <span class="lab">pi 变体</span>
+      <select id="variant">
+        <option value="pi">pi 1.7.0</option>
+        <option value="omp">oh-my-pi / omp</option>
+        <option value="oh_my_pi">oh-my-pi 扩展</option>
+        <option value="jamwil">jamwil 隐私分支</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">模型</span>
+      <select id="mode">
+        <option value="real">真实模型</option>
+        <option value="mock">Mock（离线）</option>
+      </select>
+    </div>
+    <label class="note"><input type="checkbox" id="mcp" /> 启用企业 MCP</label>
+    <button class="primary" id="newChat">新会话</button>
+    <div class="note">真实模式会调用已配置的模型端点；工具调用、文件写入和命令执行都是真实的。pi 无内置审批门，Deep Agents 支持检查点与确认。</div>
+    <div class="note" id="sessionInfo">尚未创建会话</div>
+  </aside>
+
+  <section class="chat">
+    <div class="chat-head">
+      <div class="title">对话</div>
+      <div class="dim" id="chatTitle">新会话</div>
+      <span class="badge" id="chatStatus">未开始</span>
+    </div>
+    <div class="log" id="log"><div class="hint">选择运行时，输入第一条消息开始。助手会真实调用工具并在下方展示产物。</div></div>
+    <div class="filesbar">产物：<div id="files" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+    <div class="composer">
+      <textarea id="text" placeholder="输入任务或问题，Enter 发送，Shift+Enter 换行"></textarea>
+      <button class="primary" id="send">发送</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="box"><div class="hd"><span id="modalTitle"></span><button style="margin-left:auto" onclick="document.getElementById('modal').classList.remove('open')">关闭</button></div><pre id="modalBody"></pre></div></div>
+
+<script>
+const C = { sid: null, es: null, busy: false, runtime: "pi", variant: "pi", seq: 0 };
+const STATUS = { idle: "未开始", running: "运行中", done: "已完成", error: "失败", paused: "已暂停", rejected: "已拒绝" };
+
+function esc(s){ return (s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+function setStatus(st){
+  const el = document.getElementById("chatStatus");
+  el.textContent = STATUS[st] || st;
+  el.className = "badge " + st;
+}
+function addMsg(kind, title, body){
+  const log = document.getElementById("log");
+  const hint = log.querySelector(".hint");
+  if (hint) log.innerHTML = "";
+  const div = document.createElement("div");
+  div.className = "msg " + kind;
+  const bodyText = body || "";
+  const bodyHtml = bodyText.length > 700
+    ? `<details><summary>展开完整内容（${bodyText.length} 字符）</summary>${esc(bodyText)}</details>`
+    : esc(bodyText);
+  div.innerHTML = `<span class="k">${esc(title || kind)}</span>${bodyHtml}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+function filesBar(files){
+  const box = document.getElementById("files");
+  box.innerHTML = (files || []).map(f => `<span class="file" data-path="${esc(f)}">${esc(f)}</span>`).join("") || '<span class="hint">暂无产物</span>';
+  box.querySelectorAll(".file").forEach(el => {
+    el.onclick = async () => {
+      if (!C.sid) return;
+      const r = await fetch(`/api/sessions/${C.sid}/file?path=${encodeURIComponent(el.dataset.path)}`);
+      document.getElementById("modalTitle").textContent = el.dataset.path;
+      document.getElementById("modalBody").textContent = await r.text();
+      document.getElementById("modal").classList.add("open");
+    };
+  });
+}
+async function refreshFiles(){
+  if (!C.sid) return;
+  try {
+    const s = await (await fetch(`/api/sessions/${C.sid}/state`)).json();
+    filesBar(s.files || []);
+  } catch (e) {}
+}
+function connect(){
+  if (C.es) C.es.close();
+  const es = new EventSource(`/api/sessions/${C.sid}/stream?since=${C.seq}`);
+  C.es = es;
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.seq > 0 && ev.seq > C.seq) C.seq = ev.seq;
+    if (ev.kind === "status") {
+      if (ev.data && ev.data.final) {
+        if (C.es) { C.es.close(); C.es = null; }
+        return;
+      }
+      if (ev.body && STATUS[ev.body]) {
+        setStatus(ev.body);
+        if (["done","error","paused","rejected","interrupted"].includes(ev.body)) {
+          C.busy = false;
+          document.getElementById("send").disabled = false;
+          refreshFiles();
+        }
+      }
+      return;
+    }
+    if (ev.kind === "message") {
+      if ((ev.title || "") === "user") return;
+      addMsg("assistant", ev.title || "assistant", ev.body || "");
+      return;
+    }
+    if (ev.kind === "tool_call") {
+      addMsg("tool", "调用工具 · " + (ev.title || "tool"), ev.body || "");
+      return;
+    }
+    if (ev.kind === "tool_result") {
+      addMsg("result", "工具返回 · " + (ev.title || "tool"), ev.body || "");
+      return;
+    }
+    if (ev.kind === "subagent") {
+      addMsg("tool", "子智能体", ev.body || ev.title || "");
+      return;
+    }
+    if (ev.kind === "interrupt") {
+      addMsg("tool", "等待人工确认", ev.body || "");
+      return;
+    }
+    if (ev.kind === "error") {
+      addMsg("error", ev.title || "错误", ev.body || "");
+    }
+    if (ev.data && ev.data.final) { es.close(); C.es = null; }
+  };
+  es.onerror = () => {};
+}
+function newChat(){
+  if (C.es) { C.es.close(); C.es = null; }
+  C.sid = null; C.busy = false; C.seq = 0;
+  document.getElementById("log").innerHTML = '<div class="hint">选择运行时，输入第一条消息开始。助手会真实调用工具并在下方展示产物。</div>';
+  document.getElementById("files").innerHTML = "";
+  document.getElementById("chatTitle").textContent = "新会话";
+  document.getElementById("sessionInfo").textContent = "尚未创建会话";
+  setStatus("idle");
+  document.getElementById("send").disabled = false;
+  document.getElementById("text").focus();
+}
+async function createSession(){
+  const runtime = document.getElementById("runtime").value;
+  const actual = runtime === "pi" ? document.getElementById("variant").value : runtime;
+  const mode = document.getElementById("mode").value;
+  const mcp = document.getElementById("mcp").checked;
+  const r = await fetch("/api/chat/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ runtime: actual, mode, mcp, persist: true }),
+  });
+  if (!r.ok) throw new Error("创建会话失败：HTTP " + r.status);
+  const j = await r.json();
+  C.sid = j.id;
+  C.runtime = runtime;
+  C.variant = actual;
+  C.seq = 0;
+  document.getElementById("chatTitle").textContent = `${runtime}${runtime === "pi" ? " / " + actual : ""}`;
+  document.getElementById("sessionInfo").textContent = `会话 ${j.id} · 工作区 ${j.workspace}`;
+  connect();
+}
+async function send(){
+  const box = document.getElementById("text");
+  const text = box.value.trim();
+  if (!text || C.busy) return;
+  C.busy = true;
+  document.getElementById("send").disabled = true;
+  addMsg("user", "你", text);
+  box.value = "";
+  try {
+    if (!C.sid) await createSession();
+    else if (!C.es) connect();
+    const r = await fetch(`/api/chat/sessions/${C.sid}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!r.ok) throw new Error("发送失败：HTTP " + r.status);
+  } catch (e) {
+    addMsg("error", "请求失败", String(e));
+    C.busy = false;
+    document.getElementById("send").disabled = false;
+  }
+}
+async function loadHealth(){
+  try {
+    const h = await (await fetch("/api/health")).json();
+    document.getElementById("realModel").textContent = h.real_model_configured ? "已配置" : "未配置";
+    const sel = document.getElementById("mode");
+    if (!h.real_model_configured) sel.value = "mock";
+  } catch (e) {}
+}
+function toggleVariant(){
+  const isPi = document.getElementById("runtime").value === "pi";
+  document.getElementById("variantWrap").style.display = isPi ? "flex" : "none";
+}
+document.getElementById("runtime").onchange = toggleVariant;
+document.getElementById("newChat").onclick = newChat;
+document.getElementById("send").onclick = send;
+document.getElementById("text").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+setStatus("idle");
+loadHealth();
+document.getElementById("text").focus();
+</script>
+</body>
+</html>

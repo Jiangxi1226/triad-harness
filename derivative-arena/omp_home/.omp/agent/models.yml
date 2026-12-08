@@ -1,0 +1,19 @@
+$schema: https://pi.dev/schemas/models.schema.json
+providers:
+  mock:
+    baseUrl: http://127.0.0.1:8799/v1
+    api: openai-completions
+    apiKey: mock
+    models:
+      - id: mock-deep
+        name: Mock Deep
+        reasoning: false
+        input:
+          - text
+        cost:
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0
+        contextWindow: 128000
+        maxTokens: 8192
