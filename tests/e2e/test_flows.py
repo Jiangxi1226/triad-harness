@@ -150,7 +150,7 @@ def test_flow_office_artifact_verification(admin: Api, catalog: dict) -> None:
     assert downloaded.status_code == 200 and hashlib.sha256(downloaded.content).hexdigest() == xlsx["sha256"]
     assert "filename*=UTF-8''%E9%A2%84%E7%AE%97" in downloaded.headers["content-disposition"]
     calls = admin.get(f"/v1/tool-calls", params={"run_id": run["id"]}).json()["tool_calls"]
-    assert any(c["tool"] == "office_verify_budget" and c["status"] == "ok" for c in calls)
+    assert any(c["tool"] == "office.verify_budget" and c["status"] == "ok" for c in calls)
 
 
 def test_sse_stream_and_resume(admin: Api, catalog: dict) -> None:
