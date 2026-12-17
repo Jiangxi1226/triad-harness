@@ -51,10 +51,11 @@ def _list_files(workspace: Path) -> list[str]:
 
 
 def _task_text(session: Session) -> str:
+    ws = Path(session.workspace).resolve().as_posix()
+    markers = f"[[scenario:{session.scenario}]] [[ws:{ws}]] [[py:{Path(sys.executable).resolve().as_posix()}]]"
     if session.meta.get("harness"):
-        ws = Path(session.workspace).resolve().as_posix()
-        return f"{session.task}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。"
-    return session.task
+        return f"{session.task}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。\n\n{markers}"
+    return f"{session.task}\n\n{markers}"
 
 
 # ---------------------------------------------------------------- openhands

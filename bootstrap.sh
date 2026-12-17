@@ -2,7 +2,7 @@
 # dev 档一键启动（Linux / macOS 原生进程，不需要 Docker；Windows 用 bootstrap.ps1）。
 #
 # 依赖安装 → PostgreSQL（用户态）→ 数据库迁移与演示账号
-# → 启动 MCP 网关、执行器、控制面、前端开发服务器 → 就绪检查。
+# → 启动 Mock 模型、MCP 网关、执行器、控制面、前端开发服务器 → 就绪检查。
 # 重复执行是安全的：已完成的步骤会跳过。
 #
 #   ./bootstrap.sh              启动并等待全部就绪
@@ -79,7 +79,23 @@ step "数据库迁移与演示账号"
 "$VENV_PY" -m apps.api db-setup || die "数据库迁移失败"
 "$VENV_PY" -m apps.api seed || die "演示账号写入失败"
 
-SERVICES=(mcp-gateway worker api)
+# dev 档默认接入本地脚本化 Mock 模型（端到端测试依赖）；若已在环境变量或 .env 中配置真实模型出口则沿用
+llm_configured=0
+[ -n "${PLATFORM_LITELLM_BASE_URL:-}" ] && llm_configured=1
+for envfile in .env ".env.${PLATFORM_PROFILE:-dev}"; do
+  if [ -f "$envfile" ] && grep -Eq '^[[:space:]]*PLATFORM_LITELLM_BASE_URL=[^[:space:]]+' "$envfile"; then
+    llm_configured=1
+  fi
+done
+if [ "$llm_configured" -eq 0 ]; then
+  export PLATFORM_LITELLM_BASE_URL="http://127.0.0.1:${PLATFORM_MOCK_LLM_PORT:-8899}/v1"
+  export PLATFORM_LITELLM_API_KEY="${PLATFORM_LITELLM_API_KEY:-mock-key}"
+  export PLATFORM_LLM_MODEL="mock-oh"
+  export PLATFORM_PRICE_INPUT_PER_1M="${PLATFORM_PRICE_INPUT_PER_1M:-0}"
+  export PLATFORM_PRICE_OUTPUT_PER_1M="${PLATFORM_PRICE_OUTPUT_PER_1M:-0}"
+fi
+
+SERVICES=(mock-llm mcp-gateway worker api)
 step "启动进程（日志在 .runtime/logs）"
 if [ "$NO_WEB" -eq 0 ]; then
   if command -v npm >/dev/null 2>&1; then

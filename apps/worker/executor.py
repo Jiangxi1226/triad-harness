@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import sys
 import time
 import uuid
 from datetime import datetime, timezone
@@ -108,12 +109,14 @@ def _run_result_text(bus: PgEventBus, error: str | None) -> str:
     return ""
 
 
-def task_prompt(text: str, sandbox: Any, harness: bool = False) -> str:
+def task_prompt(text: str, sandbox: Any, harness: bool = False, scenario: str = "main") -> str:
     """把工作区路径提示附在任务文本后，其余内容原样交给模型。"""
     ws = Path(sandbox.workspace).resolve().as_posix()
+    py = Path(sys.executable).resolve().as_posix()
+    markers = f"[[scenario:{scenario}]] [[ws:{ws}]] [[py:{py}]]"
     if harness:
-        return f"{text}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。"
-    return text
+        return f"{text}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。\n\n{markers}"
+    return f"{text}\n\n{markers}"
 
 
 FOLDER_SCENARIO = "office_folder"
@@ -438,7 +441,7 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
             bus.emit("status", body="running", detail=detail)
             if effective == "start":
                 if run.kind == "chat":
-                    adapter.chat(sess, task_prompt(sess.task, sandbox, bool(sess.meta.get("harness"))),
+                    adapter.chat(sess, task_prompt(sess.task, sandbox, bool(sess.meta.get("harness")), scenario),
                                  first=first_turn)
                     sess.meta["chat_started"] = True
                 else:

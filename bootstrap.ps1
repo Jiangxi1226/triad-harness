@@ -60,15 +60,25 @@ if (-not (Test-Path $VenvPy)) {
         if (-not $isPy -and $candidate -notmatch "[\\/]") {
             if (-not (Get-Command $candidate -ErrorAction SilentlyContinue)) { continue }
         }
-        $versionArgs = if ($isPy) { @("-3", "--version") } else { @("--version") }
-        $text = (& $candidate @versionArgs 2>&1) -join " "
-        if ($text -match "(\d+)\.(\d+)\.(\d+)" -and ([int]$Matches[1] -gt 3 -or ([int]$Matches[1] -eq 3 -and [int]$Matches[2] -ge 12))) {
-            $launcher = $candidate
-            $usePy = $isPy
-            break
+        $probe = "import sys; print('%d.%d' % sys.version_info[:2])"
+        $versionArgs = if ($isPy) { @("-3", "-c", $probe) } else { @("-c", $probe) }
+        # 用 -c 读 stdout 判断版本：避免 `--version` 走 stderr 时被 ErrorActionPreference=Stop 当成异常中断
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $text = ((& $candidate @versionArgs 2>$null) | Out-String).Trim()
+        $ErrorActionPreference = $prevEap
+        if ($text -match "^(\d+)\.(\d+)$") {
+            $major = [int]$Matches[1]
+            $minor = [int]$Matches[2]
+            # litellm 1.108.19 要求 Python <3.15，这里只接受 3.12–3.14
+            if ($major -eq 3 -and $minor -ge 12 -and $minor -lt 15) {
+                $launcher = $candidate
+                $usePy = $isPy
+                break
+            }
         }
     }
-    if (-not $launcher) { Fail "没有找到 Python 3.12 以上版本。请安装 Python 3.13（勾选 Add to PATH）后重试。" }
+    if (-not $launcher) { Fail "没有找到 Python 3.12–3.14 版本（推荐 3.13）。请安装后重试。" }
     $venvArgs = if ($usePy) { @("-3", "-m", "venv", ".venv") } else { @("-m", "venv", ".venv") }
     & $launcher @venvArgs
     if ($LASTEXITCODE -ne 0) { Fail "创建虚拟环境失败" }
@@ -102,20 +112,36 @@ if ($LASTEXITCODE -ne 0) { Fail "数据库迁移失败" }
 & $VenvPy -m apps.api seed
 if ($LASTEXITCODE -ne 0) { Fail "演示账号写入失败" }
 
-$services = @()
-if ($NoWeb) { $services = @("mcp-gateway", "worker", "api") }
+# dev 档默认接入本地脚本化 Mock 模型（端到端测试依赖）；若已在环境变量或 .env 中配置真实模型出口则沿用
+$llmConfigured = [bool]$env:PLATFORM_LITELLM_BASE_URL
+$envProfile = if ($env:PLATFORM_PROFILE) { $env:PLATFORM_PROFILE } else { "dev" }
+foreach ($envFile in @(".env", ".env.$envProfile")) {
+    if (Test-Path $envFile) {
+        $envText = Get-Content $envFile -Raw -ErrorAction SilentlyContinue
+        if ($envText -match "(?m)^\s*PLATFORM_LITELLM_BASE_URL=\S+") { $llmConfigured = $true }
+    }
+}
+if (-not $llmConfigured) {
+    $mockPort = if ($env:PLATFORM_MOCK_LLM_PORT) { $env:PLATFORM_MOCK_LLM_PORT } else { "8899" }
+    $env:PLATFORM_LITELLM_BASE_URL = "http://127.0.0.1:$mockPort/v1"
+    if (-not $env:PLATFORM_LITELLM_API_KEY) { $env:PLATFORM_LITELLM_API_KEY = "mock-key" }
+    $env:PLATFORM_LLM_MODEL = "mock-oh"
+    if (-not $env:PLATFORM_PRICE_INPUT_PER_1M) { $env:PLATFORM_PRICE_INPUT_PER_1M = "0" }
+    if (-not $env:PLATFORM_PRICE_OUTPUT_PER_1M) { $env:PLATFORM_PRICE_OUTPUT_PER_1M = "0" }
+}
+
+$services = @("mock-llm", "mcp-gateway", "worker", "api")
 Step "启动进程（日志在 .runtime\logs）"
 if (-not $NoWeb) {
-    if (-not (Test-Path "apps\web\node_modules")) {
-        $node = Get-Command npm -ErrorAction SilentlyContinue
-        if (-not $node) {
-            Write-Host "未找到 npm：跳过前端开发服务器（控制面与 API 不受影响）" -ForegroundColor Yellow
-            $services = @("mcp-gateway", "worker", "api")
-        } else {
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+        Write-Host "未找到 npm：跳过前端开发服务器（控制面与 API 不受影响）" -ForegroundColor Yellow
+    } else {
+        if (-not (Test-Path "apps\web\node_modules")) {
             Push-Location apps\web
             & npm install --no-audit --no-fund
             Pop-Location
         }
+        $services += "web"
     }
 }
 & $VenvPy tools\services.py start @services

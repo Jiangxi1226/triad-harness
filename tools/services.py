@@ -3,7 +3,7 @@
 进程以脱离控制台的方式驻留（父脚本退出后继续运行），日志写 .runtime/logs/<name>.log，
 PID 写 .runtime/run/<name>.pid。端口以配置为准（.env 里的 PLATFORM_* 变量）。
 
-  python tools/services.py start [name ...]     默认启动全部（mcp-gateway worker api web）
+  python tools/services.py start [name ...]     默认启动全部（mock-llm mcp-gateway worker api web）
   python tools/services.py stop [name ...]      默认停止全部
   python tools/services.py restart [name ...]
   python tools/services.py status
@@ -38,8 +38,8 @@ from agentplatform.config import get_settings  # noqa: E402
 
 RUN_DIR = ROOT / ".runtime" / "run"
 LOG_DIR = ROOT / ".runtime" / "logs"
-ORDER = ("mcp-gateway", "worker", "api", "web")
-START_TIMEOUT = {"web": 90, "worker": 30, "mcp-gateway": 120, "api": 90}
+ORDER = ("mock-llm", "mcp-gateway", "worker", "api", "web")
+START_TIMEOUT = {"mock-llm": 30, "web": 90, "worker": 30, "mcp-gateway": 120, "api": 90}
 
 
 def _port(url: str, default: int) -> int:
@@ -52,6 +52,11 @@ def spec(name: str) -> dict[str, Any]:
     py = sys.executable
     arena = str(ROOT / "agent-arena")
     definitions: dict[str, dict[str, Any]] = {
+        "mock-llm": {
+            "cmd": [py, "-m", "uvicorn", "mock_llm:app", "--app-dir", arena, "--host", "127.0.0.1",
+                    "--port", str(settings.mock_llm_port), "--log-level", "warning"],
+            "port": settings.mock_llm_port, "ready": f"http://127.0.0.1:{settings.mock_llm_port}/health",
+        },
         "mcp-gateway": {
             "cmd": [py, str(ROOT / "services" / "mcp-gateway" / "app.py"), "--log-level", "warning"],
             "port": settings.mcp_gateway_port, "ready": f"http://127.0.0.1:{settings.mcp_gateway_port}/healthz",
