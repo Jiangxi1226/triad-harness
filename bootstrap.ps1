@@ -48,18 +48,28 @@ Step "检查 Python（需要 3.12 以上，推荐 3.13）"
 if ($Fresh -and (Test-Path ".venv")) { Remove-Item ".venv" -Recurse -Force }
 if (-not (Test-Path $VenvPy)) {
     $launcher = $null
-    foreach ($candidate in @("python", "py", "python3")) {
-        $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
-        if (-not $cmd) { continue }
-        $versionArgs = if ($candidate -eq "py") { @("-3", "--version") } else { @("--version") }
+    $usePy = $false
+    $candidates = @()
+    if ($env:pythonLocation) {
+        $ciPython = Join-Path $env:pythonLocation "python.exe"
+        if (Test-Path $ciPython) { $candidates += $ciPython }
+    }
+    $candidates += @("python", "py", "python3")
+    foreach ($candidate in $candidates) {
+        $isPy = (Split-Path $candidate -Leaf) -match "^py(\.exe)?$"
+        if (-not $isPy -and $candidate -notmatch "[\\/]") {
+            if (-not (Get-Command $candidate -ErrorAction SilentlyContinue)) { continue }
+        }
+        $versionArgs = if ($isPy) { @("-3", "--version") } else { @("--version") }
         $text = (& $candidate @versionArgs 2>&1) -join " "
         if ($text -match "(\d+)\.(\d+)\.(\d+)" -and ([int]$Matches[1] -gt 3 -or ([int]$Matches[1] -eq 3 -and [int]$Matches[2] -ge 12))) {
             $launcher = $candidate
+            $usePy = $isPy
             break
         }
     }
     if (-not $launcher) { Fail "没有找到 Python 3.12 以上版本。请安装 Python 3.13（勾选 Add to PATH）后重试。" }
-    $venvArgs = if ($launcher -eq "py") { @("-3", "-m", "venv", ".venv") } else { @("-m", "venv", ".venv") }
+    $venvArgs = if ($usePy) { @("-3", "-m", "venv", ".venv") } else { @("-m", "venv", ".venv") }
     & $launcher @venvArgs
     if ($LASTEXITCODE -ne 0) { Fail "创建虚拟环境失败" }
 }

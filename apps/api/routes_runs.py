@@ -247,13 +247,7 @@ def delete_session(session_id: str, request: Request, principal: Principal = Dep
 def create_session(body: dict[str, Any], request: Request, principal: Principal = Depends(require_user)) -> dict[str, Any]:
     settings = get_settings()
     runtime = str(body.get("runtime") or "openhands")
-    if runtime not in RUNTIMES:
-        raise ApiError(400, "validation_error", f"未知运行时：{runtime}", {"runtimes": list(RUNTIMES)})
     kind = str(body.get("kind") or "task")
-    if kind not in {"task", "chat"}:
-        raise ApiError(400, "validation_error", "kind 必须是 task 或 chat")
-    if runtime in LOCAL_ONLY_RUNTIMES and settings.sandbox_backend.value != "local":
-        raise ApiError(400, "validation_error", f"{runtime} 运行时只在 local 沙箱可用")
     with db_session() as db:
         workspace = None
         if body.get("workspace_id"):
@@ -264,6 +258,12 @@ def create_session(body: dict[str, Any], request: Request, principal: Principal 
             spaces = repo.list_workspaces(db, principal.tenant_id)
             workspace = spaces[0]
         authorize(principal, "sessions", "create", str(workspace.id))
+        if runtime not in RUNTIMES:
+            raise ApiError(400, "validation_error", f"未知运行时：{runtime}", {"runtimes": list(RUNTIMES)})
+        if kind not in {"task", "chat"}:
+            raise ApiError(400, "validation_error", "kind 必须是 task 或 chat")
+        if runtime in LOCAL_ONLY_RUNTIMES and settings.sandbox_backend.value != "local":
+            raise ApiError(400, "validation_error", f"{runtime} 运行时只在 local 沙箱可用")
         row = repo.create_session(db, tenant_id=principal.tenant_id, workspace_id=str(workspace.id), owner_id=principal.user_id,
                                   runtime=runtime, title=str(body.get("title") or "新会话")[:300], kind=kind)
         audit(db, tenant_id=principal.tenant_id, action="session.create", resource_type="session", resource_id=str(row.id),

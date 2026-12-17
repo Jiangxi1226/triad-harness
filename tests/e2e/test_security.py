@@ -6,7 +6,7 @@ import uuid
 
 import httpx
 
-from conftest import API_URL, Api, new_run
+from conftest import API_URL, Api, new_run, skip_unless_local_sandbox
 
 MEMBER_PASSWORD = "88888888"
 
@@ -79,7 +79,8 @@ def test_deactivated_user_loses_sessions_and_cannot_log_in(admin) -> None:  # no
     _deactivate(admin, member["user_id"])
 
 
-def test_artifact_download_and_preview_are_audited(admin) -> None:  # noqa: ANN001
+def test_artifact_download_and_preview_are_audited(admin, catalog) -> None:  # noqa: ANN001
+    skip_unless_local_sandbox(catalog, "openhands")
     run = new_run(admin, "openhands", "main", "构建 todo CLI 演示项目")
     admin.wait_run(run["id"], {"done"})
     artifacts = admin.get(f"/v1/runs/{run['id']}").json()["artifacts"]
@@ -91,8 +92,9 @@ def test_artifact_download_and_preview_are_audited(admin) -> None:  # noqa: ANN0
     assert "artifact.download" in actions and "artifact.read" in actions
 
 
-def test_accounts_are_isolated(admin, approver) -> None:  # noqa: ANN001
+def test_accounts_are_isolated(admin, approver, catalog) -> None:  # noqa: ANN001
     """每个账号只看自己的会话、运行、产物、用量与调用记录；管理员可以看全部成员；审批人能看带审批的运行与整个组织的用量。"""
+    skip_unless_local_sandbox(catalog, "openhands")
     run = new_run(admin, "openhands", "main", "构建 todo CLI 演示项目")
     run = admin.wait_run(run["id"], {"done"})
     artifact = admin.get(f"/v1/runs/{run['id']}").json()["artifacts"][0]
@@ -129,8 +131,9 @@ def test_accounts_are_isolated(admin, approver) -> None:  # noqa: ANN001
     assert admin.get("/v1/tool-calls", params={"scope": "all"}).json()["scope"] == "all"
 
 
-def test_pending_upload_can_be_removed(admin) -> None:  # noqa: ANN001
+def test_pending_upload_can_be_removed(admin, catalog) -> None:  # noqa: ANN001
     """已导入未发送的文件可以删除；同一内容的两条记录共用一个对象，删掉一条不能影响另一条；已经随运行发出的不能删。"""
+    skip_unless_local_sandbox(catalog, "openhands")
     session = admin.post("/v1/sessions", json={"runtime": "openhands", "kind": "chat"}).json()["session"]
     uploads = [admin.post(f"/v1/sessions/{session['id']}/files", files={"file": ("notes.txt", b"hello", "text/plain")}) for _ in range(2)]
     assert [item.status_code for item in uploads] == [201, 201]

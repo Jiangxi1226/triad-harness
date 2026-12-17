@@ -15,7 +15,7 @@ from conftest import API_URL, Api, new_run, skip_unless_local_sandbox
 RUNTIME = "openhands"
 
 
-def test_health_and_auth(admin: Api, viewer: Api) -> None:
+def test_health_and_auth(admin: Api, viewer: Api, catalog: dict) -> None:
     assert admin.get("/v1/healthz").json()["ok"] is True
     ready = admin.get("/v1/readyz")
     assert ready.status_code == 200, ready.text
@@ -40,15 +40,17 @@ def test_health_and_auth(admin: Api, viewer: Api) -> None:
     assert temp.post("/v1/auth/logout").status_code == 200
     assert httpx.get(f"{API_URL}/v1/auth/me", cookies=old_cookies).status_code == 401
     temp.close()
-    # 会话标题搜索：通配符按字面量处理
-    marker = f"search-{uuid.uuid4().hex[:8]}"
-    admin.post("/v1/sessions", json={"runtime": RUNTIME, "title": marker})
-    found = admin.get("/v1/sessions", params={"q": marker}).json()
-    assert found["total"] == 1 and found["sessions"][0]["title"] == marker
+    if RUNTIME in catalog["runtimes"]:
+        # 会话标题搜索：通配符按字面量处理
+        marker = f"search-{uuid.uuid4().hex[:8]}"
+        admin.post("/v1/sessions", json={"runtime": RUNTIME, "title": marker})
+        found = admin.get("/v1/sessions", params={"q": marker}).json()
+        assert found["total"] == 1 and found["sessions"][0]["title"] == marker
     assert admin.get("/v1/sessions", params={"q": "100%_x"}).json()["total"] == 0
 
 
-def test_flow_task_closure_with_artifacts(admin: Api) -> None:
+def test_flow_task_closure_with_artifacts(admin: Api, catalog: dict) -> None:
+    skip_unless_local_sandbox(catalog, RUNTIME)
     """流程一：任务闭环且产物可下载，摘要可复算。"""
     run = new_run(admin, RUNTIME, "main", "构建 todo CLI 演示项目")
     run = admin.wait_run(run["id"], {"done"})
@@ -92,8 +94,9 @@ def test_flow_task_closure_with_artifacts(admin: Api) -> None:
     assert merged["run_count"] == 2
 
 
-def test_flow_approval_approve_and_reject(admin: Api, approver: Api) -> None:
+def test_flow_approval_approve_and_reject(admin: Api, approver: Api, catalog: dict) -> None:
     """流程二：人工审批的批准与拒绝。"""
+    skip_unless_local_sandbox(catalog, RUNTIME)
     # 批准
     run = new_run(admin, RUNTIME, "approval", "写一个受保护文件。")
     run = admin.wait_run(run["id"], {"waiting_approval"})
@@ -126,8 +129,9 @@ def test_flow_approval_approve_and_reject(admin: Api, approver: Api) -> None:
     assert any(e["kind"] == "approval" and e["data"].get("decided_by") == "approver@example.com" for e in events)
 
 
-def test_flow_office_artifact_verification(admin: Api) -> None:
+def test_flow_office_artifact_verification(admin: Api, catalog: dict) -> None:
     """流程三：办公任务产物校验。"""
+    skip_unless_local_sandbox(catalog, RUNTIME)
     run = new_run(admin, RUNTIME, "office_budget", "预算偏差分析")
     run = admin.wait_run(run["id"], {"done"})
     files = admin.get(f"/v1/runs/{run['id']}/artifacts").json()["artifacts"]
@@ -149,7 +153,8 @@ def test_flow_office_artifact_verification(admin: Api) -> None:
     assert any(c["tool"] == "office_verify_budget" and c["status"] == "ok" for c in calls)
 
 
-def test_sse_stream_and_resume(admin: Api) -> None:
+def test_sse_stream_and_resume(admin: Api, catalog: dict) -> None:
+    skip_unless_local_sandbox(catalog, RUNTIME)
     run = new_run(admin, RUNTIME, "main", "构建 todo CLI 演示项目")
     run = admin.wait_run(run["id"], {"done"})
     with admin.client.stream("GET", f"/v1/runs/{run['id']}/stream", params={"after": 2}) as resp:
@@ -167,7 +172,8 @@ def test_sse_stream_and_resume(admin: Api) -> None:
     assert first2 == ids[-1]
 
 
-def test_chat_multiturn(admin: Api) -> None:
+def test_chat_multiturn(admin: Api, catalog: dict) -> None:
+    skip_unless_local_sandbox(catalog, RUNTIME)
     session = admin.post("/v1/sessions", json={"runtime": RUNTIME, "title": "e2e chat", "kind": "chat"}).json()["session"]
     first = admin.post("/v1/runs", json={"session_id": session["id"], "input": "你好", "scenario": "chat"}).json()["run"]
     admin.wait_run(first["id"], {"done"})
@@ -177,7 +183,8 @@ def test_chat_multiturn(admin: Api) -> None:
     assert any("Mock 回复" in m["body"] for m in messages), messages
 
 
-def test_idempotency_and_validation(admin: Api) -> None:
+def test_idempotency_and_validation(admin: Api, catalog: dict) -> None:
+    skip_unless_local_sandbox(catalog, RUNTIME)
     session = admin.post("/v1/sessions", json={"runtime": RUNTIME}).json()["session"]
     key = f"k-{int(time.time() * 1000)}"
     headers = {"Idempotency-Key": key}

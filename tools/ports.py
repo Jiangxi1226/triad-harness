@@ -172,7 +172,7 @@ def resolve_and_apply(*, persist: bool = True) -> tuple[dict[str, int], dict[str
         prev = int(prev) if isinstance(prev, (int, float, str)) and str(prev).isdigit() else None
         if prev and prev not in taken and _ours(key, prev):
             port = prev
-        elif pref and pref not in taken and can_bind(pref):
+        elif pref and pref not in taken and (_ours(key, pref) or can_bind(pref)):
             port = pref
         else:
             port = None

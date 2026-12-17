@@ -25,7 +25,8 @@ def _client(token: str) -> McpToolClient:
     return McpToolClient(f"{GATEWAY_URL}/corp/mcp", {"Authorization": f"Bearer {token}"})
 
 
-def test_gateway_policies(admin: Api) -> None:
+def test_gateway_policies(admin: Api, catalog: dict) -> None:
+    skip_unless_local_sandbox(catalog, "openhands")
     tid = admin.user["tenant_id"]
     assert httpx.get(f"{GATEWAY_URL}/healthz", timeout=10).json()["ok"] is True
     # 未带令牌：HTTP 401
