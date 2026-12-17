@@ -90,8 +90,12 @@ def session_prompts(session: Any) -> list[str]:
 
 
 def template_fill_task(task: str) -> bool:
-    """单文档模板填充任务：一个交付物需要连续修改，拆子任务会丢上下文、放大工具开销。"""
-    text = str(task or "")
+    """单文档模板填充任务：一个交付物需要连续修改，拆子任务会丢上下文、放大工具开销。
+
+    只看用户本轮输入（prompt_section 以 ``\\n\\n---\\n\\n`` 分隔）：工作区说明/技能文本里常出现
+    “模板”“占位符”等字样，拼进来的说明不能参与判定，否则所有任务都会误走模板分支。
+    """
+    text = str(task or "").split("\n\n---\n\n", 1)[0]
     return "模板" in text and any(word in text for word in ("填写", "填充", "占位符"))
 
 

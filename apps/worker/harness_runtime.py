@@ -16,6 +16,14 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+try:
+    from openhands.sdk.security.analyzer import SecurityAnalyzerBase as _SecurityAnalyzerBase
+except Exception:  # noqa: BLE001 - 未安装 OpenHands 时保持模块可导入，仅安全分析器不可用
+
+    class _SecurityAnalyzerBase:  # type: ignore[no-redef]
+        def __init__(self, ctx: dict[str, Any] | None = None) -> None:
+            self.ctx = ctx or {}
+
 RUNTIME_HOOK_IMPLS = (
     "path_guard", "cmd_guard", "pii_redact", "error_normalize", "prompt_safety",
     "compact_guard", "stop_guard", "audit_sink", "observe", "command", "http",
@@ -58,52 +66,59 @@ def build_hook_config(ctx: dict[str, Any], ctx_path: Path):  # noqa: ANN201
 
 def make_security_analyzer(ctx: dict[str, Any]):  # noqa: ANN201
     """OpenHands SecurityAnalyzer：PDP 判定为 ask/deny 的动作标记为 HIGH，触发 ConfirmRisky 人工确认。"""
-    from openhands.sdk.security.analyzer import SecurityAnalyzerBase
+    return HarnessSecurityAnalyzer(ctx=ctx)
+
+
+def _security_risk_for(ctx: dict[str, Any], action: Any) -> Any:
+    """按会话上下文做 PDP 风险判定。"""
     from openhands.sdk.security.risk import SecurityRisk
 
     from agentplatform import blueprint
     from agentplatform.db import db_session, tenant_scope
     from agentplatform.hook_bridge import normalize_tool
 
-    class HarnessSecurityAnalyzer(SecurityAnalyzerBase):
-        # 会话级上下文（JSON 可序列化，随 ConversationState 一起持久化）
-        ctx: dict[str, Any] = {}
-
-        def security_risk(self, action) -> SecurityRisk:  # noqa: ANN001
+    try:
+        tool_name = getattr(action, "tool_name", None) or ""
+        raw_args: dict[str, Any] = {}
+        action_obj = getattr(action, "action", None)
+        if hasattr(action_obj, "model_dump"):
             try:
-                tool_name = getattr(action, "tool_name", None) or ""
-                raw_args: dict[str, Any] = {}
-                action_obj = getattr(action, "action", None)
-                if hasattr(action_obj, "model_dump"):
-                    try:
-                        raw_args = action_obj.model_dump(exclude_defaults=True)
-                    except Exception:  # noqa: BLE001
-                        raw_args = {}
-                tool_call = getattr(action, "tool_call", None)
-                if not raw_args and tool_call is not None and getattr(tool_call, "arguments", None):
-                    try:
-                        raw_args = json.loads(tool_call.arguments)
-                    except Exception:  # noqa: BLE001
-                        raw_args = {}
-                tool, args = normalize_tool(tool_name, raw_args, self.ctx)
-                if tool in ("think", "finish"):
-                    return SecurityRisk.LOW
-                with tenant_scope(self.ctx["tenant_id"]), db_session() as db:
-                    blueprint.ensure_defaults(db, self.ctx["tenant_id"])
-                    policy = blueprint.policy_check(
-                        db, self.ctx["tenant_id"], self.ctx.get("role") or "member", tool, args,
-                        session_id=self.ctx.get("session_id") or "",
-                        subject=str(self.ctx.get("run_id") or "local-user"), record=False,
-                    )
-                effect = policy.get("effect")
-                if effect in ("ask", "deny"):
-                    return SecurityRisk.HIGH
-                return SecurityRisk.LOW
-            except Exception:  # noqa: BLE001 - 分析器异常按未知风险处理，交确认策略决定
-                logger.warning("Harness SecurityAnalyzer 判定失败", exc_info=True)
-                return SecurityRisk.UNKNOWN
+                raw_args = action_obj.model_dump(exclude_defaults=True)
+            except Exception:  # noqa: BLE001
+                raw_args = {}
+        tool_call = getattr(action, "tool_call", None)
+        if not raw_args and tool_call is not None and getattr(tool_call, "arguments", None):
+            try:
+                raw_args = json.loads(tool_call.arguments)
+            except Exception:  # noqa: BLE001
+                raw_args = {}
+        tool, args = normalize_tool(tool_name, raw_args, ctx)
+        if tool in ("think", "finish"):
+            return SecurityRisk.LOW
+        with tenant_scope(ctx["tenant_id"]), db_session() as db:
+            blueprint.ensure_defaults(db, ctx["tenant_id"])
+            policy = blueprint.policy_check(
+                db, ctx["tenant_id"], ctx.get("role") or "member", tool, args,
+                session_id=ctx.get("session_id") or "",
+                subject=str(ctx.get("run_id") or "local-user"), record=False,
+            )
+        effect = policy.get("effect")
+        if effect in ("ask", "deny"):
+            return SecurityRisk.HIGH
+        return SecurityRisk.LOW
+    except Exception:  # noqa: BLE001 - 分析器异常按未知风险处理，交确认策略决定
+        logger.warning("Harness SecurityAnalyzer 判定失败", exc_info=True)
+        return SecurityRisk.UNKNOWN
 
-    return HarnessSecurityAnalyzer(ctx=ctx)
+
+class HarnessSecurityAnalyzer(_SecurityAnalyzerBase):
+    """PDP 安全分析器；必须是模块级顶层类，OpenHands 恢复持久化会话状态时按类型名解析子类。"""
+
+    # 会话级上下文（JSON 可序列化，随 ConversationState 一起持久化）
+    ctx: dict[str, Any] = {}
+
+    def security_risk(self, action) -> Any:  # noqa: ANN001
+        return _security_risk_for(self.ctx, action)
 
 
 def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]:
