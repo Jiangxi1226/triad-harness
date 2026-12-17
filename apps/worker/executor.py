@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import sys
 import time
@@ -112,7 +113,8 @@ def _run_result_text(bus: PgEventBus, error: str | None) -> str:
 def task_prompt(text: str, sandbox: Any, harness: bool = False, scenario: str = "main") -> str:
     """把工作区路径提示附在任务文本后，其余内容原样交给模型。"""
     ws = Path(sandbox.workspace).resolve().as_posix()
-    py = Path(sys.executable).resolve().as_posix()
+    # 不能 resolve 解释器软链：Linux venv 的 .venv/bin/python 指向系统 Python，解析后会丢失 venv 依赖
+    py = Path(os.path.abspath(sys.executable)).as_posix()
     markers = f"[[scenario:{scenario}]] [[ws:{ws}]] [[py:{py}]]"
     if harness:
         return f"{text}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。\n\n{markers}"
