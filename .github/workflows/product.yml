@@ -49,13 +49,13 @@ jobs:
           npm run build
       # 与本机验收走同一条路径：建虚拟环境、装依赖、启动 PostgreSQL、迁移、演示账号、起进程、就绪检查
       - name: Bootstrap (dev profile, no web server)
+        if: runner.os != 'Windows'
         shell: bash
-        run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1 -NoWeb
-          else
-            ./bootstrap.sh --no-web
-          fi
+        run: ./bootstrap.sh --no-web
+      - name: Bootstrap (dev profile, no web server)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\bootstrap.ps1 -NoWeb
       - name: Unit tests
         shell: bash
         run: |
@@ -80,14 +80,14 @@ jobs:
           path: artifacts/product-${{ matrix.os }}
           if-no-files-found: warn
       - name: Stop services
-        if: always()
+        if: always() && runner.os != 'Windows'
         shell: bash
-        run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1 -Stop || true
-          else
-            ./bootstrap.sh --stop || true
-          fi
+        run: ./bootstrap.sh --stop || true
+      - name: Stop services
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: .\bootstrap.ps1 -Stop
+        continue-on-error: true
 
   single:
     name: single-ubuntu
