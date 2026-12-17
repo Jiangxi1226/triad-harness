@@ -48,7 +48,7 @@ Step "检查 Python（需要 3.12 以上，推荐 3.13）"
 if ($Fresh -and (Test-Path ".venv")) { Remove-Item ".venv" -Recurse -Force }
 if (-not (Test-Path $VenvPy)) {
     $launcher = $null
-    foreach ($candidate in @("py", "python", "python3")) {
+    foreach ($candidate in @("python", "py", "python3")) {
         $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
         if (-not $cmd) { continue }
         $versionArgs = if ($candidate -eq "py") { @("-3", "--version") } else { @("--version") }

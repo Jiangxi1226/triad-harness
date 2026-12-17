@@ -1,4 +1,5 @@
 # 产品在 Arena 锁定闭包之上新增的依赖（CI：先装 requirements.lock --no-deps，再装本文件）
+langgraph-checkpoint-postgres==3.2.1
 SQLAlchemy[asyncio]==2.1.9
 psycopg[binary,pool]==3.3.9
 psycopg-pool==3.3.3
