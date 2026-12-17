@@ -507,17 +507,11 @@ class PlatformOpenHandsRuntime:
 
                     conv.set_confirmation_policy(AlwaysConfirm())
                 elif session.meta.get("harness_hooks"):
-                    from openhands.sdk.security.confirmation_policy import ConfirmRisky, NeverConfirm
-                    from openhands.sdk.security.risk import SecurityRisk
+                    from openhands.sdk.security.confirmation_policy import NeverConfirm
 
-                    if str(session.meta.get("approval_policy") or "on-request") == "never":
-                        conv.set_confirmation_policy(NeverConfirm())
-                    else:
-                        try:
-                            conv.set_security_analyzer(harness_runtime.make_security_analyzer(hook_ctx))
-                        except Exception:  # noqa: BLE001 - 分析器注入失败不阻断会话
-                            logger.warning("注入 Harness 安全分析器失败", exc_info=True)
-                        conv.set_confirmation_policy(ConfirmRisky(threshold=SecurityRisk.HIGH))
+                    # on-request 的普通任务全程自主执行：PDP 的 ask 由平台 Hook 记录与审计，
+                    # 不接入 OpenHands 确认流，否则每次 shell/写文件动作都会挂起等待人工审批。
+                    conv.set_confirmation_policy(NeverConfirm())
                 cid = getattr(conv.state, "id", None)
                 if cid:
                     session.meta["oh_conversation_id"] = str(cid)
