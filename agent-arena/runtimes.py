@@ -40,6 +40,27 @@ def _event_ts(ev: Any) -> float | None:
         return None
 
 
+def _observation_body(obs: Any) -> Any:
+    """把工具观察转成事件体；MCP 观察包了一层 content 列表，取出真实返回的文本/JSON。"""
+    if type(obs).__name__ == "MCPToolObservation":
+        data = obs.model_dump() if hasattr(obs, "model_dump") else {}
+        texts: list[str] = []
+        for block in data.get("content") or []:
+            text = block.get("text") if isinstance(block, dict) else getattr(block, "text", None)
+            if not isinstance(text, str):
+                continue
+            if text.startswith("[Tool '") and text.endswith("' executed.]"):
+                continue
+            texts.append(text)
+        if texts:
+            joined = "\n".join(texts)
+            try:
+                return json.loads(joined)
+            except ValueError:
+                return joined
+    return obs.model_dump(exclude_defaults=True) if hasattr(obs, "model_dump") else str(obs)
+
+
 def _list_files(workspace: Path) -> list[str]:
     out: list[str] = []
     if not workspace.exists():
@@ -52,7 +73,9 @@ def _list_files(workspace: Path) -> list[str]:
 
 def _task_text(session: Session) -> str:
     ws = Path(session.workspace).resolve().as_posix()
-    markers = f"[[scenario:{session.scenario}]] [[ws:{ws}]] [[py:{Path(sys.executable).resolve().as_posix()}]]"
+    # 不能 resolve 解释器软链：Linux venv 的 .venv/bin/python 指向系统 Python，解析后会丢失 venv 依赖
+    py = Path(os.path.abspath(sys.executable)).as_posix()
+    markers = f"[[scenario:{session.scenario}]] [[ws:{ws}]] [[py:{py}]]"
     if session.meta.get("harness"):
         return f"{session.task}\n\n工作区路径：{ws}\n调用 harness_* 工具时，把该路径作为 workspace 参数传入。\n\n{markers}"
     return f"{session.task}\n\n{markers}"
@@ -175,7 +198,7 @@ class OpenHandsRuntime:
                 )
         elif name == "ObservationEvent":
             obs = getattr(ev, "observation", None)
-            body = obs.model_dump(exclude_defaults=True) if hasattr(obs, "model_dump") else str(obs)
+            body = _observation_body(obs)
             session.bus.emit("tool_result", title=getattr(ev, "tool_name", "tool"), body=_short(body), ts=ts)
             ask = extract_ask_payload(body)
             if ask:
