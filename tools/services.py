@@ -26,6 +26,13 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "packages" / "core"))
+sys.path.insert(0, str(ROOT / "tools"))
+
+# 启动前统一解析端口：首选端口被 Windows 保留或被占用时自动切换到相邻可用端口，
+# 并把结果注入环境变量，保证 spec() / 数据库 / 前端代理使用同一套端口。
+import ports  # noqa: E402
+
+ports.resolve_and_apply()
 
 from agentplatform.config import get_settings  # noqa: E402
 
@@ -138,9 +145,9 @@ def state(name: str) -> str:
 
 def ensure_database() -> None:
     """api/worker 的就绪检查依赖数据库；机器重启后自动在同一端口拉起本地数据库。"""
-    if port_open(5432):
+    db_port = _port(get_settings().database_admin_url, 5432)
+    if port_open(db_port):
         return
-    sys.path.insert(0, str(ROOT / "tools"))
     try:
         import dev_up  # noqa: PLC0415
 
@@ -288,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"未知服务：{unknown}（可选：{' '.join(ORDER)}）")
     if args.action == "db":
         ensure_database()
-        print("[services] 数据库已就绪（5432）")
+        print(f"[services] 数据库已就绪（{_port(get_settings().database_admin_url, 5432)}）")
         return 0
     if args.action == "logs":
         if not args.names:

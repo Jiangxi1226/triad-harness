@@ -86,7 +86,9 @@ flowchart LR
 .\bootstrap.ps1
 ```
 
-脚本会创建 `.venv` 并安装依赖、启动用户态 PostgreSQL、执行数据库迁移、写入演示数据，然后依次启动 mcp-gateway、Worker、API 和前端开发服务器。重复执行是安全的。之后日常启动也可以直接运行 `start-dev.cmd`。
+脚本会创建 `.venv` 并安装依赖、启动用户态 PostgreSQL、执行数据库迁移、写入演示数据，然后依次启动 mcp-gateway、Worker、API 和前端开发服务器。重复执行是安全的。之后日常启动可以直接双击 `start-dev.cmd`（不要以管理员身份运行，PostgreSQL 拒绝在管理员权限下启动）。
+
+Windows 每次开机后，Hyper-V / WSL 会随机保留一段 TCP 端口，固定端口可能刚好被划进去而绑定失败。启动器每次启动前都会统一探测端口：首选端口可用就固定使用；被系统保留或占用时自动切换到相邻可用端口，并写入 `.runtime/ports.json`，PostgreSQL、API、Web、MCP 网关、Worker 与前端代理会同步使用同一组端口。实际端口可用 `python tools/services.py status` 查看。
 
 可用参数：
 
@@ -116,6 +118,8 @@ chmod +x bootstrap.sh
 | Web 界面 | http://127.0.0.1:5173 |
 | API 文档 | http://127.0.0.1:8000/v1/docs |
 | 健康检查 | http://127.0.0.1:8000/v1/readyz |
+
+以上为默认端口；若首选端口被系统保留或占用，启动器会自动切换，实际地址以 `.runtime/ports.json` 或 `tools/services.py status` 输出的端口为准。
 
 演示账号在首次启动时自动创建，口令均为 `ChangeMe!2026`：
 
@@ -163,7 +167,7 @@ single 档默认由 nginx 同源反代前端和 `/v1` 接口，Web 端口为 808
 ├── services/mcp-gateway/     # MCP 网关：工具注册、鉴权、授权范围、结果截断与调用审计
 ├── skills/                   # 内置技能包（SKILL.md 与资源）
 ├── config/                   # 质量档案配置
-├── tools/                    # 置备、进程管理、自检与验收脚本
+├── tools/                    # 置备、进程管理、端口解析、自检与验收脚本
 ├── tests/                    # 单元测试与端到端测试
 ├── deploy/                   # single 档 Docker Compose 配置
 ├── bootstrap.ps1 / bootstrap.sh
