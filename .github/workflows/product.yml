@@ -1,0 +1,116 @@
+name: product
+
+# Triad 的持续验证：双平台原生 dev 档（构建 + 单测 + 端到端）与 Linux 单机 Compose 档。
+on:
+  push:
+    branches: [main, master]
+    paths: &code_paths
+      - "apps/**"
+      - "packages/**"
+      - "services/**"
+      - "tests/**"
+      - "tools/**"
+      - "deploy/**"
+      - "bootstrap.ps1"
+      - "bootstrap.sh"
+      - "requirements*.txt"
+      - "agent-arena/*.py"
+      - ".github/workflows/product.yml"
+  pull_request:
+    paths: *code_paths
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  platform:
+    name: dev-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build web
+        working-directory: apps/web
+        shell: bash
+        run: |
+          npm ci
+          npm run build
+      # 与本机验收走同一条路径：建虚拟环境、装依赖、启动 PostgreSQL、迁移、演示账号、起进程、就绪检查
+      - name: Bootstrap (dev profile, no web server)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1 -NoWeb
+          else
+            ./bootstrap.sh --no-web
+          fi
+      - name: Unit tests
+        shell: bash
+        run: |
+          PY=.venv/bin/python; [ -x "$PY" ] || PY=.venv/Scripts/python.exe
+          "$PY" -m pytest tests/unit -q -p no:cacheprovider
+      - name: End-to-end tests
+        shell: bash
+        run: |
+          PY=.venv/bin/python; [ -x "$PY" ] || PY=.venv/Scripts/python.exe
+          "$PY" -m pytest tests/e2e -q -p no:cacheprovider --junitxml=artifacts/product-${{ matrix.os }}/e2e.xml
+      - name: Service status and logs
+        if: failure()
+        shell: bash
+        run: |
+          PY=.venv/bin/python; [ -x "$PY" ] || PY=.venv/Scripts/python.exe
+          "$PY" tools/services.py status || true
+          for f in .runtime/logs/*.log; do echo "----- $f"; tail -n 80 "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-${{ matrix.os }}
+          path: artifacts/product-${{ matrix.os }}
+          if-no-files-found: warn
+      - name: Stop services
+        if: always()
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1 -Stop || true
+          else
+            ./bootstrap.sh --stop || true
+          fi
+
+  single:
+    name: single-ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images and start the Compose stack
+        working-directory: deploy
+        run: |
+          cp .env.example .env
+          sed -i 's#^PLATFORM_WORKSPACE_DIR=.*#PLATFORM_WORKSPACE_DIR=/tmp/agent-platform/workspaces#' .env
+          ./compose-up.sh
+      - name: End-to-end tests inside the stack
+        working-directory: deploy
+        run: ./compose-up.sh --test
+      - name: Stack status and logs
+        if: failure()
+        working-directory: deploy
+        run: |
+          docker compose -f compose-single.yml ps || true
+          docker compose -f compose-single.yml logs --tail=120 || true
+      - name: Stop the stack
+        if: always()
+        working-directory: deploy
+        run: ./compose-up.sh --down

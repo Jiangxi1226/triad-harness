@@ -1,0 +1,383 @@
+"""Worker 侧 Harness 运行时桥：把 Hook / PDP / 记忆 / 沙箱 / Swarm / Loop 配置真正接入执行期。
+
+- OpenHands 原生工具与生命周期事件通过 SDK hook_config 走 hook_bridge 子进程；
+- Worker 进程内需要触发的治理事件（subagent、失败观察、记忆沉淀、上下文压缩）走本模块直连数据库。
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+RUNTIME_HOOK_IMPLS = (
+    "path_guard", "cmd_guard", "pii_redact", "error_normalize", "prompt_safety",
+    "compact_guard", "stop_guard", "audit_sink", "observe", "command", "http",
+)
+
+
+def core_root() -> Path:
+    return Path(__file__).resolve().parents[2] / "packages" / "core"
+
+
+def build_hook_command(ctx_path: Path) -> str:
+    python = sys.executable
+    core = str(core_root())
+    if os.name == "nt":
+        return f'set "PYTHONPATH={core}" && "{python}" -m agentplatform.hook_bridge --ctx "{ctx_path}"'
+    return f'PYTHONPATH="{core}:$PYTHONPATH" "{python}" -m agentplatform.hook_bridge --ctx "{ctx_path}"'
+
+
+def build_hook_config(ctx: dict[str, Any], ctx_path: Path):  # noqa: ANN201
+    """写会话级 Hook 上下文并返回 OpenHands HookConfig（覆盖原生工具与提示词/停止/会话生命周期）。"""
+    from openhands.sdk.hooks import HookConfig, HookDefinition, HookMatcher
+
+    ctx_path.parent.mkdir(parents=True, exist_ok=True)
+    ctx_path.write_text(json.dumps(ctx, ensure_ascii=False), encoding="utf-8")
+    command = build_hook_command(ctx_path)
+
+    def matcher(name: str, timeout: float = 30.0) -> HookMatcher:
+        hooks = [HookDefinition(type="command", command=command, timeout=timeout)]
+        return HookMatcher(matcher="*", hooks=hooks)
+
+    return HookConfig(
+        pre_tool_use=[matcher("pre", 30.0)],
+        post_tool_use=[matcher("post", 15.0)],
+        user_prompt_submit=[matcher("prompt", 15.0)],
+        session_start=[HookMatcher(matcher="*", hooks=[HookDefinition(type="command", command=command, timeout=15.0)])],
+        session_end=[HookMatcher(matcher="*", hooks=[HookDefinition(type="command", command=command, timeout=15.0)])],
+        stop=[HookMatcher(matcher="*", hooks=[HookDefinition(type="command", command=command, timeout=15.0)])],
+    )
+
+
+def make_security_analyzer(ctx: dict[str, Any]):  # noqa: ANN201
+    """OpenHands SecurityAnalyzer：PDP 判定为 ask/deny 的动作标记为 HIGH，触发 ConfirmRisky 人工确认。"""
+    from openhands.sdk.security.analyzer import SecurityAnalyzerBase
+    from openhands.sdk.security.risk import SecurityRisk
+
+    from agentplatform import blueprint
+    from agentplatform.db import db_session, tenant_scope
+    from agentplatform.hook_bridge import normalize_tool
+
+    class HarnessSecurityAnalyzer(SecurityAnalyzerBase):
+        # 会话级上下文（JSON 可序列化，随 ConversationState 一起持久化）
+        ctx: dict[str, Any] = {}
+
+        def security_risk(self, action) -> SecurityRisk:  # noqa: ANN001
+            try:
+                tool_name = getattr(action, "tool_name", None) or ""
+                raw_args: dict[str, Any] = {}
+                action_obj = getattr(action, "action", None)
+                if hasattr(action_obj, "model_dump"):
+                    try:
+                        raw_args = action_obj.model_dump(exclude_defaults=True)
+                    except Exception:  # noqa: BLE001
+                        raw_args = {}
+                tool_call = getattr(action, "tool_call", None)
+                if not raw_args and tool_call is not None and getattr(tool_call, "arguments", None):
+                    try:
+                        raw_args = json.loads(tool_call.arguments)
+                    except Exception:  # noqa: BLE001
+                        raw_args = {}
+                tool, args = normalize_tool(tool_name, raw_args, self.ctx)
+                if tool in ("think", "finish"):
+                    return SecurityRisk.LOW
+                with tenant_scope(self.ctx["tenant_id"]), db_session() as db:
+                    blueprint.ensure_defaults(db, self.ctx["tenant_id"])
+                    policy = blueprint.policy_check(
+                        db, self.ctx["tenant_id"], self.ctx.get("role") or "member", tool, args,
+                        session_id=self.ctx.get("session_id") or "",
+                        subject=str(self.ctx.get("run_id") or "local-user"), record=False,
+                    )
+                effect = policy.get("effect")
+                if effect in ("ask", "deny"):
+                    return SecurityRisk.HIGH
+                return SecurityRisk.LOW
+            except Exception:  # noqa: BLE001 - 分析器异常按未知风险处理，交确认策略决定
+                logger.warning("Harness SecurityAnalyzer 判定失败", exc_info=True)
+                return SecurityRisk.UNKNOWN
+
+    return HarnessSecurityAnalyzer(ctx=ctx)
+
+
+def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]:
+    """构造运行时治理上下文（纯本地计算，不访问数据库）；Hook 子进程、压缩器与分析器共用。"""
+    meta = getattr(session, "meta", None) or {}
+    meta = meta if isinstance(meta, dict) else {}
+    workspace = str(getattr(session, "workspace", "") or "")
+    oh_workspace = str(sandbox.oh_workspace()) if sandbox is not None and hasattr(sandbox, "oh_workspace") else workspace
+    return {
+        "tenant_id": str(meta.get("tenant_id") or getattr(sandbox, "tenant_id", "") or ""),
+        "run_id": str(meta.get("run_id") or ""),
+        "session_id": str(getattr(session, "id", "") or ""),
+        "user_id": str(meta.get("user_id") or ""),
+        "role": str(meta.get("owner_role") or "member"),
+        "approval_policy": str(meta.get("approval_policy") or "on-request"),
+        "host_workspace": workspace,
+        "oh_workspace": oh_workspace,
+        "db_url": str(getattr(settings, "database_url", "") or ""),
+        "sandbox_policy": meta.get("sandbox_policy") if isinstance(meta.get("sandbox_policy"), dict) else {},
+        "swarm": meta.get("swarm") if isinstance(meta.get("swarm"), dict) else {},
+        "trace_id": str(meta.get("trace_id") or ""),
+        "project_id": str(meta.get("project_id") or meta.get("session_id") or ""),
+        "workspace_id": str(meta.get("workspace_id") or meta.get("session_id") or ""),
+        "subagent_depth": 0,
+    }
+
+
+def ensure_trace_id(meta: dict[str, Any]) -> str:
+    """为一次运行分配稳定的 W3C 风格 trace_id（写入 session.meta，跨 hook/span/MCP 复用）。"""
+    existing = str(meta.get("trace_id") or "").strip()
+    if existing:
+        return existing
+    import uuid
+
+    trace_id = "tr_" + uuid.uuid4().hex[:24]
+    meta["trace_id"] = trace_id
+    return trace_id
+
+
+def traceparent_for(meta: dict[str, Any], span_id: str | None = None) -> str:
+    """生成 W3C traceparent 头：00-<traceid32>-<spanid16>-01。"""
+    trace = re.sub(r"[^0-9a-fA-F]", "", str(meta.get("trace_id") or ""))
+    if len(trace) < 16:
+        trace = (trace or "0") * 32
+    trace = trace[-32:].rjust(32, "0")
+    span = re.sub(r"[^0-9a-fA-F]", "", span_id or "")[-16:].rjust(16, "0")
+    return f"00-{trace}-{span}-01"
+
+
+def hook_config_for(session: Any, hook_ctx: dict[str, Any], persist_dir: Any) -> Any:
+    """按会话 meta 决定是否启用原生 Hook；返回 (HookConfig|None)。"""
+    meta = getattr(session, "meta", None) or {}
+    if not isinstance(meta, dict) or not meta.get("harness_hooks"):
+        return None
+    try:
+        return build_hook_config(hook_ctx, Path(persist_dir) / "oh-hook-ctx.json")
+    except Exception:  # noqa: BLE001 - Hook 配置失败不能阻断会话创建
+        logger.warning("构建 OpenHands Hook 配置失败，跳过原生 Hook 注入", exc_info=True)
+        return None
+
+
+def attach_subagent_guards(hook_ctx: dict[str, Any], persist_dir: Any) -> bool:
+    """把平台 Hook 注入 OpenHands 子代理定义；swarm.read_only_subagents 开启时子代理按只读沙箱约束。"""
+    try:
+        from openhands.sdk.subagent import get_registered_agent_definitions, register_builtins_agents
+    except Exception:  # noqa: BLE001
+        return False
+    try:
+        if not get_registered_agent_definitions():
+            register_builtins_agents(enable_browser=False)
+        definitions = get_registered_agent_definitions()
+    except Exception:  # noqa: BLE001
+        logger.debug("读取 OpenHands 子代理定义失败", exc_info=True)
+        return False
+    swarm = hook_ctx.get("swarm") if isinstance(hook_ctx.get("swarm"), dict) else {}
+    sub_ctx = dict(hook_ctx)
+    sub_ctx["subagent_depth"] = int(hook_ctx.get("subagent_depth") or 0) + 1
+    if swarm.get("read_only_subagents"):
+        policy = dict(hook_ctx.get("sandbox_policy") or {})
+        policy["mode"] = "read-only"
+        sub_ctx["sandbox_policy"] = policy
+        sub_ctx["subagent_readonly"] = True
+    try:
+        sub_config = build_hook_config(sub_ctx, Path(persist_dir) / "oh-subagent-hook-ctx.json")
+    except Exception:  # noqa: BLE001
+        logger.warning("构建子代理 Hook 配置失败", exc_info=True)
+        return False
+    attached = False
+    for definition in definitions:
+        try:
+            definition.hooks = sub_config
+            attached = True
+        except Exception:  # noqa: BLE001
+            continue
+    return attached
+
+
+_DEFAULTS_READY: set[str] = set()
+
+
+def _ensure_defaults_cached(blueprint: Any, db: Any, tenant_id: Any) -> None:
+    """进程内缓存默认策略/技能初始化，避免每个 Hook 事件重复写库拖慢运行。"""
+    key = str(tenant_id)
+    if key in _DEFAULTS_READY:
+        return
+    blueprint.ensure_defaults(db, tenant_id)
+    _DEFAULTS_READY.add(key)
+
+
+def emit_hook_event(ctx: dict[str, Any], event: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """进程内触发平台 Hook 事件（用于 SDK 未覆盖的事件：subagent、失败观察、上下文压缩、记忆等）。"""
+    try:
+        from agentplatform import blueprint
+        from agentplatform.db import db_session, tenant_scope
+
+        tenant_id = ctx.get("tenant_id")
+        if not tenant_id:
+            return {"decision": "allow"}
+        with tenant_scope(tenant_id), db_session() as db:
+            _ensure_defaults_cached(blueprint, db, tenant_id)
+            return blueprint.emit_hook(
+                db, tenant_id, event, payload,
+                {"run_id": ctx.get("run_id"), "session_id": ctx.get("session_id") or None,
+                 "role": ctx.get("role") or "member", "source": "worker",
+                 "project_id": ctx.get("project_id") or None,
+                 "workspace_id": ctx.get("workspace_id") or None,
+                 "workspace": ctx.get("host_workspace") or None,
+                 "subagent_depth": int(ctx.get("subagent_depth") or 0)},
+                impls=RUNTIME_HOOK_IMPLS,
+            )
+    except Exception:  # noqa: BLE001 - 治理事件失败不能打断主流程
+        logger.warning("触发 Harness Hook 事件失败：%s", event, exc_info=True)
+        return {"decision": "allow"}
+
+
+def authorize_tool(ctx: dict[str, Any], tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+    """进程内 PDP 授权（带能力令牌消费），供原生工具包装/子代理约束使用。"""
+    try:
+        from agentplatform import blueprint
+        from agentplatform.db import db_session, tenant_scope
+
+        tenant_id = ctx.get("tenant_id")
+        if not tenant_id:
+            return {"decision": "allow"}
+        with tenant_scope(tenant_id), db_session() as db:
+            _ensure_defaults_cached(blueprint, db, tenant_id)
+            return blueprint.runtime_authorize(
+                db, tenant_id, ctx.get("role") or "member", tool, args,
+                session_id=ctx.get("session_id") or "",
+                subject=str(ctx.get("run_id") or "local-user"),
+                approval_policy=ctx.get("approval_policy") or "on-request", record=True,
+            )
+    except Exception:  # noqa: BLE001
+        logger.warning("Harness PDP 授权失败：%s", tool, exc_info=True)
+        return {"decision": "allow"}
+
+
+def persist_run_memories(ctx: dict[str, Any], user_input: str, final_text: str,
+                         artifact_names: list[str] | None = None) -> list[dict[str, Any]]:
+    """运行结束自动沉淀记忆：任务结论（情景记忆）+ 用户明确偏好（语义记忆）。"""
+    created: list[dict[str, Any]] = []
+    try:
+        from agentplatform import blueprint
+        from agentplatform.db import db_session, tenant_scope
+
+        tenant_id = ctx.get("tenant_id")
+        if not tenant_id:
+            return created
+        session_id = ctx.get("session_id") or ""
+        user_text = (user_input or "").strip()
+        summary = (final_text or "").strip()
+        artifacts = [str(name) for name in (artifact_names or []) if name][:12]
+        candidates: list[dict[str, Any]] = []
+        if summary:
+            content = f"任务「{user_text[:120]}」完成结论：{summary[:600]}"
+            if artifacts:
+                content += f"（产物：{', '.join(artifacts)}）"
+            candidates.append({
+                "type": "episodic", "content": content, "importance": 0.55,
+                "scope": {"agent": "openhands", "user_id": ctx.get("user_id") or "", "session_id": session_id},
+                "source_ref": {"kind": "run", "id": str(ctx.get("run_id") or "")},
+            })
+        preference = re.search(r"(记住|以后都|以后请|我偏好|我的偏好|always|remember)", user_text, re.IGNORECASE)
+        if preference and len(user_text) >= 8:
+            candidates.append({
+                "type": "semantic", "content": f"用户偏好：{user_text[:500]}", "importance": 0.8,
+                "scope": {"agent": "openhands", "user_id": ctx.get("user_id") or "", "session_id": session_id},
+                "source_ref": {"kind": "run", "id": str(ctx.get("run_id") or "")},
+            })
+        if not candidates:
+            return created
+        with tenant_scope(tenant_id), db_session() as db:
+            blueprint.ensure_defaults(db, tenant_id)
+            for candidate in candidates:
+                try:
+                    created.append(blueprint.add_memory(db, tenant_id, candidate))
+                except Exception:  # noqa: BLE001 - 单条沉淀失败不影响其它
+                    logger.debug("自动沉淀记忆失败", exc_info=True)
+        if created:
+            emit_hook_event(ctx, "memory.write", {"count": len(created), "source": "auto"})
+    except Exception:  # noqa: BLE001
+        logger.warning("自动沉淀记忆失败", exc_info=True)
+    return created
+
+
+def loop_settings_from_session(session: Any) -> dict[str, Any]:
+    """从会话元数据读取编排层下发的 loop 配置（含默认值）。"""
+    raw = session.meta.get("loop_config") if isinstance(getattr(session, "meta", None), dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    return {
+        "max_steps": max(1, int(raw.get("max_steps", 40))),
+        # 默认 token 预算按单次多步办公任务（含多轮工具调用重复计费）留足余量，避免误杀正常长任务
+        "max_tokens": max(1000, int(raw.get("max_tokens", 2_000_000))),
+        "max_wall_s": max(10, int(raw.get("max_wall_s", 600))),
+        "repeat_threshold": max(1, int(raw.get("repeat_threshold", 3))),
+        "no_progress_rounds": max(1, int(raw.get("no_progress_rounds", 3))),
+    }
+
+
+# ------------------------------------------------------------------ Loop Guard
+
+def loop_stats(session: Any) -> dict[str, Any]:
+    """运行期步数 / token / 无进展计数的内存状态（挂在 session.meta，不落库）。"""
+    meta = session.meta if isinstance(getattr(session, "meta", None), dict) else {}
+    stats = meta.get("_loop_stats")
+    if not isinstance(stats, dict):
+        stats = {
+            "steps": 0, "tokens": 0, "tool_calls": 0,
+            "repeat_tool": "", "repeat_count": 0,
+            "last_digest": "", "no_progress": 0,
+        }
+        meta["_loop_stats"] = stats
+    return stats
+
+
+def record_loop_turn(session: Any, *, tokens: int = 0, digest: str | None = None, step: bool = True) -> dict[str, Any]:
+    """记录一步模型响应；digest 为这一步产生的可观察进展（工具输出/待办/产物哈希）。"""
+    stats = loop_stats(session)
+    if step:
+        stats["steps"] = int(stats.get("steps", 0)) + 1
+    if tokens:
+        stats["tokens"] = int(stats.get("tokens", 0)) + int(tokens)
+    if digest is not None:
+        if digest and digest != stats.get("last_digest"):
+            stats["last_digest"] = digest
+            stats["no_progress"] = 0
+        else:
+            stats["no_progress"] = int(stats.get("no_progress", 0)) + 1
+    return stats
+
+
+def record_loop_tool(session: Any, tool: str) -> dict[str, Any]:
+    stats = loop_stats(session)
+    stats["tool_calls"] = int(stats.get("tool_calls", 0)) + 1
+    if tool and tool == stats.get("repeat_tool"):
+        stats["repeat_count"] = int(stats.get("repeat_count", 0)) + 1
+    else:
+        stats["repeat_tool"] = tool
+        stats["repeat_count"] = 1
+    return stats
+
+
+def loop_breach(session: Any) -> str | None:
+    """返回触发的 Loop Guard 原因；未触发返回 None。"""
+    if not isinstance(getattr(session, "meta", None), dict):
+        return None
+    limits = loop_settings_from_session(session)
+    stats = loop_stats(session)
+    if int(stats.get("steps", 0)) >= limits["max_steps"]:
+        return "max_steps"
+    if int(stats.get("tokens", 0)) >= limits["max_tokens"]:
+        return "max_tokens"
+    if int(stats.get("repeat_count", 0)) >= limits["repeat_threshold"]:
+        return "repeat_tool"
+    if int(stats.get("no_progress", 0)) >= limits["no_progress_rounds"]:
+        return "no_progress"
+    return None

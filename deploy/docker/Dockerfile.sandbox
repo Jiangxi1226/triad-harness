@@ -1,0 +1,27 @@
+# 沙箱镜像：agent 代码在这里面执行。非 root、只读根文件系统、断网运行，只带 Python 与办公文档库。
+#   docker build -f deploy/docker/Dockerfile.sandbox -t agent-platform-sandbox:local .
+FROM python:3.13-slim-bookworm
+
+# 软件源与依赖源可在构建时替换（内网私仓或镜像站），例如：
+#   --build-arg APT_MIRROR=http://mirrors.aliyun.com --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG APT_MIRROR=
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONUTF8=1
+
+RUN if [ -n "$APT_MIRROR" ]; then sed -i "s#http://deb.debian.org#$APT_MIRROR#g" /etc/apt/sources.list.d/debian.sources; fi \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends bash git ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --index-url "$PIP_INDEX_URL" openpyxl==3.1.5 python-docx==1.2.0 python-pptx==1.0.2
+
+COPY apps/worker/sandbox_agent.py /agent/sandbox_agent.py
+
+RUN useradd -m -u 1000 sandbox
+WORKDIR /workspace
+USER 1000:1000
+
+ENTRYPOINT ["python", "-I", "/agent/sandbox_agent.py"]

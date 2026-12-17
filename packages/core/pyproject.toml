@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentplatform-core"
+version = "0.1.0"
+description = "Agent 平台共享核心：配置、数据模型、存储、审计、权限（API 与 Worker 共用）"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.7",
+  "pydantic-settings>=2.4",
+  "SQLAlchemy>=2.0.36",
+  "psycopg[binary,pool]>=3.2",
+  "alembic>=1.13",
+  "procrastinate>=3.12",
+  "boto3>=1.34",
+  "PyJWT>=2.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["agentplatform*"]

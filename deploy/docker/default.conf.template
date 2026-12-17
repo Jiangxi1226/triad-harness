@@ -1,0 +1,49 @@
+# 前端容器：静态产物 + /v1 反向代理（与页面同源，Cookie 不跨站）。
+# 由 nginx 镜像的入口脚本做环境变量替换：
+#   API_UPSTREAM   控制面地址，默认 http://api:8000
+#   NGINX_RESOLVER 解析上游用的 DNS：Compose 是 127.0.0.11，Kubernetes 是 kube-dns.kube-system.svc.cluster.local
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # 上游地址运行时解析：控制面容器重启换 IP 也不需要重启本容器
+    resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
+    set $api_upstream "${API_UPSTREAM}";
+
+    # 会话文件上传上限 512MB，留出 multipart 开销
+    client_max_body_size 520m;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+    gzip_min_length 1024;
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location = /openapi.json {
+        proxy_pass $api_upstream/openapi.json;
+        proxy_set_header Host $host;
+    }
+
+    location /v1/ {
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;
+        # SSE：关闭缓冲，长连接保持一小时
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

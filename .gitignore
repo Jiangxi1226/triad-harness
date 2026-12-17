@@ -1,0 +1,36 @@
+.venv/
+artifacts/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/*.pyc
+node_modules/
+apps/web/dist/
+*.egg-info/
+build/
+dist/
+
+# 运行时数据、密钥与本地配置
+.runtime/
+.env
+.env.*
+!.env.example
+
+# 本地工具产物
+.trae/
+.trae-html-share-packages/
+.screenshots/
+
+# 本地辅助目录
+agent-arena/_runs/
+agent-arena/_eco/
+agent-arena/_pi_variants/
+agent-arena/eco/
+agent-arena/tests/
+agent-arena/artifacts/
+agent-arena/workspace/
+agent-arena/static/
+agent-arena/__pycache__/
+agent-arena/.pytest_cache/
+agent-arena/_runs/
+workspace/

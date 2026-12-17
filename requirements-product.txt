@@ -1,0 +1,13 @@
+# 产品在 Arena 锁定闭包之上新增的依赖（CI：先装 requirements.lock --no-deps，再装本文件）
+SQLAlchemy[asyncio]==2.1.9
+psycopg[binary,pool]==3.3.9
+psycopg-pool==3.3.3
+alembic==1.20.1
+procrastinate==3.12.0
+greenlet==3.5.6
+Mako==1.4.3
+croniter==7.0.0
+tzdata==2026.6
+# PDF 扫描件 OCR（skills/pdf-report 的 ocr 命令）；系统装 tesseract 时也支持 pytesseract
+rapidocr-onnxruntime==1.2.3
+pytesseract==0.3.13

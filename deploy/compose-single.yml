@@ -1,0 +1,184 @@
+# single 档：单机 Docker Compose 部署（联调、演示、Linux 上的容器整栈验证）。
+#
+#   cd deploy && cp .env.example .env            按需修改 .env
+#   ./compose-up.sh                              构建（平台、沙箱、前端）并启动
+#
+# 直接用 docker compose 也可以，但有两件事要先做：沙箱镜像没有对应的服务，需要先手工构建；
+# .env 里的 DOCKER_GID 必须有值（compose-up.sh 会自动写入）。
+#   docker build -f docker/Dockerfile.sandbox -t agent-platform-sandbox:local ..
+#   docker compose -f compose-single.yml up -d --build
+#
+# 可选 profile：
+#   tools      端到端测试容器：docker compose -f compose-single.yml --profile tools run --rm tests
+#
+# 约束：docker 沙箱档用绑定挂载共享工作区，执行器容器内的路径必须与宿主机路径完全一致，
+# 因此 PLATFORM_WORKSPACE_DIR 是宿主机绝对路径，且属主必须是 uid 1000（compose-up.sh 会处理）。
+
+name: agent-platform
+
+x-platform: &platform
+  image: ${PLATFORM_IMAGE:-agent-platform:local}
+  environment: &platform-env
+    PLATFORM_PROFILE: single
+    PLATFORM_SANDBOX_BACKEND: docker
+    PLATFORM_SANDBOX_IMAGE: ${PLATFORM_SANDBOX_IMAGE:-agent-platform-sandbox:local}
+    PLATFORM_OBJECT_STORE_BACKEND: s3
+    PLATFORM_DATABASE_URL: postgresql+psycopg://agent_app:${AGENT_APP_PASSWORD:?请在 .env 设置 AGENT_APP_PASSWORD}@postgres:5432/agent_platform
+    PLATFORM_DATABASE_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?请在 .env 设置 POSTGRES_PASSWORD}@postgres:5432/agent_platform
+    PLATFORM_S3_ENDPOINT: http://rustfs:9000
+    PLATFORM_S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?请在 .env 设置 RUSTFS_ACCESS_KEY}
+    PLATFORM_S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:?请在 .env 设置 RUSTFS_SECRET_KEY}
+    PLATFORM_AUTH_SECRET_KEY: ${PLATFORM_AUTH_SECRET_KEY:?请在 .env 设置 PLATFORM_AUTH_SECRET_KEY}
+    PLATFORM_SECRET_ENCRYPTION_KEY: ${PLATFORM_SECRET_ENCRYPTION_KEY:-}
+    PLATFORM_PRICE_INPUT_PER_1M: ${PLATFORM_PRICE_INPUT_PER_1M:-}
+    PLATFORM_PRICE_OUTPUT_PER_1M: ${PLATFORM_PRICE_OUTPUT_PER_1M:-}
+    # 浏览器只经 web（nginx）访问 /v1：取 X-Forwarded-For 倒数第 1 个作为客户端地址
+    PLATFORM_TRUSTED_PROXY_HOPS: "1"
+    PLATFORM_ALLOWED_ORIGINS_RAW: ${WEB_URL:-http://localhost:8080}
+    # 单机演示通常走 http：浏览器不会回传带 Secure 标记的 Cookie；启用 TLS 后改成 true
+    PLATFORM_AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+    PLATFORM_MCP_GATEWAY_URL: http://mcp-gateway:8810
+    PLATFORM_HARNESS_TOOL_TRANSPORT: ${HARNESS_TOOL_TRANSPORT:-natural}
+    PLATFORM_MCP_HARNESS_TIMEOUT_SECONDS: ${MCP_HARNESS_TIMEOUT_SECONDS:-900}
+    PLATFORM_APPROVAL_POLICY: ${PLATFORM_APPROVAL_POLICY:-on-request}
+    PLATFORM_WEB_SEARCH_ENABLED: ${PLATFORM_WEB_SEARCH_ENABLED:-false}
+    PLATFORM_WEB_SEARCH_PROVIDER: ${PLATFORM_WEB_SEARCH_PROVIDER:-duckduckgo}
+    PLATFORM_WEB_SEARCH_API_KEY: ${PLATFORM_WEB_SEARCH_API_KEY:-}
+    PLATFORM_MCP_WEB_TIMEOUT_SECONDS: ${PLATFORM_MCP_WEB_TIMEOUT_SECONDS:-60}
+    PLATFORM_MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
+    PLATFORM_LITELLM_BASE_URL: ${PLATFORM_LITELLM_BASE_URL:-}
+    PLATFORM_LITELLM_API_KEY: ${PLATFORM_LITELLM_API_KEY:-}
+    PLATFORM_LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
+    PLATFORM_WORKSPACE_ROOT: ${PLATFORM_WORKSPACE_DIR:?请在 .env 设置 PLATFORM_WORKSPACE_DIR}
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: agent_platform
+      AGENT_APP_PASSWORD: ${AGENT_APP_PASSWORD:?请在 .env 设置 AGENT_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sh:/docker-entrypoint-initdb.d/10-agent-app.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agent_platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  rustfs:
+    image: ${RUSTFS_IMAGE:-rustfs/rustfs:latest}
+    command: server /data --address :9000 --region us-east-1
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?请在 .env 设置 RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?请在 .env 设置 RUSTFS_SECRET_KEY}
+      RUSTFS_VOLUMES: /data
+    volumes:
+      - objectdata:/data
+    ports:
+      - "${S3_PORT:-9000}:9000"
+    restart: unless-stopped
+
+  # 一次性初始化：迁移、事件分区、队列表、对象存储桶、演示账号（SEED_DEMO_ACCOUNTS=false 可跳过）。
+  # api / worker / 网关都等它成功结束。平台镜像（agent-platform:local）也由它的构建段生成，其余服务共用
+  migrate:
+    <<: *platform
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        APT_MIRROR: ${APT_MIRROR:-}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    command: ["bash", "-lc", "python -m apps.api db-setup && python -m apps.api store-setup && if [ \"$$SEED_DEMO_ACCOUNTS\" = \"true\" ]; then python -m apps.api seed; fi"]
+    environment:
+      <<: *platform-env
+      SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-true}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  mcp-gateway:
+    <<: *platform
+    command: ["python", "services/mcp-gateway/app.py", "--host", "0.0.0.0", "--port", "8810", "--log-level", "warning"]
+    environment:
+      <<: *platform-env
+    volumes:
+      # 办公文档校验上游按绝对路径读运行工作区：与宿主机同路径、只读挂载
+      - ${PLATFORM_WORKSPACE_DIR:?请在 .env 设置 PLATFORM_WORKSPACE_DIR}:${PLATFORM_WORKSPACE_DIR:?}:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8810/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  api:
+    <<: *platform
+    command: ["python", "-m", "apps.api", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
+    environment:
+      <<: *platform-env
+    ports:
+      # 只绑到宿主机回环地址：对外入口是 web 的同源反代，绕过它直连 api 可以伪造来源地址
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/v1/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *platform
+    command: ["python", "-m", "apps.worker", "--concurrency", "${WORKER_CONCURRENCY:-2}", "--log-level", "warning"]
+    environment:
+      <<: *platform-env
+    # 执行器以 uid 1000 运行（与沙箱容器共用同一个工作区目录），要启动沙箱容器就必须能访问 Docker 套接字：
+    # 把它加入套接字所属的组。GID 随宿主机而异，compose-up.sh 首次运行时写入 .env 的 DOCKER_GID
+    group_add:
+      - "${DOCKER_GID:?请在 .env 设置 DOCKER_GID（宿主机 Docker 套接字所属组的 GID，compose-up.sh 会自动写入）}"
+    volumes:
+      - ${PLATFORM_WORKSPACE_DIR:?请在 .env 设置 PLATFORM_WORKSPACE_DIR}:${PLATFORM_WORKSPACE_DIR:?}
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    image: ${WEB_IMAGE:-agent-platform-web:local}
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.web
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  tests:
+    <<: *platform
+    profiles: [tools]
+    command: ["python", "-m", "pytest", "tests/e2e", "-q", "-p", "no:cacheprovider"]
+    environment:
+      <<: *platform-env
+      PLATFORM_API_URL: http://api:8000
+      PLATFORM_MCP_GATEWAY_URL: http://mcp-gateway:8810
+    depends_on:
+      api: { condition: service_healthy }
+      mcp-gateway: { condition: service_healthy }
+    restart: "no"
+
+volumes:
+  pgdata:
+  objectdata:

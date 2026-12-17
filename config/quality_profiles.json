@@ -1,0 +1,50 @@
+{
+  "audit_sheet": {
+    "description": "审计底稿/复杂模板填充：分阶段提高要求，第一阶段保交付，第二阶段对齐评分目标。",
+    "stages": [
+      {
+        "name": "floor",
+        "min_citations": 6,
+        "min_static_ratio": 0.85,
+        "max_extra_headings": 10,
+        "max_bare_pending_ratio": 0.5,
+        "max_pending": 20,
+        "min_notes_citations": 2,
+        "max_vague_refs": 0
+      },
+      {
+        "name": "target",
+        "min_citations": 30,
+        "min_static_ratio": 0.95,
+        "max_extra_headings": 6,
+        "max_bare_pending_ratio": 0.2,
+        "max_pending": 10,
+        "min_notes_citations": 4,
+        "max_vague_refs": 0
+      }
+    ]
+  },
+  "docx_template": {
+    "description": "普通 Word 模板填充：先保证结构与占位符，再提高来源与结构要求。",
+    "stages": [
+      {
+        "name": "floor",
+        "min_citations": 3,
+        "min_static_ratio": 0.85,
+        "max_extra_headings": 10,
+        "max_bare_pending_ratio": 0.5,
+        "min_notes_citations": 1,
+        "max_vague_refs": 0
+      },
+      {
+        "name": "target",
+        "min_citations": 10,
+        "min_static_ratio": 0.95,
+        "max_extra_headings": 6,
+        "max_bare_pending_ratio": 0.2,
+        "min_notes_citations": 2,
+        "max_vague_refs": 0
+      }
+    ]
+  }
+}
