@@ -22,8 +22,9 @@ from openhands.sdk.context.condenser.base import CondensationRequirement
 from openhands.sdk.context.condenser.utils import get_total_token_count
 from openhands.sdk.event.condenser import Condensation
 from openhands.sdk.event.llm_convertible import SystemPromptEvent
-from openhands.sdk.llm import TextContent
+from openhands.sdk.llm import Message, TextContent
 from openhands.sdk.utils import maybe_truncate
+from pydantic import Field
 
 
 class HarnessCondenser(LLMSummarizingCondenser):
@@ -31,6 +32,8 @@ class HarnessCondenser(LLMSummarizingCondenser):
     # 会话级上下文/压缩配置：{"context": {...}, "compactor": {...}, "force_compact": bool}
     harness_config: dict[str, Any] | None = None
     force_compact: bool = False
+    # context.pre_compact Hook 返回的压缩约束（由 compact-guard 注入摘要 system prompt）
+    compact_context: list[str] = Field(default_factory=list)
 
     # ------------------------------------------------------------ 配置读取
 
@@ -190,6 +193,30 @@ class HarnessCondenser(LLMSummarizingCondenser):
 
     # ------------------------------------------------------------ 摘要生成
 
+    def _capture_pre_compact(self, harness_runtime: Any, ctx: dict[str, Any], payload: dict[str, Any]) -> None:
+        """触发 context.pre_compact Hook，并把 compress-guard 返回的约束文本保存下来。"""
+        self.compact_context = []
+        try:
+            result = harness_runtime.emit_hook_event(ctx, "context.pre_compact", payload) or {}
+        except Exception:  # noqa: BLE001 - Hook 失败不影响压缩
+            return
+        raw = result.get("additional_context")
+        if raw is None:
+            raw = result.get("additionalContext")
+        items = raw if isinstance(raw, list) else ([raw] if raw else [])
+        self.compact_context = [str(item).strip() for item in items if str(item).strip()][:10]
+
+    def _build_summary_messages(self, event_strings: Sequence[str]) -> list[Message]:
+        messages = super()._build_summary_messages(event_strings)
+        constraints = list(getattr(self, "compact_context", None) or [])
+        if not constraints or not messages:
+            return messages
+        extra = "\n\n## 平台压缩约束（必须遵守）\n" + "\n".join(f"- {item}" for item in constraints)
+        first = messages[0]
+        content = list(getattr(first, "content", []) or [])
+        base_text = str(getattr(content[0], "text", "") if content else "")
+        return [Message(role="system", content=[TextContent(text=base_text + extra)]), *messages[1:]]
+
     def _generate_condensation(self, forgotten_events, summary_offset, max_event_str_length=None):  # noqa: ANN001, ANN201
         if not forgotten_events:
             raise ValueError("No events to condense.")
@@ -239,10 +266,12 @@ class HarnessCondenser(LLMSummarizingCondenser):
 
         ctx = self.harness_ctx
         if ctx:
-            harness_runtime.emit_hook_event(ctx, "context.pre_compact", {
+            self._capture_pre_compact(harness_runtime, ctx, {
                 "events": len(view.events), "max_size": self.max_size, "max_tokens": self.max_tokens,
                 "strategies": self._strategies(),
             })
+        else:
+            self.compact_context = []
         result = super().get_condensation(view, agent_llm=agent_llm)
         if ctx:
             harness_runtime.emit_hook_event(ctx, "context.post_compact", {
@@ -257,10 +286,12 @@ class HarnessCondenser(LLMSummarizingCondenser):
 
         ctx = self.harness_ctx
         if ctx:
-            harness_runtime.emit_hook_event(ctx, "context.pre_compact", {
+            self._capture_pre_compact(harness_runtime, ctx, {
                 "events": len(view.events), "max_size": self.max_size, "max_tokens": self.max_tokens,
                 "strategies": self._strategies(),
             })
+        else:
+            self.compact_context = []
         result = await super().aget_condensation(view, agent_llm=agent_llm)
         if ctx:
             harness_runtime.emit_hook_event(ctx, "context.post_compact", {

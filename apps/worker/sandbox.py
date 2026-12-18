@@ -47,6 +47,16 @@ def _rel(path: str, workspace: Path) -> str:
     return normalized.lstrip("/") or "."
 
 
+def _rel_to_container(path: str, workspace: Path) -> str:
+    """把宿主机绝对路径 / 容器内 /workspace 路径 / 相对路径统一成容器内相对路径。"""
+    normalized = str(path).replace("\\", "/").strip()
+    if normalized.startswith(SANDBOX_ROOT + "/"):
+        normalized = normalized[len(SANDBOX_ROOT) + 1:]
+    elif normalized == SANDBOX_ROOT:
+        normalized = ""
+    return _rel(normalized, workspace)
+
+
 class StdioChannel:
     """与沙箱内代理之间的请求/响应通道（JSON Lines over stdio）。
 
@@ -293,17 +303,48 @@ class ContainerSandbox(Sandbox):
             "duration_ms": int(resp.get("duration_ms") or 0),
         }
 
+    def read_file(self, path: str, *, max_bytes: int = 2 * 1024 * 1024) -> dict[str, Any]:
+        """读取工作区内文件（走容器内代理，遵守 /workspace 边界）。"""
+        rel = _rel_to_container(path, self.workspace)
+        resp = self._req("read_file", path=rel, max_bytes=max_bytes)
+        if not resp.get("exists"):
+            return {"exists": False, "data": b"", "size": 0, "truncated": False}
+        return {
+            "exists": True,
+            "data": base64.b64decode(resp.get("content_b64") or ""),
+            "size": int(resp.get("size") or 0),
+            "truncated": bool(resp.get("truncated")),
+        }
+
+    def write_file(self, path: str, data: bytes) -> int:
+        """写入工作区内文件（走容器内代理，遵守 /workspace 边界）。"""
+        rel = _rel_to_container(path, self.workspace)
+        resp = self._req("write_file", path=rel, content_b64=base64.b64encode(data).decode("ascii"))
+        return int(resp.get("size") or 0)
+
+    def delete_path(self, path: str) -> None:
+        rel = _rel_to_container(path, self.workspace)
+        self._req("rm", path=rel)
+
     def shell_name(self) -> str:
         return "container-sh"
 
     def oh_workspace(self):  # noqa: ANN201
-        raise SandboxError("OpenHands 运行时只在 local 档沙箱可用")
+        """OpenHands 会话的 workspace 仍指向宿主机工作区（与容器内 /workspace 绑定挂载）。
+
+        真正的命令执行与文件读写由 Guarded 工具代理到容器内代理进程完成，
+        因此不在这里抛错；容器侧路径隔离由 /workspace 边界保证。
+        """
+        from openhands.sdk import LocalWorkspace
+
+        return LocalWorkspace(working_dir=str(self.workspace))
 
 
-def _docker_cmd(settings: Settings, workspace: Path, name: str) -> list[str]:
+def _docker_cmd(settings: Settings, workspace: Path, name: str, *, network_access: bool = False) -> list[str]:
+    # 默认断网；只有网络策略为 allow/allowlist 时才接入 bridge，并由工具/命令守卫做白名单校验
     return [
         "docker", "run", "--rm", "-i", "--name", name,
-        "--network", "none",
+        "--network", "bridge" if network_access else "none",
         "--memory", f"{settings.sandbox_memory_mb}m",
         "--cpus", str(settings.sandbox_cpus),
         "--pids-limit", str(settings.sandbox_pids_limit),
@@ -327,8 +368,8 @@ def build_sandbox(settings: Settings, workspace: Path, name: str, *,
                 "请安装 bubblewrap，或将 sandbox_mode 设为 danger-full-access"
             )
         return LocalSandbox(workspace, sandbox_mode=mode, network_access=network)
-    return ContainerSandbox(workspace, cmd=_docker_cmd(settings, workspace, name),
-                            sandbox_mode="danger-full-access", network_access=False)
+    return ContainerSandbox(workspace, cmd=_docker_cmd(settings, workspace, name, network_access=network),
+                            sandbox_mode=mode, network_access=network)
 
 
 def reset_dir(path: Path) -> None:

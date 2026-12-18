@@ -318,7 +318,7 @@ def test_local_only_runtimes_follow_sandbox() -> None:
 
     assert list(RUNTIMES) == ["openhands"]
     assert runtimes_for("local") == ["openhands"]
-    assert runtimes_for("docker") == []
+    assert runtimes_for("docker") == ["openhands"]
     assert set(LOCAL_ONLY_RUNTIMES) <= set(RUNTIMES)
 
 

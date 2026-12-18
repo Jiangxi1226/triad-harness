@@ -281,6 +281,7 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
         spi: dict[str, Any] = {}
         swarm_cfg: dict[str, Any] = {}
         context_cfg: dict[str, Any] = {}
+        custom_mcp_servers: list[dict[str, Any]] = []
         run_ctx: dict[str, Any] = {"role": "member", "user_id": str(run.owner_id), "session_id": session_id,
                                    "approval_policy": "on-request"}
         try:
@@ -291,9 +292,11 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
             swarm_cfg = blueprint.get_swarm_config(db, tenant_id)
             run_ctx = blueprint.resolve_run_context(db, tenant_id, rid)
             context_cfg = blueprint.get_context_config(db, tenant_id)
+            custom_mcp_servers = blueprint.enabled_mcp_servers(db, tenant_id)
         except Exception:  # noqa: BLE001 - 蓝图扩展失败不能影响运行
             logger.exception("蓝图上下文/技能装配失败")
             custom_skills, disabled_skills, blueprint_memory, blueprint_prompt = [], set(), "", ""
+            custom_mcp_servers = []
         context = {
             "instructions": instructions,
             "skills": [
@@ -328,11 +331,26 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
             if (run_meta.get("sandbox_network_access") is None and sandbox_policy.get("network_explicit")
                     and sandbox_policy.get("network")):
                 network_access = sandbox_policy["network"] != "none"
+        # 合并 run 级覆盖后的生效策略，供 OpenHands 工具守卫与 Hook 桥接统一消费
+        allowlist_hosts = [str(host).strip() for host in (sandbox_policy.get("network_allowlist") or []) if str(host).strip()]
+        effective_network = (
+            "none" if not network_access else
+            "allowlist" if (allowlist_hosts or sandbox_policy.get("network") == "allowlist") else "allow"
+        )
+        effective_policy = {
+            **(sandbox_policy if isinstance(sandbox_policy, dict) else {}),
+            "mode": sandbox_mode,
+            "network": effective_network,
+            "network_allowlist": allowlist_hosts,
+            "network_access": bool(network_access),
+        }
         approval_policy = str(run_meta.get("approval_policy") or settings.approval_policy)
         web_search = run_meta.get("web_search")
         if web_search is None:
             web_search = settings.web_search_enabled
-        finance = bool(run_meta.get("finance", True))
+        upstreams = getattr(settings, "mcp_upstreams", {}) or {}
+        finance_override = run_meta.get("finance")
+        finance = bool(finance_override) if finance_override is not None else bool(upstreams.get("finance"))
         plan_mode = bool(run_meta.get("plan_mode"))
         memory_count = len([item for item in (session_row.meta or {}).get("memory") or [] if isinstance(item, dict)])
         harness = scenario in ("main", "approval", "chat", "office_docs")
@@ -368,12 +386,14 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
             "user_id": str(run_ctx.get("user_id") or run.owner_id),
             "approval_policy": approval_policy,
             "loop_config": spi.get("loop") or {},
-            "sandbox_policy": sandbox_policy,
+            "sandbox_policy": effective_policy,
             "swarm": swarm_cfg,
             "context_config": context_cfg,
             "memory_k": int((spi.get("memory") or {}).get("k", 6) or 6),
             "harness_hooks": True,
             "force_compact": bool((session_row.meta or {}).get("compact_requested")),
+            # 租户自定义/导入的 MCP Server（启用项），由适配器注入 OpenHands mcp_config
+            "custom_mcp_servers": custom_mcp_servers,
         }
 
     section = prompt_section(context) if run.runtime == "openhands" else ""
@@ -892,6 +912,29 @@ def finalize(db, *, run: Run, sess, bus: PgEventBus, sandbox, ws: Path, store, s
         lines.append(f"耗时约 {round(time.monotonic() - started, 1)}s，工具调用 {bus.tool_calls} 次。")
         result_text = "\n".join(lines)
         bus.emit("message", title="运行结论（自动生成）", body=result_text)
+    # Channel 入站运行：终态自动把结果回推到来源通道（只回推一次，失败不影响运行终态）
+    channel_mark: dict[str, Any] = {}
+    channel = (run.meta or {}).get("channel") if isinstance(run.meta, dict) else None
+    if isinstance(channel, dict) and channel.get("id") and status in TERMINAL_RUN_STATUSES and not channel.get("replied"):
+        if status == "done":
+            reply_text = result_text.strip() or "任务已完成。"
+        elif status in ("error", "needs_fix"):
+            reply_text = f"运行失败：{(str(error or '') or result_text or status).strip()}"
+        else:
+            reply_text = f"运行结束（{status}）。"
+        try:
+            receipt = blueprint.send_channel_message(
+                db, run.tenant_id, str(channel["id"]), reply_text[:3800],
+                meta={"run_id": str(run.id), "session_id": str(run.session_id), "status": status},
+            )
+            channel_mark = {"replied": True, "status": status, "delivery": str(receipt.get("status") or ""),
+                            "delivered": bool(receipt.get("delivered"))}
+            bus.emit("status", body="channel_reply",
+                     detail=f"已回推通道 {channel['id']}：{receipt.get('status')}")
+        except Exception as exc:  # noqa: BLE001 - 回推失败不影响运行结果与终态
+            logger.warning("通道 %s 回推失败：%s", channel.get("id"), exc)
+            channel_mark = {"replied": True, "status": status, "delivery": "error", "detail": str(exc)[:300]}
+        run.meta = {**(run.meta or {}), "channel": {**channel, **channel_mark}}
     if status != "waiting_approval":
         # 每轮结束把「任务 → 结果 → 产物」记进会话记忆，下一轮注入 system prompt，避免换个问题就失忆
         memory.append({

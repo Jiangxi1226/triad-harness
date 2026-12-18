@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
-from agentplatform.contracts import LOCAL_ONLY_RUNTIMES, TERMINAL_RUN_STATUSES
+from agentplatform.contracts import LOCAL_ONLY_RUNTIMES, TERMINAL_RUN_STATUSES, runtimes_for
 
 API_URL = os.environ.get("PLATFORM_API_URL", "http://127.0.0.1:8000")
 GATEWAY_URL = os.environ.get("PLATFORM_MCP_GATEWAY_URL", "http://127.0.0.1:8810")
@@ -108,6 +108,9 @@ def catalog(admin: Any) -> dict[str, Any]:
 
 
 def skip_unless_local_sandbox(catalog: dict[str, Any], runtime: str) -> None:
-    """pi / openhands 运行时只在 local 沙箱可用：docker 档跳过相关用例。"""
-    if runtime in LOCAL_ONLY_RUNTIMES and catalog["sandbox"]["backend"] != "local":
-        pytest.skip(f"{runtime} 运行时只在 local 沙箱可用，当前为 {catalog['sandbox']['backend']}")
+    """仅当运行时不支持当前沙箱后端时跳过（OpenHands 已支持 docker 容器工具代理）。"""
+    backend = catalog["sandbox"]["backend"]
+    if runtime in LOCAL_ONLY_RUNTIMES and backend != "local":
+        pytest.skip(f"{runtime} 运行时只在 local 沙箱可用，当前为 {backend}")
+    if runtime not in runtimes_for(backend):
+        pytest.skip(f"{runtime} 运行时在当前沙箱 {backend} 下不可用")

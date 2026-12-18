@@ -263,7 +263,7 @@ def create_session(body: dict[str, Any], request: Request, principal: Principal 
         if kind not in {"task", "chat"}:
             raise ApiError(400, "validation_error", "kind 必须是 task 或 chat")
         if runtime in LOCAL_ONLY_RUNTIMES and settings.sandbox_backend.value != "local":
-            raise ApiError(400, "validation_error", f"{runtime} 运行时只在 local 沙箱可用")
+            raise ApiError(400, "validation_error", f"{runtime} 运行时当前沙箱后端不支持，请改用 local 或 docker 代理模式")
         row = repo.create_session(db, tenant_id=principal.tenant_id, workspace_id=str(workspace.id), owner_id=principal.user_id,
                                   runtime=runtime, title=str(body.get("title") or "新会话")[:300], kind=kind)
         audit(db, tenant_id=principal.tenant_id, action="session.create", resource_type="session", resource_id=str(row.id),

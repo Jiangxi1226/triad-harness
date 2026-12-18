@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from agentplatform import quality
 from agentplatform.config import Settings, get_settings
 from agentplatform.contracts import APPROVAL_DECISION_LABELS, APPROVAL_POLICIES
 from agentplatform.model_profiles import ResolvedModel
+from pydantic import SecretStr
 
 from . import quota
 
@@ -336,8 +338,6 @@ class PlatformOpenHandsRuntime:
 
                 hook_ctx = harness_runtime.runtime_ctx_for(session, sandbox, self.settings)
                 hook_config = harness_runtime.hook_config_for(session, hook_ctx, persist.parent)
-                if session.meta.get("harness_hooks"):
-                    harness_runtime.attach_subagent_guards(hook_ctx, persist.parent)
                 if not isinstance(getattr(self_inner, "_harness_ctxs", None), dict):
                     self_inner._harness_ctxs = {}
                 self_inner._harness_ctxs[session.id] = hook_ctx
@@ -355,27 +355,36 @@ class PlatformOpenHandsRuntime:
                     elif llm.anthropic and llm.settings.llm_anthropic_thinking:
                         llm_kwargs["extended_thinking_budget"] = 4096
                 llm_obj = llm_cls(**llm_kwargs)
-                # 模板填充是单交付物任务：去掉 task_tool_set（子代理工具组），
-                # 既减少工具 schema 开销，也避免子代理另写 fill_plan.json 而没落到 docx。
-                template = template_fill_task(session.task)
-                # 保留框架原生的完整工具清单（含子代理与 task_tracker）；
-                # 模板任务只替换 terminal/file_editor，加上 docx 写守卫。
-                # 模板任务默认不挂子代理，避免每个子代理重复携带系统提示/技能并重复读年报；
+                # 模板填充是单交付物任务：默认不挂子代理，避免子代理另写 fill_plan.json 而没落到 docx；
                 # 非模板任务保持原生子代理，需要时可用 meta.oh_subagents 覆盖。
+                template = template_fill_task(session.task)
                 swarm_cfg = session.meta.get("swarm") if isinstance(session.meta.get("swarm"), dict) else {}
                 subagents = bool(session.meta.get("oh_subagents", not template)) and bool(swarm_cfg.get("enabled", True))
+                # 仅当本会话启用子代理时注册带会话后缀的策略变体（只读/上下文隔离/模型策略/子代理 Hook），
+                # 返回 {内置子代理名: 本会话变体名}；不修改 SDK 全局内置定义。
+                agent_map = (
+                    harness_runtime.prepare_swarm_variants(hook_ctx, persist.parent, session_key=str(session.id))
+                    if subagents else {}
+                )
                 base_tools = self_inner._get_default_tools(enable_browser=False, enable_sub_agents=subagents)
-                if template:
-                    from .oh_docx_guard import guarded_tool_specs
+                # 所有任务都套用沙箱策略守卫；docker 后端下 terminal/file_editor 走容器代理。
+                from .oh_sandbox_proxy import bind_runtime, guarded_tool_specs
 
-                    tools = guarded_tool_specs(
-                        base_tools, profile=quality.profile_for_task(session.task, session.meta),
-                    )
+                raw_policy = session.meta.get("sandbox_policy")
+                sandbox_policy = raw_policy if isinstance(raw_policy, dict) else {}
+                container_backed = bool(getattr(sandbox, "backend", "") == "docker")
+                bind_runtime(str(sandbox.workspace), sandbox)
+                tools = guarded_tool_specs(
+                    base_tools,
+                    profile=quality.profile_for_task(session.task, session.meta) if template else "",
+                    sandbox_policy=sandbox_policy,
+                    container=container_backed,
+                    task_agent_map=agent_map,
+                )
+                if template:
                     # 内部 critic 只在模型主动 finish 时触发；模板任务失败时再由平台
                     # 外部验收回灌一次，保证结构/页码/待补充原因等问题有机会修复。
                     owner.acceptance_continue = "external"
-                else:
-                    tools = base_tools
                 agent_kwargs: dict[str, Any] = {}
                 extra_prompts = session_prompts(session)
                 if llm.settings.oh_agent_skills or extra_prompts:
@@ -459,12 +468,12 @@ class PlatformOpenHandsRuntime:
                 traceparent = harness_runtime.traceparent_for(session.meta)
                 endpoints = mcp_endpoints(self.settings, str(session.meta.get("tenant_id")),
                                          str(session.meta.get("run_id")), traceparent=traceparent)
+                from openhands.sdk.mcp.config import MCPServer
+
                 for key, flag in (("office", "office"), ("corp", "corp"), ("harness", "harness"),
                                   ("web", "web"), ("visual", "visual"), ("interaction", "interaction"),
                                   ("finance", "finance")):
-                    if session.meta.get(flag, key == "finance"):
-                        from openhands.sdk.mcp.config import MCPServer
-
+                    if session.meta.get(flag, False):
                         ep = endpoints[key]
                         kwargs: dict[str, Any] = {"url": ep["url"], "transport": "http", "headers": ep["headers"]}
                         if key == "harness":
@@ -476,6 +485,39 @@ class PlatformOpenHandsRuntime:
                         elif key in ("visual", "interaction"):
                             kwargs["timeout"] = float(self.settings.mcp_harness_timeout_seconds)
                         mcp_config[key] = MCPServer(**kwargs)
+                # 租户自定义/导入的 MCP Server：与网关 7 组共存，使用 custom_ 前缀避免 key 冲突；
+                # 凭据按 MCPServer 字段类型包装成 SecretStr，仅注入当前运行的 mcp_config，不写日志。
+                for index, item in enumerate(session.meta.get("custom_mcp_servers") or []):
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("name") or item.get("id") or f"server_{index}")
+                    safe = "".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in name)[:36] or f"server_{index}"
+                    key = f"custom_{index}_{safe}"
+                    transport = str(item.get("transport") or "http").lower()
+                    try:
+                        if transport in ("stdio", "command"):
+                            command = str(item.get("command") or "").strip()
+                            if not command:
+                                logger.warning("自定义 MCP %s 缺少 command，跳过", name)
+                                continue
+                            kwargs = {"transport": "stdio", "command": command,
+                                      "args": [str(arg) for arg in (item.get("args") or [])]}
+                            env = item.get("env")
+                            if isinstance(env, dict) and env:
+                                kwargs["env"] = {str(k): SecretStr(str(v)) for k, v in env.items()}
+                            mcp_config[key] = MCPServer(**kwargs)
+                        else:
+                            url = str(item.get("url") or "").strip()
+                            if not url:
+                                logger.warning("自定义 MCP %s 缺少 url，跳过", name)
+                                continue
+                            kwargs = {"url": url, "transport": "sse" if transport == "sse" else "http"}
+                            headers = item.get("headers")
+                            if isinstance(headers, dict) and headers:
+                                kwargs["headers"] = {str(k): SecretStr(str(v)) for k, v in headers.items()}
+                            mcp_config[key] = MCPServer(**kwargs)
+                    except Exception:  # noqa: BLE001 - 单个自定义 MCP 配置异常不影响主运行
+                        logger.warning("自定义 MCP %s 注入失败", name, exc_info=True)
                 if mcp_config:
                     agent_kwargs["mcp_config"] = mcp_config
                 # 自定义 critic 必须先于会话状态恢复导入：恢复包含它的 base_state 时，
@@ -600,6 +642,37 @@ class PlatformOpenHandsRuntime:
                         session.bus.emit("reasoning", title="思考", body=body[:8000])
                     if is_subagent and ctx:
                         harness_runtime.emit_hook_event(ctx, "subagent.start", {"tool": tool_name, "source": "openhands"})
+                        swarm_meta = session.meta.get("swarm") if isinstance(session.meta.get("swarm"), dict) else {}
+                        try:
+                            timeout_s = float(swarm_meta.get("timeout_s") or 0)
+                        except (TypeError, ValueError):
+                            timeout_s = 0.0
+                        if timeout_s > 0:
+                            timers = getattr(self_inner, "_subagent_timers", None)
+                            if not isinstance(timers, dict):
+                                timers = {}
+                                self_inner._subagent_timers = timers
+                            old = timers.pop(session.id, None)
+                            if old is not None:
+                                old.cancel()
+
+                            def _on_subagent_timeout(_sid=session.id, _ctx=ctx, _tool=tool_name, _limit=timeout_s):
+                                session.status = "error"
+                                session.bus.emit("error", title="subagent.timeout",
+                                                 body=f"子代理执行超过 {int(_limit)}s，已中断")
+                                harness_runtime.emit_hook_event(_ctx, "subagent.timeout",
+                                                                {"tool": _tool, "timeout_s": _limit})
+                                conv_obj = self_inner._convs.get(_sid)
+                                if conv_obj is not None:
+                                    try:
+                                        conv_obj.interrupt()
+                                    except Exception:  # noqa: BLE001
+                                        pass
+
+                            timer = threading.Timer(timeout_s, _on_subagent_timeout)
+                            timer.daemon = True
+                            timers[session.id] = timer
+                            timer.start()
                     if ctx:
                         loop = harness_runtime.loop_settings_from_session(session)
                         args_obj = getattr(ev, "action", None)
@@ -639,6 +712,11 @@ class PlatformOpenHandsRuntime:
                                     pass
                 elif name == "ObservationEvent":
                     if is_subagent and ctx:
+                        timers = getattr(self_inner, "_subagent_timers", None)
+                        if isinstance(timers, dict):
+                            timer = timers.pop(session.id, None)
+                            if timer is not None:
+                                timer.cancel()
                         harness_runtime.emit_hook_event(ctx, "subagent.stop", {"tool": tool_name})
                     obs = getattr(ev, "observation", None)
                     obs_text = str(getattr(obs, "content", "") or getattr(obs, "text", "") or "") if obs is not None else ""

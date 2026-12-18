@@ -83,7 +83,11 @@ function SwarmView({ canWrite }: { canWrite: boolean }) {
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>上下文隔离</div>
               <Select
                 style={{ width: "100%" }} value={config.context_isolation} disabled={!canWrite}
-                options={[{ value: "isolated", label: "各自独立" }, { value: "shared", label: "共享上下文" }, { value: "summary", label: "仅传摘要" }]}
+                options={[
+                  { value: "isolated", label: "各自独立（不注入主任务上下文）" },
+                  { value: "shared", label: "共享上下文（注入主任务与计划摘要）" },
+                  { value: "summary", label: "仅传摘要（注入主任务与计划摘要）" },
+                ]}
                 onChange={(context_isolation) => setConfig({ ...config, context_isolation })}
               />
             </div>
@@ -91,12 +95,17 @@ function SwarmView({ canWrite }: { canWrite: boolean }) {
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>模型策略</div>
               <Select
                 style={{ width: "100%" }} value={config.model_policy} disabled={!canWrite}
-                options={[{ value: "inherit", label: "跟随主对话" }, { value: "cheap", label: "经济" }, { value: "strong", label: "高性能" }, { value: "fixed", label: "固定模型" }]}
+                options={[
+                  { value: "inherit", label: "跟随主对话" },
+                  { value: "cheap", label: "经济（PLATFORM_SUBAGENT_MODEL_CHEAP，未配置回退主模型）" },
+                  { value: "strong", label: "高性能（PLATFORM_SUBAGENT_MODEL_STRONG，未配置回退主模型）" },
+                  { value: "fixed", label: "固定模型（主模型）" },
+                ]}
                 onChange={(model_policy) => setConfig({ ...config, model_policy })}
               />
             </div>
             <div>
-              <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>单次超时（秒）</div>
+              <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>子代理单次超时（秒，超时自动中断）</div>
               <InputNumber style={{ width: "100%" }} min={1} max={3600} value={config.timeout_s} disabled={!canWrite} onChange={(v) => setConfig({ ...config, timeout_s: Number(v ?? 60) })} />
             </div>
             <div>

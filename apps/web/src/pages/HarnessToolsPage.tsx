@@ -16,7 +16,7 @@ import { feedback } from "../lib/feedback";
 const SOURCE_LABEL: Record<string, string> = { runtime: "平台工具", mcp: "MCP 网关", observed: "观测记录" };
 const RISK_LABEL: Record<string, string> = { read: "只读", write: "写入", destructive: "破坏性", openWorld: "开放世界" };
 const SIM_LABEL: Record<string, string> = { allow: "放行", deny: "拒绝", ask: "需要确认" };
-const MODE_LABEL: Record<string, string> = { proxy: "代理", embedded: "内置" };
+const MODE_LABEL: Record<string, string> = { proxy: "代理", embedded: "内置", empty: "未配置" };
 const EMPTY_MCP = { name: "", description: "", transport: "stdio", url: "", command: "", args: "[]", env: "{}", headers: "{}", tools: "" };
 
 export function HarnessToolsPage() {
@@ -227,8 +227,12 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
       title: "MCP 服务", dataIndex: "name", key: "name",
       render: (v: string, row) => (
         <div>
-          <div style={{ fontWeight: 600 }}>{v} <span className="mono text-tertiary" style={{ fontSize: 12 }}>{row.id}</span></div>
+          <div style={{ fontWeight: 600 }}>
+            {v} <span className="mono text-tertiary" style={{ fontSize: 12 }}>{row.id}</span>
+            {row.simulated && <Chip tone="warning">模拟夹具</Chip>}
+          </div>
           <div className="mono text-tertiary" style={{ fontSize: 11 }}>{row.endpoint}</div>
+          {row.note && <div className="text-tertiary" style={{ fontSize: 11 }}>{row.note}</div>}
         </div>
       ),
     },
@@ -283,7 +287,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
         <div className="page-stack">
           <StatCards items={[
             { label: "工具总数", value: toolsState.data.total ?? tools.length, hint: `平台 ${toolsState.data.by_source?.runtime ?? 0} · MCP ${toolsState.data.by_source?.mcp ?? 0}` },
-            { label: "MCP 服务", value: servers.length, hint: `代理 ${servers.filter((s) => s.mode === "proxy").length} · 内置 ${servers.filter((s) => s.mode === "embedded").length}` },
+            { label: "MCP 服务", value: servers.length, hint: `代理 ${servers.filter((s) => s.mode === "proxy").length} · 内置 ${servers.filter((s) => s.mode === "embedded").length} · 未配置 ${servers.filter((s) => s.mode === "empty").length}` },
             { label: "最近调用", value: calls.length, hint: "最新 60 条调用记录" },
           ]} />
 

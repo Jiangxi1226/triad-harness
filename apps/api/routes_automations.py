@@ -68,7 +68,7 @@ def _apply(row: Automation, body: dict[str, Any], *, creating: bool) -> None:
         if runtime not in RUNTIMES:
             raise ApiError(400, "validation_error", f"未知运行时：{runtime}", {"runtimes": list(RUNTIMES)})
         if runtime in LOCAL_ONLY_RUNTIMES and settings.sandbox_backend.value != "local":
-            raise ApiError(400, "validation_error", f"{runtime} 运行时只在 local 沙箱可用")
+            raise ApiError(400, "validation_error", f"{runtime} 运行时当前沙箱后端不支持，请改用 local 或 docker 代理模式")
         row.runtime = runtime
     if "scenario" in body or creating:
         scenario = str(body.get("scenario") or "main")

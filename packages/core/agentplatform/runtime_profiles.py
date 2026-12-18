@@ -22,6 +22,7 @@ RUNTIME_PROFILES: dict[str, dict[str, Any]] = {
         "extension": "Tool / MCP / TaskToolSet / Skills / 确认策略",
         "mcp": {"native": True, "platform": "原生 HTTP MCP，直接挂载网关"},
         "sandbox": ["local", "docker"],
+        "sandbox_note": "docker 后端下 OpenHands 的 terminal/file_editor 经容器工具代理执行（一次性容器、默认断网），会话工作区与容器 /workspace 同源挂载",
         "service_layer": "需自建 API，事件模型可直接外露",
         "costs": ["依赖重（browser-use / Playwright / LiteLLM）", "单步开销高"],
         "fault_behavior": {
@@ -41,7 +42,7 @@ RUNTIME_PROFILES: dict[str, dict[str, Any]] = {
             "checkpoint": "native（事件溯源 + persistence_dir）",
             "mcp_tools": "native（HTTP MCP）",
             "approval": "native（AlwaysConfirm / 未匹配动作）",
-            "sandbox": "local / docker（平台提供）",
+            "sandbox": "local（bwrap）/ docker（容器内工具代理，平台提供）",
         },
     },
 }

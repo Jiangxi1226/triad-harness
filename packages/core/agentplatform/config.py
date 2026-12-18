@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     litellm_base_url: str = ""
     litellm_api_key: str = ""  # 平台级模型密钥；运行选用了自带密钥的模型配置时以该配置为准
     llm_model: str = "deepseek-chat"
+    # Swarm model_policy=cheap / strong 时子代理使用的模型；留空回退主模型
+    subagent_model_cheap: str = ""
+    subagent_model_strong: str = ""
     # 开发档与端到端测试使用的本地脚本化 Mock 模型端口
     mock_llm_port: int = 8899
     # 让支持思考的模型返回真实 reasoning_content / thinking 块（通义千问走 enable_thinking）

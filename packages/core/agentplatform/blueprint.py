@@ -1652,7 +1652,7 @@ _STATIC_RUNTIME_TOOLS: list[dict[str, Any]] = [
      "input_schema": {"type": "object", "required": ["command", "path"],
                       "properties": {"command": {"type": "string", "enum": ["view", "create", "str_replace", "insert", "undo_edit"]},
                                      "path": {"type": "string"}, "old_str": {"type": "string"}, "new_str": {"type": "string"},
-                                     "file_text": {"type": "string"}}}},
+                                     "file_text": {"type": "string"}, "view_range": {"type": "array"}, "insert_line": {"type": "integer"}}}},
     {"name": "terminal", "title": "终端命令", "description": "在工作区沙箱内执行 shell 命令", "source": "runtime",
      "server": "openhands", "risk": "destructive", "annotations": {"readOnlyHint": False, "destructiveHint": True},
      "input_schema": {"type": "object", "required": ["command"],
@@ -1681,10 +1681,10 @@ _GATEWAY_TOOL_NAMES: dict[str, list[tuple[str, str]]] = {
         ("search_pdf", "在 PDF 中全文检索"),
     ],
     "corp": [
-        ("search_employee", "按条件检索员工信息"),
-        ("query_contract", "查询合同台账"),
-        ("list_assets", "列出企业资产"),
-        ("get_policy", "读取企业制度条款"),
+        ("crm_get_customer", "查询 CRM 客户信息（内置企业系统模拟夹具）"),
+        ("ticket_create", "创建工单（内置企业系统模拟夹具）"),
+        ("hr_get_salary", "查询员工薪资（内置企业系统模拟夹具）"),
+        ("big_blob", "返回大段文本用于上下文/截断测试（内置模拟夹具）"),
     ],
     "harness": [
         ("list_files", "列出工作区文件"),
@@ -1723,6 +1723,41 @@ def _guess_risk(name: str) -> str:
     if any(key in lower for key in ("fetch", "search_web", "browse", "quote")):
         return "openWorld"
     return "read"
+
+
+def _gateway_modes() -> dict[str, str]:
+    try:
+        from .config import get_settings
+
+        settings = get_settings()
+        configured = dict(getattr(settings, "mcp_upstreams", {}) or {})
+    except Exception:  # noqa: BLE001
+        configured = {}
+    return {group: "proxy" if configured.get(group) else "embedded" for group in GW_GROUPS}
+
+
+_GATEWAY_SIMULATED = {
+    "corp": "内置企业系统模拟夹具（corp_system 假数据，不连接真实 CRM/HR/工单系统）",
+}
+_GATEWAY_EMPTY_GROUPS = ("finance",)
+
+
+def _gateway_group_status() -> dict[str, dict[str, Any]]:
+    """每个工具组的真实状态：代理 / 真实内置 / 模拟夹具 / 未配置空组。"""
+    modes = _gateway_modes()
+    out: dict[str, dict[str, Any]] = {}
+    for group in GW_GROUPS:
+        mode = modes.get(group, "embedded")
+        if mode == "embedded" and group in _GATEWAY_EMPTY_GROUPS:
+            out[group] = {
+                "mode": "empty", "available": False, "simulated": False,
+                "note": "未配置 MCP_UPSTREAMS_RAW 的 finance 上游，当前为空组，不提供任何工具",
+            }
+            continue
+        simulated = group in _GATEWAY_SIMULATED
+        note = _GATEWAY_SIMULATED.get(group) or ("内置本地实现（与网关同进程）" if mode == "embedded" else "")
+        out[group] = {"mode": mode, "available": True, "simulated": simulated, "note": note}
+    return out
 
 
 _MCP_TOOLS_CACHE_TTL = 300
@@ -1783,8 +1818,12 @@ def _gateway_tool_schemas(db: Any, tenant_id: str | uuid.UUID) -> dict[str, dict
 
 def _static_gateway_tools(db: Any = None, tenant_id: str | uuid.UUID | None = None) -> list[dict[str, Any]]:
     schemas = _gateway_tool_schemas(db, tenant_id) if db is not None and tenant_id is not None else {}
+    status = _gateway_group_status()
     tools: list[dict[str, Any]] = []
     for group in GW_GROUPS:
+        info = status.get(group, {})
+        if not info.get("available", True):
+            continue
         group_schemas = schemas.get(group) or {}
         for name, description in _GATEWAY_TOOL_NAMES.get(group, []):
             risk = _guess_risk(name)
@@ -1793,12 +1832,40 @@ def _static_gateway_tools(db: Any = None, tenant_id: str | uuid.UUID | None = No
                 schema = {"type": "object", "properties": {}, "additionalProperties": True}
             tools.append({
                 "name": f"{group}.{name}", "title": name.replace("_", " "), "description": description,
-                "source": "mcp", "server": group, "risk": risk,
+                "source": "mcp", "server": group, "risk": risk, "simulated": bool(info.get("simulated")),
                 "annotations": {"readOnlyHint": risk == "read", "destructiveHint": risk == "destructive",
                                 "openWorldHint": risk == "openWorld"},
                 "input_schema": copy.deepcopy(schema), "inputSchema": copy.deepcopy(schema),
             })
     return tools
+
+
+def tool_input_schema(db: Any, tenant_id: str | uuid.UUID, tool: str) -> dict[str, Any]:
+    """按工具名返回平台目录里的 input_schema；未收录的工具返回空 dict（调用方按放行处理）。"""
+    name = str(tool or "").strip()
+    if not name:
+        return {}
+    for item in _STATIC_RUNTIME_TOOLS:
+        if item["name"] == name:
+            return copy.deepcopy(item.get("input_schema") or {})
+    group = name.split(".", 1)[0] if "." in name else ""
+    short = name.split(".")[-1]
+    try:
+        schemas = _gateway_tool_schemas(db, tenant_id) if db is not None else {}
+    except Exception:  # noqa: BLE001 - 目录读取失败时按未收录处理
+        schemas = {}
+    for gw in GW_GROUPS:
+        if group and gw != group:
+            continue
+        if not _gateway_group_status().get(gw, {}).get("available", True):
+            continue
+        mapping = schemas.get(gw) or {}
+        schema = mapping.get(name) or mapping.get(short) or mapping.get(f"{gw}.{short}")
+        if schema:
+            return copy.deepcopy(_normalize_tool_schema(schema))
+        if any(tname == short and (not group or gw == group) for tname, _ in _GATEWAY_TOOL_NAMES.get(gw, [])):
+            return {"type": "object", "properties": {}, "additionalProperties": True}
+    return {}
 
 
 def tool_catalog(db: Any, tenant_id: str | uuid.UUID) -> dict[str, Any]:
@@ -1851,15 +1918,27 @@ def tool_simulate(db: Any, tenant_id: str | uuid.UUID, body: dict[str, Any]) -> 
     }
 
 
-def _gateway_modes() -> dict[str, str]:
-    try:
-        from .config import get_settings
-
-        settings = get_settings()
-        configured = dict(getattr(settings, "mcp_upstreams", {}) or {})
-    except Exception:  # noqa: BLE001
-        configured = {}
-    return {group: "proxy" if configured.get(group) else "embedded" for group in GW_GROUPS}
+def enabled_mcp_servers(db: Any, tenant_id: str | uuid.UUID) -> list[dict[str, Any]]:
+    """读取租户启用的自定义 MCP 服务配置，供 Worker 注入 OpenHands mcp_config。"""
+    out: list[dict[str, Any]] = []
+    for item in list_items(db, tenant_id, "mcp_server"):
+        if not item.enabled:
+            continue
+        cfg = item.data or {}
+        env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
+        headers = cfg.get("headers") if isinstance(cfg.get("headers"), dict) else {}
+        out.append({
+            "id": str(item.name),
+            "name": str(cfg.get("name") or item.name),
+            "transport": str(cfg.get("transport") or ("http" if cfg.get("url") else "stdio")).lower(),
+            "url": str(cfg.get("url") or ""),
+            "command": str(cfg.get("command") or ""),
+            "args": [str(arg) for arg in (cfg.get("args") or [])][:40],
+            "env": {str(k): str(v) for k, v in env.items()},
+            "headers": {str(k): str(v) for k, v in headers.items()},
+            "description": str(cfg.get("description") or "")[:400],
+        })
+    return out
 
 
 _CUSTOM_MCP_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -1921,18 +2000,23 @@ def delete_mcp_server(db: Any, tenant_id: str | uuid.UUID, name: str) -> bool:
 
 def mcp_servers(db: Any, tenant_id: str | uuid.UUID) -> dict[str, Any]:
     tid = _uuid(tenant_id)
-    modes = _gateway_modes()
+    group_status = _gateway_group_status()
+    modes = {group: info.get("mode", "embedded") for group, info in group_status.items()}
     counts_rows = db.execute(
         select(ToolCall.tool, func.count()).where(ToolCall.tenant_id == tid).group_by(ToolCall.tool)
     ).all()
     counts: dict[str, int] = {str(name): int(count) for name, count in counts_rows}
     servers: list[dict[str, Any]] = []
     for group in GW_GROUPS:
-        tools = [tool_name for tool_name, _ in _GATEWAY_TOOL_NAMES.get(group, [])]
+        info = group_status.get(group, {})
+        available = bool(info.get("available", True))
+        tools = [tool_name for tool_name, _ in _GATEWAY_TOOL_NAMES.get(group, [])] if available else []
         calls = sum(count for name, count in counts.items() if name.startswith(f"{group}."))
         servers.append({
-            "id": group, "name": GW_GROUP_LABELS.get(group, group), "mode": modes.get(group, "embedded"),
-            "status": "ok", "tools": tools, "tool_count": len(tools), "calls": calls,
+            "id": group, "name": GW_GROUP_LABELS.get(group, group), "mode": info.get("mode", "embedded"),
+            "status": "ok" if available else "unconfigured", "available": available,
+            "simulated": bool(info.get("simulated")), "note": info.get("note", ""),
+            "tools": tools, "tool_count": len(tools), "calls": calls,
             "endpoint": f"/{group}/mcp",
         })
     for item in list_items(db, tenant_id, "mcp_server"):
@@ -1995,7 +2079,7 @@ def gateway_guard(tenant_id: str, run_id: str, group: str, name: str, args: dict
 # ============================================================ 沙箱与工作区
 
 _SANDBOX_DEFAULTS = {"mode": "workspace-write", "network_access": False, "network": "none",
-                     "network_allowlist": [], "timeout_s": 30, "max_output_kb": 64}
+                     "network_allowlist": [], "timeout_s": 300, "max_output_kb": 64}
 _TOOLCHAIN_CANDIDATES = [
     ("python", "Python", ["python3", "python"], "3.12"),
     ("node", "Node.js", ["node"], "20"),
@@ -2024,7 +2108,7 @@ def sandbox_info(db: Any, tenant_id: str | uuid.UUID) -> dict[str, Any]:
         {"id": "local", "name": "本机进程沙箱（bwrap）", "available": bool(process_sandbox_available()),
          "note": "OpenHands 工具直接操作宿主机工作区；read-only / workspace-write 依赖 bubblewrap"},
         {"id": "docker", "name": "Docker 容器沙箱", "available": backend == "docker" or shutil.which("docker") is not None,
-         "note": "容器隔离模式；OpenHands 运行时仅支持本机沙箱"},
+         "note": "每会话一次性容器（默认 --network none）；OpenHands 的 terminal/file_editor 经容器工具代理执行"},
     ]
     toolchains = []
     for key, label, binaries, version_hint in _TOOLCHAIN_CANDIDATES:
@@ -2071,6 +2155,12 @@ def update_sandbox_config(db: Any, tenant_id: str | uuid.UUID, patch: dict[str, 
     if "network_allowlist" in allowed:
         raw_list = allowed["network_allowlist"] if isinstance(allowed["network_allowlist"], list) else []
         allowed["network_allowlist"] = [str(item).strip() for item in raw_list if str(item).strip()][:50]
+    if "network_access" in allowed and "network" not in patch:
+        merged_allowlist = allowed.get("network_allowlist", current.get("network_allowlist") or [])
+        allowed["network"] = (
+            "allowlist" if allowed["network_access"] and merged_allowlist
+            else "allow" if allowed["network_access"] else "none"
+        )
     harness["sandbox"] = _deep_merge(current, allowed)
     _save_harness_settings(db, tenant_id, harness)
     return sandbox_info(db, tenant_id)

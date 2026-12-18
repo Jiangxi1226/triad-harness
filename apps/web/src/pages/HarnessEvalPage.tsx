@@ -182,7 +182,7 @@ function EvalView({ canWrite }: { canWrite: boolean }) {
   return (
     <HarnessPage
       title="运行分析"
-      description="根据近期运行情况汇总质量与安全表现，查看近 7 天概况，并按检查用例核对结果。"
+      description="基于平台真实运行记录的在线评测：按自定义检查用例统计成功率、完成次数、产物与输出匹配，并汇总质量与安全表现（不是独立离线 benchmark 运行器）。"
       loading={loading || metricsState.loading}
       error={error || metricsState.error}
       onReload={() => { reload(); metricsState.reload(); }}

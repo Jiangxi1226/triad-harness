@@ -552,13 +552,13 @@ class GatewayMiddleware(Middleware):
 
 
 def modes() -> dict[str, str]:
-    """每个工具组的上游方式：proxy（真实上游）或 embedded（内置替身）。"""
+    """每个工具组的上游方式：proxy（真实上游）或 embedded（内置实现；corp 为模拟夹具，finance 无上游时为空组）。"""
     configured = get_settings().mcp_upstreams
     return {group: "proxy" if configured.get(group) else "embedded" for group in GROUPS}
 
 
 def embedded_upstream(group: str) -> FastMCP:
-    """内置替身：agent-arena 的办公 QA 与企业系统 MCP（与网关同进程）。"""
+    """内置实现（与网关同进程）：office/harness/web/visual/interaction 为本地真实实现，corp 为模拟夹具，finance 为空组。"""
     arena = str(Path(get_settings().arena_path).resolve())
     if arena not in sys.path:
         sys.path.insert(0, arena)

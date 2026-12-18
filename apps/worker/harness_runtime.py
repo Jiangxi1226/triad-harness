@@ -25,7 +25,7 @@ except Exception:  # noqa: BLE001 - 未安装 OpenHands 时保持模块可导入
             self.ctx = ctx or {}
 
 RUNTIME_HOOK_IMPLS = (
-    "path_guard", "cmd_guard", "pii_redact", "error_normalize", "prompt_safety",
+    "path_guard", "cmd_guard", "schema_guard", "pii_redact", "error_normalize", "prompt_safety",
     "compact_guard", "stop_guard", "audit_sink", "observe", "command", "http",
 )
 
@@ -126,8 +126,12 @@ def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]
     meta = getattr(session, "meta", None) or {}
     meta = meta if isinstance(meta, dict) else {}
     workspace = str(getattr(session, "workspace", "") or "")
-    oh_workspace = str(sandbox.oh_workspace()) if sandbox is not None and hasattr(sandbox, "oh_workspace") else workspace
+    # OpenHands 会话的 workspace 始终指向宿主机工作区（docker 后端下与容器内 /workspace 同源挂载），
+    # 直接使用宿主机路径，避免 str(LocalWorkspace) 生成对象 repr。
+    oh_workspace = str(getattr(sandbox, "workspace", "") or workspace)
+    task_excerpt = str(getattr(session, "task", "") or meta.get("task") or "")[:2000]
     return {
+        "task_excerpt": task_excerpt,
         "tenant_id": str(meta.get("tenant_id") or getattr(sandbox, "tenant_id", "") or ""),
         "run_id": str(meta.get("run_id") or ""),
         "session_id": str(getattr(session, "id", "") or ""),
@@ -138,6 +142,8 @@ def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]
         "oh_workspace": oh_workspace,
         "db_url": str(getattr(settings, "database_url", "") or ""),
         "sandbox_policy": meta.get("sandbox_policy") if isinstance(meta.get("sandbox_policy"), dict) else {},
+        "sandbox_backend": str(getattr(sandbox, "backend", "") or ""),
+        "harness_hooks": bool(meta.get("harness_hooks")),
         "swarm": meta.get("swarm") if isinstance(meta.get("swarm"), dict) else {},
         "trace_id": str(meta.get("trace_id") or ""),
         "project_id": str(meta.get("project_id") or meta.get("session_id") or ""),
@@ -180,19 +186,85 @@ def hook_config_for(session: Any, hook_ctx: dict[str, Any], persist_dir: Any) ->
         return None
 
 
-def attach_subagent_guards(hook_ctx: dict[str, Any], persist_dir: Any) -> bool:
-    """把平台 Hook 注入 OpenHands 子代理定义；swarm.read_only_subagents 开启时子代理按只读沙箱约束。"""
+def _builtin_agent_definitions() -> list[Any]:
+    """返回 OpenHands 已注册的子代理定义；SDK 内置定义在此按需注册。"""
+    from openhands.sdk.subagent import get_registered_agent_definitions
+
+    raw = get_registered_agent_definitions()
+    definitions = list(raw.values()) if isinstance(raw, dict) else list(raw)
+    if not definitions:
+        try:
+            from openhands.tools.preset.default import register_builtins_agents
+        except Exception:  # noqa: BLE001 - 旧版 SDK 回退
+            from openhands.sdk.subagent import register_builtins_agents  # type: ignore[no-redef]
+        register_builtins_agents(enable_browser=False)
+        raw = get_registered_agent_definitions()
+        definitions = list(raw.values()) if isinstance(raw, dict) else list(raw)
+    return definitions
+
+
+def _subagent_context_suffix(hook_ctx: dict[str, Any], isolation: str) -> str:
+    """swarm.context_isolation -> 给子代理系统提示注入主对话上下文（isolated 不注入）。"""
+    if isolation not in ("shared", "summary"):
+        return ""
+    task = str(hook_ctx.get("task_excerpt") or "").strip()
+    plan_text = ""
     try:
-        from openhands.sdk.subagent import get_registered_agent_definitions, register_builtins_agents
-    except Exception:  # noqa: BLE001
-        return False
+        plan_path = Path(str(hook_ctx.get("host_workspace") or "")) / ".agent" / "harness" / "plan.json"
+        if plan_path.is_file():
+            plan_text = plan_path.read_text(encoding="utf-8")[:12000]
+    except OSError:
+        plan_text = ""
+    if isolation == "summary":
+        task = task[:400]
+        try:
+            plan_data = json.loads(plan_text) if plan_text else {}
+        except Exception:  # noqa: BLE001
+            plan_data = {}
+        steps = plan_data.get("steps") if isinstance(plan_data, dict) else []
+        titles = [
+            f"- [{str(item.get('status') or 'pending')}] {str(item.get('step') or item.get('title') or '')[:120]}"
+            for item in (steps if isinstance(steps, list) else []) if isinstance(item, dict)
+        ]
+        plan_text = "\n".join(titles[:30])
+    else:
+        task = task[:2000]
+        plan_text = plan_text[:4000]
+    parts = ["## 共享上下文（来自主对话）"]
+    if task:
+        parts.append("任务：\n" + task)
+    if plan_text:
+        parts.append("当前计划：\n" + plan_text)
+    return "\n\n" + "\n\n".join(parts)
+
+
+def _subagent_model_name(policy: str, settings: Any) -> str | None:
+    """swarm.model_policy -> 子代理实际模型名；inherit 返回 None 表示沿用主对话 LLM。"""
+    if not policy or policy == "inherit":
+        return None
+    if policy == "cheap":
+        # 未配置专用模型时返回 None，让子代理沿用父对话实际使用的 LLM（含模型配置档）
+        return str(getattr(settings, "subagent_model_cheap", "") or "") or None
+    if policy == "strong":
+        return str(getattr(settings, "subagent_model_strong", "") or "") or None
+    if policy == "fixed":
+        return str(getattr(settings, "llm_model", "") or "") or None
+    return None
+
+
+def prepare_swarm_variants(hook_ctx: dict[str, Any], persist_dir: Any, session_key: str = "") -> dict[str, str]:
+    """按会话注册子代理变体并返回 {内置名称: 变体名称}。
+
+    采用带策略与会话摘要的唯一名称做增量注册，不覆盖 SDK 内置定义、也不修改全局对象，
+    避免并发会话互相污染；变体集中承载平台 Hook（只读沙箱等）、上下文隔离与模型策略。
+    """
     try:
-        if not get_registered_agent_definitions():
-            register_builtins_agents(enable_browser=False)
-        definitions = get_registered_agent_definitions()
+        definitions = _builtin_agent_definitions()
     except Exception:  # noqa: BLE001
         logger.debug("读取 OpenHands 子代理定义失败", exc_info=True)
-        return False
+        return {}
+    if not definitions:
+        return {}
     swarm = hook_ctx.get("swarm") if isinstance(hook_ctx.get("swarm"), dict) else {}
     sub_ctx = dict(hook_ctx)
     sub_ctx["subagent_depth"] = int(hook_ctx.get("subagent_depth") or 0) + 1
@@ -201,19 +273,84 @@ def attach_subagent_guards(hook_ctx: dict[str, Any], persist_dir: Any) -> bool:
         policy["mode"] = "read-only"
         sub_ctx["sandbox_policy"] = policy
         sub_ctx["subagent_readonly"] = True
+    sub_config = None
+    if hook_ctx.get("harness_hooks"):
+        try:
+            sub_config = build_hook_config(sub_ctx, Path(persist_dir) / "oh-subagent-hook-ctx.json")
+        except Exception:  # noqa: BLE001
+            logger.warning("构建子代理 Hook 配置失败，子代理只保留工具代理", exc_info=True)
+    sub_policy = dict(sub_ctx.get("sandbox_policy") or {})
+    container_backed = str(hook_ctx.get("sandbox_backend") or "") == "docker"
+    isolation = str(swarm.get("context_isolation") or "isolated")
+    policy_name = str(swarm.get("model_policy") or "inherit")
+    suffix = _subagent_context_suffix(hook_ctx, isolation)
     try:
-        sub_config = build_hook_config(sub_ctx, Path(persist_dir) / "oh-subagent-hook-ctx.json")
+        from agentplatform.config import get_settings
+
+        settings = get_settings()
     except Exception:  # noqa: BLE001
-        logger.warning("构建子代理 Hook 配置失败", exc_info=True)
-        return False
-    attached = False
+        settings = None
+    model_name = _subagent_model_name(policy_name, settings)
+    import hashlib
+
+    session_tag = hashlib.sha1(str(session_key or "default").encode("utf-8")).hexdigest()[:10]
+    variant_tag = f"plat_{session_tag}_{policy_name}_{isolation}_{'ro' if swarm.get('read_only_subagents') else 'rw'}"
+    try:
+        from openhands.sdk.subagent.registry import agent_definition_to_factory, register_agent_if_absent
+    except Exception:  # noqa: BLE001
+        return {}
+    workspace = str(hook_ctx.get("host_workspace") or "") or None
+    mapping: dict[str, str] = {}
+
+    def _wrap_subagent_tools(agent: Any) -> Any:
+        """子代理也走同一套沙箱/容器代理（只读策略、docker 容器执行），并支持嵌套变体路由。"""
+        try:
+            from .oh_sandbox_proxy import guarded_tool_specs
+
+            specs = list(getattr(agent, "tools", None) or [])
+            if not specs:
+                return agent
+            mapped = guarded_tool_specs(
+                specs, sandbox_policy=sub_policy, container=container_backed, task_agent_map=mapping,
+            )
+            return agent.model_copy(update={"tools": mapped})
+        except Exception:  # noqa: BLE001 - 包装失败退回原生工具
+            logger.warning("子代理工具代理包装失败", exc_info=True)
+            return agent
+
     for definition in definitions:
         try:
-            definition.hooks = sub_config
-            attached = True
+            base_name = str(getattr(definition, "name", "") or "")
+            if not base_name or base_name.startswith("plat_"):
+                continue
+            variant_name = f"{base_name}__{variant_tag}"
+            changes: dict[str, Any] = {
+                "name": variant_name,
+                "system_prompt": (str(getattr(definition, "system_prompt", "") or "") + suffix).strip(),
+                "model": "inherit",
+            }
+            if sub_config is not None:
+                changes["hooks"] = sub_config
+            variant = definition.model_copy(update=changes)
+            base_factory = agent_definition_to_factory(variant, work_dir=workspace)
+
+            def factory(parent_llm: Any, _base: Any = base_factory, _model: str | None = model_name) -> Any:
+                try:
+                    agent = _base(parent_llm.model_copy(update={"model": _model})) if _model else _base(parent_llm)
+                except Exception:  # noqa: BLE001
+                    agent = _base(parent_llm)
+                return _wrap_subagent_tools(agent)
+
+            register_agent_if_absent(name=variant_name, factory_func=factory, description=variant)
+            mapping[base_name] = variant_name
         except Exception:  # noqa: BLE001
-            continue
-    return attached
+            logger.debug("注册子代理变体失败：%s", getattr(definition, "name", ""), exc_info=True)
+    return mapping
+
+
+def attach_subagent_guards(hook_ctx: dict[str, Any], persist_dir: Any) -> bool:
+    """兼容旧调用：为会话准备子代理变体，返回是否成功。"""
+    return bool(prepare_swarm_variants(hook_ctx, persist_dir))
 
 
 _DEFAULTS_READY: set[str] = set()

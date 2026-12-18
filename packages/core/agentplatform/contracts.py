@@ -89,8 +89,8 @@ SANDBOX_MODES: tuple[str, ...] = ("read-only", "workspace-write", "danger-full-a
 APPROVAL_POLICIES: tuple[str, ...] = ("untrusted", "on-request", "never")
 """审批策略：untrusted 所有变更与命令都要确认；on-request 只在审批场景确认；never 从不确认。"""
 
-LOCAL_ONLY_RUNTIMES: tuple[str, ...] = ("openhands",)
-"""只能在本机沙箱运行的运行时：OpenHands 的工具直接操作宿主机工作区，无法路由进容器。"""
+LOCAL_ONLY_RUNTIMES: tuple[str, ...] = ()
+"""只能在本机沙箱运行的运行时。OpenHands 在 docker 后端下通过容器工具代理运行，故无限制项。"""
 
 
 def runtimes_for(sandbox_backend: str) -> list[str]:

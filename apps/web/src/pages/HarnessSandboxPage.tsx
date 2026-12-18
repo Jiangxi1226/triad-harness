@@ -15,22 +15,28 @@ export function HarnessSandboxPage() {
 function SandboxView({ canWrite }: { canWrite: boolean }) {
   const { data, loading, error, reload } = useHarness<any>(`${HARNESS_API}/sandbox`);
   const { busy, run } = useHarnessWrite();
-  const [form, setForm] = useState({ mode: "workspace-write", network_access: false, timeout_s: 30, max_output_kb: 64 });
+  const [form, setForm] = useState({ mode: "workspace-write", network_access: false, network_allowlist: "", timeout_s: 300, max_output_kb: 64 });
 
   useEffect(() => {
     if (data?.config) {
       setForm({
         mode: data.config.mode ?? "workspace-write",
         network_access: Boolean(data.config.network_access),
-        timeout_s: Number(data.config.timeout_s ?? 30),
+        network_allowlist: (data.config.network_allowlist ?? []).join("\n"),
+        timeout_s: Number(data.config.timeout_s ?? 300),
         max_output_kb: Number(data.config.max_output_kb ?? 64),
       });
     }
   }, [data]);
 
   const save = async () => {
+    const allowlist = form.network_allowlist.split(/[\s,，]+/).map((item) => item.trim()).filter(Boolean);
     const res = await run("save", `${HARNESS_API}/sandbox`, "PUT", {
-      ...form, timeout_s: Number(form.timeout_s) || 30, max_output_kb: Number(form.max_output_kb) || 64,
+      mode: form.mode,
+      network_access: form.network_access,
+      network_allowlist: allowlist,
+      timeout_s: Number(form.timeout_s) || 300,
+      max_output_kb: Number(form.max_output_kb) || 64,
     }, "沙箱配置已保存");
     if (res) reload();
   };
@@ -110,12 +116,22 @@ function SandboxView({ canWrite }: { canWrite: boolean }) {
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>允许网络访问</div>
                 <Switch checked={form.network_access} disabled={!canWrite} onChange={(checked) => setForm({ ...form, network_access: checked })} />
               </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>
+                  网络域名白名单（每行一个；配置后只放行这些域名，留空则按“允许网络访问”开关全网放行/断网）
+                </div>
+                <Input.TextArea
+                  rows={2} value={form.network_allowlist} disabled={!canWrite}
+                  placeholder={"例如：\napi.openai.com\npypi.org"}
+                  onChange={(e) => setForm({ ...form, network_allowlist: e.target.value })}
+                />
+              </div>
               <div>
-                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>命令超时（秒）</div>
+                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>命令超时（秒，默认 300）</div>
                 <Input type="number" value={form.timeout_s} disabled={!canWrite} onChange={(e) => setForm({ ...form, timeout_s: Number(e.target.value) })} />
               </div>
               <div>
-                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>输出上限（KB）</div>
+                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>输出上限（KB，超出截断）</div>
                 <Input type="number" value={form.max_output_kb} disabled={!canWrite} onChange={(e) => setForm({ ...form, max_output_kb: Number(e.target.value) })} />
               </div>
             </div>

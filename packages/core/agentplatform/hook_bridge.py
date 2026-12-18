@@ -13,9 +13,10 @@ import sys
 from typing import Any
 
 MCP_GROUPS = ("office", "corp", "harness", "web", "visual", "interaction", "finance")
-# 原生命令级 Hook 允许的 impl；schema_guard 会因为 OpenHands 原生动作 schema 与平台目录不一致而误杀，不启用。
+# 原生命令级 Hook 允许的 impl；schema_guard 只在平台目录能查到该工具 schema 时校验，
+# 查不到（如子代理自定义工具、自定义 MCP）时放行，避免误杀 OpenHands 原生动作。
 BRIDGE_HOOK_IMPLS = (
-    "path_guard", "cmd_guard", "pii_redact", "error_normalize", "prompt_safety",
+    "path_guard", "cmd_guard", "schema_guard", "pii_redact", "error_normalize", "prompt_safety",
     "compact_guard", "stop_guard", "audit_sink", "observe", "command", "http",
 )
 
@@ -49,7 +50,17 @@ def normalize_tool(tool_name: str | None, tool_input: dict[str, Any] | None, ctx
     if lowered in ("terminal", "execute_bash", "bash", "shell", "run_shell"):
         return "terminal", {"command": str(raw.get("command") or raw.get("cmd") or "")}
     if lowered in ("file_editor", "str_replace_editor", "file_edit"):
-        args = {"command": str(raw.get("command") or ""), "path": _norm_path(raw.get("path") or raw.get("file_path") or "", ctx)}
+        command = str(raw.get("command") or "")
+        if not command:
+            if raw.get("old_str") is not None or raw.get("new_str") is not None:
+                command = "str_replace"
+            elif raw.get("file_text") is not None:
+                command = "create"
+            elif raw.get("insert_line") is not None:
+                command = "insert"
+            else:
+                command = "view"
+        args = {"command": command, "path": _norm_path(raw.get("path") or raw.get("file_path") or "", ctx)}
         for key in ("old_str", "new_str", "file_text", "view_range", "insert_line"):
             if key in raw:
                 args[key] = raw[key]
@@ -74,44 +85,35 @@ def normalize_tool(tool_name: str | None, tool_input: dict[str, Any] | None, ctx
 
 NETWORK_EGRESS_PATTERNS = (
     "curl ", "curl.exe", "wget ", "invoke-webrequest", "invoke-restmethod", "http://", "https://",
-    "pip install", "npm install", "pnpm install", "yarn add", "git clone", "ssh ", "scp ", "nc ", "ncat ",
+    "pip install", "pip3 install", "npm install", "pnpm install", "yarn add", "git clone",
+    "ssh ", "scp ", "rsync ", "nc ", "ncat ", "telnet ", "ftp ", "openssl s_client",
+    "requests.", "urllib.request", "urlopen(", "socket.socket", "http.client", "aiohttp", "httpx",
 )
 READONLY_CMD_PREFIXES = (
     "ls", "dir", "cat", "type ", "head", "tail", "grep", "findstr", "find ", "pwd", "cd ",
-    "echo ", "wc ", "sort ", "uniq ", "git status", "git log", "git diff", "git show", "python -c", "python3 -c",
-    "sed -n", "awk ",
+    "echo ", "wc ", "sort ", "uniq ", "git status", "git log", "git diff", "git show", "sed -n",
 )
-
-
-def _egress_hosts(text: str) -> list[str]:
-    import re as _re
-
-    return _re.findall(r"https?://([^/\s\"'`]+)", text or "", flags=_re.IGNORECASE)
 
 
 def _sandbox_decision(tool: str, args: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any] | None:
     """按租户 Sandbox 策略约束原生工具：只读模式禁写、禁网/白名单校验。"""
-    policy = ctx.get("sandbox_policy") or {}
-    mode = str(policy.get("mode") or "workspace-write")
-    network = str(policy.get("network") or "none")
-    if mode == "read-only":
-        if tool in ("write_file", "edit_file") or (tool == "file_editor" and str(args.get("command") or "").lower() in ("create", "str_replace", "insert", "undo_edit")):
-            return {"decision": "deny", "reason": "沙箱为只读模式，禁止写入文件"}
-        if tool == "terminal":
-            command = str(args.get("command") or "").strip().lower()
-            if not command.startswith(READONLY_CMD_PREFIXES) or any(op in command for op in (">", " rm ", " del ", "mv ", "cp ", "touch ")):
-                return {"decision": "deny", "reason": "沙箱为只读模式，仅允许只读命令"}
-    if tool == "terminal" and network != "allow":
-        command = str(args.get("command") or "").lower()
-        if any(pattern in command for pattern in NETWORK_EGRESS_PATTERNS):
-            hosts = _egress_hosts(command)
-            if network == "none":
-                return {"decision": "deny", "reason": "沙箱网络策略为 none，禁止联网命令"}
-            if hosts:
-                from .sandbox_policy import network_host_allowed
+    from .sandbox_policy import sandbox_command_denial, sandbox_file_editor_denial, sandbox_path_denial
 
-                if not all(network_host_allowed(policy, host) for host in hosts):
-                    return {"decision": "deny", "reason": "命令访问的域名不在网络白名单内"}
+    policy = ctx.get("sandbox_policy") if isinstance(ctx.get("sandbox_policy"), dict) else {}
+    workspace = str(ctx.get("host_workspace") or "")
+    if tool == "terminal":
+        reason = sandbox_command_denial(str(args.get("command") or ""), policy)
+        return {"decision": "deny", "reason": reason} if reason else None
+    if tool == "file_editor":
+        reason = sandbox_file_editor_denial(
+            str(args.get("command") or "view"), str(args.get("path") or ""), workspace, policy,
+        )
+        return {"decision": "deny", "reason": reason} if reason else None
+    if tool in ("write_file", "edit_file", "read_file"):
+        reason = sandbox_path_denial(
+            str(args.get("path") or ""), workspace, policy, write=tool != "read_file",
+        )
+        return {"decision": "deny", "reason": reason} if reason else None
     return None
 
 
@@ -173,8 +175,13 @@ def _merge_decision(*results: dict[str, Any]) -> dict[str, Any]:
             reason = str(result.get("reason") or reason)
         if result.get("reason") and not reason:
             reason = str(result["reason"])
-        if result.get("additional_context"):
-            additional.append(str(result["additional_context"]))
+        raw_ctx = result.get("additional_context")
+        if raw_ctx is None:
+            raw_ctx = result.get("additionalContext")
+        if isinstance(raw_ctx, list):
+            additional.extend(str(item) for item in raw_ctx if str(item).strip())
+        elif raw_ctx:
+            additional.append(str(raw_ctx))
     out: dict[str, Any] = {"decision": decision, "reason": reason[:1000]}
     if additional:
         out["additionalContext"] = "\n".join(additional)[:4000]
@@ -201,7 +208,11 @@ def handle(event: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
             for guard in (_sandbox_decision(tool, args, ctx), _swarm_decision(db, ctx, tool)):
                 if guard and guard.get("decision") == "deny":
                     return guard
-            hooks = blueprint.emit_hook(db, tenant_id, "tool.pre_use", {"tool": tool, "args": args},
+            payload: dict[str, Any] = {"tool": tool, "args": args}
+            schema = blueprint.tool_input_schema(db, tenant_id, tool)
+            if schema:
+                payload["tool_def"] = {"name": tool, "input_schema": schema}
+            hooks = blueprint.emit_hook(db, tenant_id, "tool.pre_use", payload,
                                         hook_ctx, impls=BRIDGE_HOOK_IMPLS)
             if hooks["decision"] == "deny":
                 return _merge_decision(hooks)

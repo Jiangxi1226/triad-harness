@@ -58,6 +58,27 @@ def _handle(req: dict) -> dict:
                 "stdout_b64": _b64(out[:MAX_OUTPUT]), "stderr_b64": _b64(err[:MAX_OUTPUT]),
                 "stdout_truncated": len(out) > MAX_OUTPUT, "duration_ms": int((time.time() - started) * 1000),
             }
+        if op == "read_file":
+            target = _resolve(req["path"])
+            if target is None:
+                return {"id": rid, "ok": False, "error": "invalid_path"}
+            if not target.is_file():
+                return {"id": rid, "ok": True, "exists": False}
+            limit = max(1, min(int(req.get("max_bytes") or MAX_OUTPUT), MAX_OUTPUT))
+            size = target.stat().st_size
+            data = target.read_bytes()[:limit]
+            return {
+                "id": rid, "ok": True, "exists": True, "size": size,
+                "truncated": size > limit, "content_b64": _b64(data),
+            }
+        if op == "write_file":
+            target = _resolve(req["path"])
+            if target is None:
+                return {"id": rid, "ok": False, "error": "invalid_path"}
+            data = base64.b64decode(req.get("content_b64") or "")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            return {"id": rid, "ok": True, "size": len(data)}
         if op == "rm":
             target = _resolve(req["path"])
             if target and target != ROOT:
