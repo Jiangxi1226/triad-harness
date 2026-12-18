@@ -190,7 +190,7 @@ function HooksView({ canWrite }: { canWrite: boolean }) {
 
         <Panel title="试运行测试">
           <div className="page-stack" style={{ gap: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div className="grid-auto-2" style={{ gap: 10 }}>
               <div>
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>触发事件</div>
                 <Select
@@ -267,7 +267,7 @@ function HooksView({ canWrite }: { canWrite: boolean }) {
             <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>名称</div>
             <Input value={form.name} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="例如 交付前检查" />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>触发事件</div>
               <Select

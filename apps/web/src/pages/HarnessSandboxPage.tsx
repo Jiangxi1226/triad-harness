@@ -97,7 +97,7 @@ function SandboxView({ canWrite }: { canWrite: boolean }) {
           ]} />
 
           <Panel title="执行约束配置">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12 }}>
+            <div className="grid-auto" style={{ gap: 12 }}>
               <div>
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>文件访问模式</div>
                 <Select

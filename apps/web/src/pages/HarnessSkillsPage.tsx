@@ -303,12 +303,12 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
             width={640}
           >
             <div style={{ display: "grid", gap: 10 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div className="grid-auto-2" style={{ gap: 8 }}>
                 <Input addonBefore="名称" value={form.name} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="小写字母/数字/连字符" />
                 <Input addonBefore="版本" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} />
               </div>
               <Input addonBefore="说明" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="一句话说明技能用途" />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div className="grid-auto-2" style={{ gap: 8 }}>
                 <Input addonBefore="标签" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="逗号分隔" />
                 <Input addonBefore="工具" value={form.allowed_tools} onChange={(e) => setForm({ ...form, allowed_tools: e.target.value })} placeholder="可选，逗号分隔" />
               </div>

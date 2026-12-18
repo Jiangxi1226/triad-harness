@@ -28,7 +28,10 @@ export function AppShell() {
     const startX = event.clientX;
     const startWidth = kind === "sidebar" ? sidebarWidth : navWidth;
     const min = kind === "sidebar" ? 240 : 180;
-    const max = kind === "sidebar" ? Math.min(560, Math.max(320, window.innerWidth * 0.45)) : 360;
+    // 与 index.css 中 .sidebar / .activity-bar.is-expanded 的宽度上限保持一致，避免把主内容区挤没
+    const max = kind === "sidebar"
+      ? Math.min(520, Math.max(240, Math.floor(window.innerWidth * 0.36)))
+      : Math.min(360, Math.max(180, Math.floor(window.innerWidth * 0.26)));
     let last = startWidth;
     const onMove = (moveEvent: MouseEvent) => {
       last = Math.round(Math.min(max, Math.max(min, startWidth + moveEvent.clientX - startX)));

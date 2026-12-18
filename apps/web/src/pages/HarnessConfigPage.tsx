@@ -134,7 +134,7 @@ function ConfigView({ canWrite }: { canWrite: boolean }) {
           ]} />
 
           <Panel title="平台组件">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div className="grid-auto-2" style={{ gap: 10 }}>
               {components.map((component) => (
                 <div key={component.key} style={{ border: "1px solid var(--border-1, #eee)", borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                   <span style={{ fontWeight: 600 }}>{component.label}</span>

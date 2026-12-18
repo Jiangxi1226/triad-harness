@@ -3283,8 +3283,7 @@ body {
 }
 
 @media (max-width: 1180px) {
-  .grid-3,
-  .grid-2 {
+  .grid-3 {
     grid-template-columns: 1fr;
   }
 }
@@ -5124,25 +5123,29 @@ body.is-resizing .sidebar {
   animation: none;
 }
 
-/* ================================================================ 整体放大：更舒展、更有空间感 */
+/* ================================================================ 整体放大：更舒展、更有空间感（随窗口大小与缩放流体适配） */
 :root {
-  --topbar-h: 58px;
+  --topbar-h: clamp(48px, 5.6vh, 58px);
 }
 
 .shell {
-  font-size: 15px;
+  font-size: clamp(14px, 0.45vw + 8.5px, 15px);
 }
 
 .page-body {
-  padding: 28px 34px 36px;
+  padding: clamp(16px, 2.4vh, 28px) clamp(14px, 2.4vw, 34px) clamp(20px, 3.2vh, 36px);
 }
 
 .panel {
-  padding: 24px 26px;
+  padding: clamp(16px, 2vw, 24px) clamp(16px, 2vw, 26px);
+}
+
+.stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 
 .stat-card {
-  padding: 20px 22px;
+  padding: clamp(14px, 1.5vw, 20px) clamp(16px, 1.7vw, 22px);
 }
 
 .stat-card::before {
@@ -5161,69 +5164,81 @@ body.is-resizing .sidebar {
 }
 
 .stat-card-label {
-  font-size: 13px;
+  font-size: clamp(12px, 0.9vw, 13px);
 }
 
 .stat-card-value {
-  font-size: 30px;
+  font-size: clamp(24px, 2.1vw, 30px);
 }
 
 .stat-card-foot {
-  font-size: 12.5px;
+  font-size: clamp(12px, 0.85vw, 12.5px);
 }
 
 .row-item {
-  padding: 12px 14px;
+  padding: clamp(9px, 0.9vw, 12px) clamp(10px, 1.1vw, 14px);
+}
+
+/* 自适应表单/指标栅格：列数随容器宽度自动折行，避免窄窗口下被压扁或溢出 */
+.grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+
+.grid-auto-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
 /* 聊天区放大 */
 .chat-header {
   height: var(--topbar-h);
-  padding: 0 18px 0 22px;
-  gap: 12px;
+  padding: 0 clamp(10px, 1.3vw, 18px) 0 clamp(12px, 1.6vw, 22px);
+  gap: clamp(8px, 0.9vw, 12px);
 }
 
 .chat-header-title {
-  font-size: 15px;
+  font-size: clamp(14px, 1.05vw, 15px);
 }
 
 .chat-scroll-inner {
+  width: 100%;
   max-width: 980px;
-  padding: 28px 28px 20px;
-  gap: 20px;
+  padding: clamp(16px, 2.6vh, 28px) clamp(12px, 2vw, 28px) clamp(12px, 1.8vh, 20px);
+  gap: clamp(14px, 1.5vw, 20px);
 }
 
 .msg-row {
-  gap: 14px;
+  gap: clamp(10px, 1vw, 14px);
 }
 
 .msg-avatar {
-  width: 38px;
-  height: 38px;
-  font-size: 17px;
+  width: clamp(32px, 2.7vw, 38px);
+  height: clamp(32px, 2.7vw, 38px);
+  font-size: clamp(15px, 1.2vw, 17px);
 }
 
 .msg-avatar.is-process {
-  width: 28px;
-  height: 28px;
-  font-size: 13px;
+  width: clamp(24px, 2vw, 28px);
+  height: clamp(24px, 2vw, 28px);
+  font-size: clamp(12px, 0.95vw, 13px);
 }
 
 .msg-body {
   max-width: 90%;
-  gap: 8px;
+  gap: clamp(6px, 0.6vw, 8px);
 }
 
 .msg-bubble-user {
-  padding: 12px 18px;
-  border-radius: 18px 18px 6px 18px;
-  font-size: 15.5px;
+  padding: clamp(9px, 0.85vw, 12px) clamp(14px, 1.3vw, 18px);
+  border-radius: clamp(14px, 1.3vw, 18px) clamp(14px, 1.3vw, 18px) 6px clamp(14px, 1.3vw, 18px);
+  font-size: clamp(14px, 1.08vw, 15.5px);
   line-height: 1.7;
 }
 
 .msg-meta {
-  gap: 10px;
-  font-size: 12px;
+  gap: clamp(6px, 0.7vw, 10px);
+  font-size: clamp(11px, 0.85vw, 12px);
 }
 
 .msg-actions {
@@ -5233,37 +5248,38 @@ body.is-resizing .sidebar {
 }
 
 .msg-actions .ant-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  width: clamp(28px, 2.2vw, 32px);
+  height: clamp(28px, 2.2vw, 32px);
+  min-width: clamp(28px, 2.2vw, 32px);
   border-radius: 9px;
-  font-size: 15px;
+  font-size: clamp(13px, 1.05vw, 15px);
 }
 
 /* 输入框放大 */
 .composer-wrap {
-  padding: 14px 28px 24px;
+  padding: clamp(8px, 1.3vh, 14px) clamp(12px, 2vw, 28px) clamp(12px, 2.2vh, 24px);
 }
 
 .composer {
+  width: 100%;
   max-width: 980px;
-  border-radius: 20px;
+  border-radius: clamp(14px, 1.4vw, 20px);
 }
 
 .composer textarea {
-  font-size: 15.5px;
+  font-size: clamp(14px, 1.08vw, 15.5px);
   line-height: 1.7;
-  padding: 16px 18px 8px;
+  padding: clamp(11px, 1.1vw, 16px) clamp(14px, 1.3vw, 18px) 8px;
 }
 
 .composer-attachments {
-  padding: 12px 18px 0;
+  padding: clamp(8px, 0.85vw, 12px) clamp(14px, 1.3vw, 18px) 0;
   gap: 8px;
 }
 
 .composer-toolbar {
-  padding: 10px 12px 12px 14px;
-  gap: 10px;
+  padding: clamp(6px, 0.8vw, 10px) clamp(8px, 0.9vw, 12px) clamp(8px, 1vw, 12px) clamp(10px, 1vw, 14px);
+  gap: clamp(6px, 0.7vw, 10px);
 }
 
 .composer-toolbar-start {
@@ -5271,36 +5287,36 @@ body.is-resizing .sidebar {
 }
 
 .composer-inline {
-  max-width: 340px;
+  max-width: min(340px, 100%);
 }
 
 .composer-toolbar .ant-select-single.ant-select-sm {
-  height: 36px;
+  height: clamp(32px, 2.6vw, 36px);
 }
 
 .composer-toolbar .composer-select .ant-select-selector {
-  height: 36px !important;
-  padding: 0 12px !important;
+  height: clamp(32px, 2.6vw, 36px) !important;
+  padding: 0 clamp(9px, 0.85vw, 12px) !important;
   border-radius: 10px !important;
-  font-size: 13.5px;
+  font-size: clamp(13px, 0.95vw, 13.5px);
 }
 
 .composer-toolbar .composer-select .ant-select-selection-item {
-  line-height: 34px !important;
+  line-height: calc(clamp(32px, 2.6vw, 36px) - 2px) !important;
   padding-inline-end: 18px !important;
 }
 
 .model-trigger,
 .composer-toggle {
-  height: 36px;
-  padding: 0 14px;
+  height: clamp(32px, 2.6vw, 36px);
+  padding: 0 clamp(10px, 1vw, 14px);
   border-radius: 10px;
-  font-size: 13.5px;
+  font-size: clamp(13px, 0.95vw, 13.5px);
   gap: 7px;
 }
 
 .model-trigger {
-  padding: 0 12px;
+  padding: 0 clamp(9px, 0.85vw, 12px);
 }
 
 .composer-toggle svg {
@@ -5308,61 +5324,69 @@ body.is-resizing .sidebar {
 }
 
 .send-button {
-  width: 38px;
-  height: 38px;
+  width: clamp(34px, 2.7vw, 38px);
+  height: clamp(34px, 2.7vw, 38px);
   border-radius: 12px;
-  font-size: 18px;
+  font-size: clamp(16px, 1.3vw, 18px);
 }
 
 .icon-button {
-  width: 38px;
-  height: 38px;
+  width: clamp(34px, 2.7vw, 38px);
+  height: clamp(34px, 2.7vw, 38px);
   border-radius: 10px;
-  font-size: 17px;
+  font-size: clamp(15px, 1.2vw, 17px);
 }
 
 /* 欢迎区卡片放大 */
 .welcome-inner {
+  width: 100%;
   max-width: 960px;
-  gap: 24px;
+  gap: clamp(16px, 1.7vw, 24px);
+  padding: clamp(12px, 2.4vh, 24px) 0;
 }
 
 .suggestion-grid {
-  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: clamp(10px, 1vw, 14px);
 }
 
 .suggestion-card {
-  padding: 16px 18px;
-  gap: 14px;
+  padding: clamp(12px, 1.2vw, 16px) clamp(12px, 1.3vw, 18px);
+  gap: clamp(10px, 1vw, 14px);
   border-radius: 14px;
+  min-width: 0;
 }
 
 .suggestion-icon {
-  width: 40px;
-  height: 40px;
+  width: clamp(34px, 2.8vw, 40px);
+  height: clamp(34px, 2.8vw, 40px);
   border-radius: 11px;
-  font-size: 19px;
+  font-size: clamp(16px, 1.35vw, 19px);
 }
 
 .suggestion-title {
-  font-size: 15px;
+  font-size: clamp(14px, 1.05vw, 15px);
 }
 
 .suggestion-desc {
-  font-size: 13px;
+  font-size: clamp(12px, 0.9vw, 13px);
 }
 
-/* 侧栏列表放大 */
+/* 侧栏列表放大（宽度与内边距随窗口收缩，避免挤压主内容区） */
 .sidebar {
-  padding-left: 14px;
-  padding-right: 14px;
+  width: clamp(220px, var(--sidebar-w, 316px), 36vw);
+  padding-left: clamp(8px, 1vw, 14px);
+  padding-right: clamp(8px, 1vw, 14px);
+}
+
+.activity-bar.is-expanded {
+  width: clamp(180px, var(--nav-w, 228px), 26vw);
 }
 
 .sidebar-filters .ant-segmented-item-label {
   min-height: 32px;
   line-height: 32px;
-  font-size: 13.5px;
+  font-size: clamp(12.5px, 0.95vw, 13.5px);
 }
 
 .sidebar-filters .ant-segmented {
@@ -5372,4 +5396,246 @@ body.is-resizing .sidebar {
 
 .sidebar-filters .ant-segmented-item {
   border-radius: 8px;
+}
+
+/* 多列内容在中等宽度下保持可读：3 列先折行，2 列到 900px 以下再折行 */
+@media (max-width: 1180px) {
+  .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .suggestion-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+
+  .tab-item {
+    min-width: 96px;
+    max-width: 168px;
+  }
+}
+
+@media (max-width: 900px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 低高度窗口：压缩纵向留白，把空间还给内容 */
+@media (max-height: 760px) {
+  .page-body {
+    padding-top: 16px;
+    padding-bottom: 22px;
+  }
+
+  .page-header {
+    margin-bottom: 14px;
+  }
+
+  .page-stack {
+    gap: 12px;
+  }
+
+  .panel-head {
+    min-height: 40px;
+  }
+
+  .stat-card {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .chat-scroll-inner {
+    padding-top: 14px;
+    padding-bottom: 10px;
+    gap: 14px;
+  }
+
+  .composer-wrap {
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+
+  .composer textarea {
+    padding-top: 10px;
+  }
+
+  .welcome-inner {
+    padding: 12px 0;
+    gap: 16px;
+  }
+
+  .welcome-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 20px;
+  }
+
+  .welcome-hero h1 {
+    margin-top: 10px;
+    font-size: clamp(20px, 2.2vw, 24px);
+  }
+
+  .msg-row {
+    gap: 10px;
+  }
+
+  .msg-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .msg-avatar.is-process {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .msg-bubble-user {
+    padding: 9px 14px;
+    font-size: 14.5px;
+  }
+
+  .composer {
+    border-radius: 16px;
+  }
+}
+
+/* 窄窗口（<=800px，与 AppShell 的 is-narrow 断点一致） */
+@media (max-width: 800px) {
+  /* 展开的导航栏改为浮层，不再挤压主内容 */
+  .shell.is-narrow .activity-bar.is-expanded {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 950;
+    width: min(var(--nav-w, 228px), 82vw);
+    box-shadow: var(--shadow-2);
+  }
+
+  .shell.is-narrow .page-body {
+    padding: 16px 14px 22px;
+  }
+
+  .shell.is-narrow .panel {
+    padding: 14px;
+  }
+
+  .shell.is-narrow .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  }
+
+  .shell.is-narrow .chat-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .shell.is-narrow .chat-scroll-inner {
+    padding: 16px 12px 12px;
+    gap: 14px;
+  }
+
+  .shell.is-narrow .msg-body {
+    max-width: 92%;
+  }
+
+  .shell.is-narrow .msg-bubble-user {
+    padding: 10px 14px;
+    font-size: 14.5px;
+  }
+
+  .shell.is-narrow .composer-wrap {
+    padding: 8px 10px 12px;
+  }
+
+  .shell.is-narrow .composer textarea {
+    font-size: 14.5px;
+    padding: 11px 14px 6px;
+  }
+
+  .shell.is-narrow .welcome-scroll {
+    padding: 0 12px;
+  }
+
+  .shell.is-narrow .welcome-inner {
+    padding: 14px 0;
+    gap: 16px;
+  }
+
+  .shell.is-narrow .suggestion-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+  }
+
+  .shell.is-narrow .suggestion-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .shell.is-narrow .suggestion-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .shell.is-narrow .tab-item {
+    min-width: 84px;
+    max-width: 140px;
+  }
+}
+
+/* 很窄的窗口 / 手机宽度 */
+@media (max-width: 560px) {
+  .shell.is-narrow .page-body {
+    padding: 12px 12px 18px;
+  }
+
+  .shell.is-narrow .page-header-text h1 {
+    font-size: 18px;
+  }
+
+  .shell.is-narrow .suggestion-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shell.is-narrow .tab-item {
+    min-width: 72px;
+  }
+
+  .shell.is-narrow .msg-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .shell.is-narrow .msg-body {
+    max-width: 94%;
+  }
+
+  .shell.is-narrow .msg-bubble-user {
+    padding: 9px 12px;
+  }
+
+  .shell.is-narrow .composer-inline {
+    max-width: 100%;
+  }
+
+  .shell.is-narrow .composer-toolbar {
+    padding: 6px 8px 8px;
+    gap: 6px;
+  }
+
+  .shell.is-narrow .composer-toolbar-start {
+    gap: 6px;
+  }
+
+  .shell.is-narrow .model-trigger,
+  .shell.is-narrow .composer-toggle {
+    padding: 0 10px;
+  }
 }

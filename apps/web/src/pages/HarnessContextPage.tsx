@@ -112,7 +112,7 @@ function ContextView({ canWrite }: { canWrite: boolean }) {
           </Panel>
 
           <Panel title="长度上限与压缩">
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
+            <div className="grid-auto" style={{ gap: 12 }}>
               <div>
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>上下文上限</div>
                 <InputNumber style={{ width: "100%" }} min={1000} step={1000} value={budget.limit} disabled={!canWrite} onChange={(v) => setBudget({ ...budget, limit: Number(v ?? 64000) })} />
@@ -134,7 +134,7 @@ function ContextView({ canWrite }: { canWrite: boolean }) {
                 <InputNumber style={{ width: "100%" }} min={1000} step={1000} value={budget.single_tool_output} disabled={!canWrite} onChange={(v) => setBudget({ ...budget, single_tool_output: Number(v ?? 20000) })} />
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: 12, marginTop: 12 }}>
+            <div className="grid-auto-2" style={{ gap: 12, marginTop: 12 }}>
               <div>
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>压缩策略</div>
                 <Select
@@ -167,7 +167,7 @@ function ContextView({ canWrite }: { canWrite: boolean }) {
                     </Chip>
                     <span className="text-tertiary">提醒阈值 {view.compaction?.soft_at} · 截断阈值 {view.compaction?.hard_at} · 保留末尾 {view.compaction?.protect_tail} 条</span>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div className="grid-auto-2" style={{ gap: 10 }}>
                     <div>
                       <div className="section-title" style={{ marginBottom: 6 }}>长度构成</div>
                       <JsonText value={view.breakdown ?? {}} maxHeight={160} />

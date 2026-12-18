@@ -169,7 +169,7 @@ function MemoryView({ canWrite }: { canWrite: boolean }) {
 
         <Panel title="检索测试">
           <div className="page-stack" style={{ gap: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 240px auto", gap: 8 }}>
+            <div className="grid-auto-2" style={{ gap: 8 }}>
               <Input value={query} onChange={(e) => setQuery(e.target.value)} onPressEnter={() => void search()} placeholder="输入要查找的内容，例如：Excel 日期格式" />
               <Select
                 mode="multiple" allowClear placeholder="按类型过滤（默认全部）" value={searchTypes}
@@ -239,7 +239,7 @@ function MemoryView({ canWrite }: { canWrite: boolean }) {
             <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>记忆内容</div>
             <Input.TextArea rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="记录一条后续会用到的事实、约定或经验" />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
+          <div className="grid-auto" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>类型</div>
               <Select
@@ -269,7 +269,7 @@ function MemoryView({ canWrite }: { canWrite: boolean }) {
               <InputNumber style={{ width: "100%" }} min={0} value={form.ttl_days} onChange={(value) => setForm({ ...form, ttl_days: Number(value ?? 0) })} />
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>适用范围（JSON）</div>
               <Input.TextArea rows={3} className="mono" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} />

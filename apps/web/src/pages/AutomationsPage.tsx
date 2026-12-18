@@ -309,7 +309,7 @@ export function AutomationsPage() {
             <Form.Item name="name" label="名称" rules={[{ required: true, message: "请输入名称" }, { max: 100, message: "最多 100 个字符" }]}>
               <Input placeholder="例如：每日销售汇总" />
             </Form.Item>
-            <span style={{ display: "grid", gridTemplateColumns: editing ? "1fr 1fr" : "1fr 1fr 1fr", gap: 12 }}>
+            <span className="grid-auto" style={{ gap: 12 }}>
               {!editing && (
                 <Form.Item name="workspace_id" label="工作区" extra="不选则用默认工作区">
                   <Select allowClear placeholder="默认" aria-label="工作区" options={(workspaces.data?.workspaces ?? []).map((item) => ({ value: item.id, label: item.name }))} />

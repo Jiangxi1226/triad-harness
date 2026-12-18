@@ -329,7 +329,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
                 label: "调用检查",
                 children: (
                   <Panel title="工具调用检查">
-                    <div style={{ display: "grid", gridTemplateColumns: "200px 120px 1fr auto", gap: 8, alignItems: "start" }}>
+                    <div className="grid-auto" style={{ gap: 8, alignItems: "start" }}>
                       <Select
                         value={tool} onChange={setTool} showSearch
                         options={tools.map((item) => ({ value: item.name, label: item.name }))}
@@ -348,7 +348,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
                           <span className="text-tertiary">{sim.reason || "没有拦截原因"}</span>
                           {sim.policy?.rule && <span>权限规则：<strong>{sim.policy.rule}</strong></span>}
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                        <div className="grid-auto-2" style={{ gap: 10 }}>
                           <div>
                             <div className="section-title" style={{ marginBottom: 6 }}>规则判定</div>
                             <JsonText value={sim.hooks} maxHeight={220} />
@@ -410,7 +410,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
         width={640}
       >
         <div className="page-stack" style={{ gap: 10 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>名称</div>
               <Input value={mcpForm.name} disabled />
@@ -429,7 +429,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
             <Input value={mcpForm.description} onChange={(e) => setMcpForm({ ...mcpForm, description: e.target.value })} />
           </div>
           {mcpForm.transport === "stdio" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div className="grid-auto-2" style={{ gap: 10 }}>
               <div>
                 <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>启动命令</div>
                 <Input value={mcpForm.command} onChange={(e) => setMcpForm({ ...mcpForm, command: e.target.value })} placeholder="例如 python" />
@@ -445,7 +445,7 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
               <Input value={mcpForm.url} onChange={(e) => setMcpForm({ ...mcpForm, url: e.target.value })} placeholder="https://..." />
             </div>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>环境变量（JSON）</div>
               <Input.TextArea rows={3} className="mono" value={mcpForm.env} onChange={(e) => setMcpForm({ ...mcpForm, env: e.target.value })} />

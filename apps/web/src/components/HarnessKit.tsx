@@ -123,7 +123,7 @@ export function Panel({
 
 export function StatCards({ items }: { items: { label: string; value: ReactNode; hint?: string }[] }) {
   return (
-    <div className="stat-grid" style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))`, gap: 12 }}>
+    <div className="stat-grid">
       {items.map((item) => (
         <div key={item.label} className="stat-card" style={{ padding: "12px 16px" }}>
           <div className="stat-card-label">{item.label}</div>

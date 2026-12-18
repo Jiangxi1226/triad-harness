@@ -206,7 +206,7 @@ function EvalView({ canWrite }: { canWrite: boolean }) {
 
         {metrics && (
           <Panel title="近 7 天概况">
-            <div className="stat-grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+            <div className="stat-grid">
               <div className="stat-card" style={{ padding: "12px 16px" }}>
                 <div className="stat-card-label">运行总数 / 成功率</div>
                 <div className="stat-card-value">{metrics.runs?.total ?? 0} · {Math.round((metrics.runs?.success_rate ?? 0) * 100)}%</div>
@@ -268,7 +268,7 @@ function EvalView({ canWrite }: { canWrite: boolean }) {
             <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>用例名</div>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="例如 交付物命名规范" />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>维度</div>
               <Select
@@ -282,7 +282,7 @@ function EvalView({ canWrite }: { canWrite: boolean }) {
               <InputNumber style={{ width: "100%" }} min={0.1} max={5} step={0.1} value={form.weight} onChange={(v) => setForm({ ...form, weight: Number(v ?? 1) })} />
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>最低成功率（0–1，选填）</div>
               <Input value={form.min_success_rate} onChange={(e) => setForm({ ...form, min_success_rate: e.target.value })} placeholder="例如 0.8" />
@@ -292,7 +292,7 @@ function EvalView({ canWrite }: { canWrite: boolean }) {
               <Input value={form.min_completed_runs} onChange={(e) => setForm({ ...form, min_completed_runs: e.target.value })} placeholder="例如 3" />
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="grid-auto-2" style={{ gap: 10 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>要求产出文件</div>
               <Switch checked={form.require_artifact} onChange={(checked) => setForm({ ...form, require_artifact: checked })} />

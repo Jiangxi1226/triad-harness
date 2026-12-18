@@ -62,7 +62,7 @@ function SwarmView({ canWrite }: { canWrite: boolean }) {
         ]} />
 
         <Panel title="派生约束配置">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          <div className="grid-auto" style={{ gap: 12 }}>
             <div>
               <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>启用子代理</div>
               <Switch checked={Boolean(config.enabled)} disabled={!canWrite} onChange={(v) => setConfig({ ...config, enabled: v })} />

@@ -356,7 +356,7 @@ export function ModelsCard() {
                 filterOption={(input, option) => String(option?.value ?? "").toLowerCase().includes(input.toLowerCase())}
               />
             </Form.Item>
-            <span style={{ display: "grid", gridTemplateColumns: "170px 1fr", gap: 12 }}>
+            <span className="grid-auto-2" style={{ gap: 12 }}>
               <Form.Item name="protocol" label="协议" rules={[{ required: true, message: "请选择协议" }]}>
                 <Select options={PROTOCOL_OPTIONS} aria-label="协议" />
               </Form.Item>
@@ -383,7 +383,7 @@ export function ModelsCard() {
                 </Form.Item>
               </>
             )}
-            <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }}>
+            <span className="grid-auto" style={{ gap: 12, alignItems: "end" }}>
               <Form.Item name="price_input_per_1m" label="输入单价（元 / 百万 token）">
                 <InputNumber min={0} step={0.1} style={{ width: "100%" }} aria-label="输入单价" />
               </Form.Item>

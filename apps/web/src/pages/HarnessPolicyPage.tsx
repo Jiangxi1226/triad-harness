@@ -160,7 +160,7 @@ function PolicyView({ canWrite }: { canWrite: boolean }) {
           ]} />
 
           <Panel title="判定模拟器">
-            <div style={{ display: "grid", gridTemplateColumns: "130px 160px 170px 1fr auto", gap: 8, alignItems: "start" }}>
+            <div className="grid-auto" style={{ gap: 8, alignItems: "start" }}>
               <Select value={role} onChange={setRole} options={(data.roles ?? []).map((item: string) => ({ value: item, label: item }))} />
               <Input value={tool} onChange={(e) => setTool(e.target.value)} placeholder="工具名" />
               <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="主体" />
@@ -228,14 +228,14 @@ function PolicyView({ canWrite }: { canWrite: boolean }) {
           >
             {editing && (
               <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 100px 120px", gap: 8 }}>
+                <div className="grid-auto" style={{ gap: 8 }}>
                   <Input addonBefore="名称" value={editing.name} disabled={Boolean(editing.originalName)} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
                   <Input addonBefore="优先级" type="number" value={editing.priority} onChange={(e) => setEditing({ ...editing, priority: e.target.value })} />
                   <Select value={editing.effect} onChange={(value) => setEditing({ ...editing, effect: value })} options={Object.entries(EFFECT_LABEL).map(([value, label]) => ({ value, label }))} />
                 </div>
                 <Input addonBefore="角色" value={editing.roles} onChange={(e) => setEditing({ ...editing, roles: e.target.value })} placeholder="逗号分隔：admin, member, subagent, worker 或 *" />
                 <Input addonBefore="工具" value={editing.tools} onChange={(e) => setEditing({ ...editing, tools: e.target.value })} placeholder="逗号分隔，支持通配符：read_file, office.*" />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div className="grid-auto-2" style={{ gap: 8 }}>
                   <Input.TextArea value={editing.conditions} onChange={(e) => setEditing({ ...editing, conditions: e.target.value })} autoSize={{ minRows: 3 }} placeholder='conditions，如 {"path_prefix": ["out/"]}' />
                   <Input.TextArea value={editing.constraints} onChange={(e) => setEditing({ ...editing, constraints: e.target.value })} autoSize={{ minRows: 3 }} placeholder='constraints，如 {"max_uses": 1, "ttl_s": 300}' />
                 </div>

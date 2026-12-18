@@ -53,7 +53,7 @@ function SystemStatusCard() {
         <Button size="small" type="text" icon={<ReloadOutlined />} loading={readyz.isFetching || status.isFetching} onClick={() => { void status.refetch(); void readyz.refetch(); }} aria-label="刷新" />
       </div>
       <div className="panel-body">
-        <div className="stat-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+        <div className="stat-grid">
           {[
             { label: "活跃运行", value: status.data?.active_runs ?? 0 },
             { label: "运行环境", value: status.data?.sandbox === "docker" ? "容器隔离" : "本机" },
