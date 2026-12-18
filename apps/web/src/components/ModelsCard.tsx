@@ -75,7 +75,7 @@ export function ModelsCard() {
     try {
       const result = await test.mutateAsync(body).then((data) => data.result);
       if (result.ok) feedback.success(`连接成功（${result.latency_ms} ms）：${result.message}`);
-      else feedback.error(`连接失败：${result.message}`);
+      else feedback.error(result.message.startsWith("连接失败") ? result.message : `连接失败：${result.message}`);
     } catch (error) {
       showApiError(error);
     }

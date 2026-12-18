@@ -56,7 +56,7 @@ export function explainError(raw: string, fallbackTitle = "执行出错"): Error
   const lower = text.toLowerCase();
   const core = clip(embeddedMessage(text) || lastExceptionLine(text) || firstLine(text) || fallbackTitle, 180);
 
-  if (/429|rate.?limit|too many requests|请求过于频繁|限流|throttl/.test(lower)) {
+  if (/(?:http|status(?:_code)?|error|code)[^\n]{0,24}429\b|\b429\s+(?:too many|rate)|rate.?limit|too many requests|请求过于频繁|限流|throttl/.test(lower)) {
     return {
       kind: "rate_limit",
       title: "模型服务限流",
@@ -74,7 +74,7 @@ export function explainError(raw: string, fallbackTitle = "执行出错"): Error
       detail,
     };
   }
-  if (/401|unauthorized|invalid.?api.?key|authentication|鉴权失败|密钥无效/.test(lower)) {
+  if (/(?:http|status(?:_code)?|error|code)[^\n]{0,24}401\b|\b401\s+unauthorized\b|unauthorized|invalid.?api.?key|authentication|鉴权失败|密钥无效/.test(lower)) {
     return {
       kind: "auth",
       title: "模型鉴权失败",
@@ -91,7 +91,7 @@ export function explainError(raw: string, fallbackTitle = "执行出错"): Error
       detail,
     };
   }
-  if (/timeout|timed out|504|超时/.test(lower)) {
+  if (/(?:http|status(?:_code)?|error|code)[^\n]{0,20}504\b|\b504\s+gateway|timeout|timed out|超时/.test(lower)) {
     return {
       kind: "timeout",
       title: "模型请求超时",
@@ -133,14 +133,36 @@ export function explainError(raw: string, fallbackTitle = "执行出错"): Error
   };
 }
 
-/** 接口层的错误提示：状态码优先，避免把后端原始堆栈弹到 toast 里 */
+function isSafeMessage(message: string): boolean {
+  return Boolean(message) && message.length <= 120 && !/traceback|\{|\n|\r/i.test(message);
+}
+
+/** 接口层的错误提示：优先保留后端具体原因，泛化或含堆栈的文本才用固定兜底，避免误报 */
 export function conciseErrorMessage(input: { status?: number; code?: string; message?: string }): string {
-  const status = input.status ?? 0;
+  const { status, code } = input;
   const message = (input.message ?? "").trim();
+  const safe = isSafeMessage(message);
+  if (status === undefined) {
+    // 非接口异常（前端运行时错误）：中文业务提示直接展示，其余给通用兜底，不再一律误报为网络失败
+    if (safe && /[\u4e00-\u9fa5]/.test(message)) return message;
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(message)) return "网络连接失败，请检查网络后重试";
+    return "操作失败，请稍后重试";
+  }
   if (status === 0) return "网络连接失败，请检查网络后重试";
-  if (status === 401) return "登录状态已失效，请重新登录";
-  if (status === 429) return "请求过于频繁（429），请稍后再试";
-  if (status >= 500) return "服务暂时不可用，请稍后重试";
-  if (message && message.length <= 120 && !/traceback|\{|\n/i.test(message)) return message;
+  if (status === 401) {
+    // 登录口令错误同样是 401，要展示后端的具体原因；只有会话失效才提示重新登录
+    if (code === "invalid_credentials" || /口令|密码|账号|credential/i.test(message)) {
+      return safe ? message : "邮箱或口令不正确";
+    }
+    return "登录状态已失效，请重新登录";
+  }
+  if (status === 429) {
+    return safe && /[\u4e00-\u9fa5]/.test(message) ? message : "请求过于频繁（429），请稍后再试";
+  }
+  if (status >= 500) {
+    // 未处理异常等通用 5xx 不暴露内部细节，其余明确的中文业务错误保留原文
+    return safe && code !== "internal_error" && /[\u4e00-\u9fa5]/.test(message) ? message : "服务暂时不可用，请稍后重试";
+  }
+  if (safe) return message;
   return explainError(message || `请求失败（HTTP ${status}）`).summary;
 }

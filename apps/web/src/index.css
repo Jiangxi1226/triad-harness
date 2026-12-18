@@ -264,9 +264,9 @@ body {
 }
 
 .brand-gradient {
-  background: linear-gradient(120deg, var(--brand), var(--accent), var(--brand));
-  background-size: 200% 100%;
-  animation: gradient-flow 6s ease infinite;
+  background: linear-gradient(145deg, #23272f, #0a0c10 60%, #161a21);
+  background-size: 100% 100%;
+  animation: none;
 }
 
 /* ---------------------------------------------------------------- 布局 */
@@ -2747,7 +2747,7 @@ body {
   justify-content: center;
   color: var(--on-brand);
   font-size: 24px;
-  box-shadow: 0 10px 26px var(--accent-soft);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
 }
 
 .suggestion-grid {
@@ -3608,7 +3608,7 @@ body {
   border-radius: 34px;
   filter: blur(10px);
   opacity: 0.75;
-  background: conic-gradient(from 0deg, transparent 0 20%, rgba(50, 240, 140, 0.9) 32%, rgba(56, 123, 255, 0.9) 50%, transparent 62% 100%);
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(255, 255, 255, 0.85) 32%, rgba(148, 163, 184, 0.8) 50%, transparent 62% 100%);
   animation: spin 8s linear infinite;
 }
 
@@ -3619,7 +3619,7 @@ body {
   border-radius: 28px;
   padding: 1px;
   pointer-events: none;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(50, 240, 140, 0.45), rgba(56, 123, 255, 0.4));
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(148, 163, 184, 0.35), rgba(255, 255, 255, 0.2));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -3632,12 +3632,12 @@ body {
   border-radius: 26px;
   display: grid;
   place-items: center;
-  color: #f5fffb;
-  background: linear-gradient(160deg, rgba(24, 34, 44, 0.96), rgba(8, 12, 18, 0.96));
+  color: #f8fafc;
+  background: linear-gradient(160deg, #1c2027, #050608);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 24px 60px rgba(0, 0, 0, 0.55),
-    0 0 42px rgba(50, 240, 140, 0.18);
+    0 0 42px rgba(255, 255, 255, 0.08);
 }
 
 .login-wordmark {
@@ -3647,11 +3647,11 @@ body {
   font-weight: 900;
   letter-spacing: 0.06em;
   color: transparent;
-  background: linear-gradient(100deg, #ffffff 0%, #c9ffe4 28%, #7fb9ff 55%, #ffffff 80%);
+  background: linear-gradient(100deg, #ffffff 0%, #e2e8f0 28%, #94a3b8 55%, #ffffff 80%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 12px 40px rgba(56, 123, 255, 0.22));
+  filter: drop-shadow(0 12px 40px rgba(0, 0, 0, 0.35));
   animation: gradient-flow 8s ease-in-out infinite;
 }
 
@@ -4063,30 +4063,30 @@ body {
 }
 
 .login-logo::before {
-  opacity: 0.55;
+  opacity: 0.45;
   filter: blur(12px);
-  background: conic-gradient(from 0deg, transparent 0 20%, rgba(14, 165, 233, 0.85) 32%, rgba(59, 130, 246, 0.85) 50%, transparent 62% 100%);
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(15, 23, 42, 0.65) 32%, rgba(100, 116, 139, 0.55) 50%, transparent 62% 100%);
 }
 
 .login-logo::after {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(14, 165, 233, 0.4), rgba(59, 130, 246, 0.5));
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(71, 85, 105, 0.5), rgba(148, 163, 184, 0.4));
 }
 
 .login-logo-core {
-  color: #1d4ed8;
-  background: linear-gradient(160deg, #ffffff, #eef5ff);
+  color: #f8fafc;
+  background: linear-gradient(160deg, #23272f, #06080c);
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 18px 46px rgba(37, 99, 235, 0.18),
-    0 0 30px rgba(59, 130, 246, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 46px rgba(15, 23, 42, 0.24),
+    0 0 30px rgba(15, 23, 42, 0.12);
 }
 
 .login-wordmark {
-  background: linear-gradient(100deg, #0f172a 0%, #1d4ed8 30%, #2563eb 58%, #0f172a 85%);
+  background: linear-gradient(100deg, #0b0f17 0%, #2b3648 30%, #111827 58%, #0b0f17 85%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 12px 30px rgba(37, 99, 235, 0.14));
+  filter: drop-shadow(0 12px 30px rgba(15, 23, 42, 0.14));
 }
 
 .login-subline {
@@ -4750,7 +4750,7 @@ html[data-theme="light"] .chat-header {
 
 .brand-gradient {
   animation: none;
-  background: linear-gradient(120deg, var(--brand), var(--accent));
+  background: linear-gradient(145deg, #23272f, #0a0c10 60%, #161a21);
 }
 
 .empty-state-icon {
@@ -4860,7 +4860,7 @@ html[data-theme="light"] .row-list {
 }
 
 .login-wordmark {
-  filter: drop-shadow(0 10px 24px rgba(37, 99, 235, 0.12));
+  filter: drop-shadow(0 10px 24px rgba(15, 23, 42, 0.12));
 }
 
 .login-slogan,

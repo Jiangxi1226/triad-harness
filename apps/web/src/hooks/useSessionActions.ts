@@ -8,7 +8,10 @@ import { truncate } from "../lib/format";
 import { useUiStore } from "../stores/ui";
 
 function report(result: BatchSessionsResponse, verb: string) {
-  const rows = Object.values(result.results);
+  // 只统计真正的会话结果项，忽略可能夹带的元数据字段（如旧后端的 _objects_removed）
+  const rows = Object.values(result.results).filter(
+    (row): row is BatchSessionsResponse["results"][string] => typeof row === "object" && row !== null && typeof row.ok === "boolean",
+  );
   const failed = rows.filter((row) => !row.ok).length;
   const done = rows.length - failed;
   const cancelled = rows.reduce((sum, row) => sum + (row.cancelled_runs || 0), 0);

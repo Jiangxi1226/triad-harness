@@ -84,7 +84,7 @@ def login(body: dict[str, Any], request: Request, response: Response) -> dict[st
         if user is None or not ok or not user.is_active:
             # 认证失败落审计；对外不区分「账号不存在」与「口令错误」
             _audit_login_event(db, email, user, "auth.login_failed", ip, agent)
-            failure = ApiError(401, "unauthorized", "邮箱或口令不正确")
+            failure = ApiError(401, "invalid_credentials", "邮箱或口令不正确")
         else:
             memberships = repo.memberships_of(db, user.id)
             wanted = str(body.get("tenant_id") or "")

@@ -83,6 +83,7 @@ export interface PatchSessionBody {
 
 export interface BatchSessionsResponse {
   results: Record<string, { ok: boolean; error?: string; code?: string; events?: number; artifacts?: number; runs?: number; cancelled_runs?: number }>;
+  objects_removed?: number;
 }
 
 export interface Skill {

@@ -1,6 +1,7 @@
 import { ApiError, requestBlob, sha256Hex } from "../api/client";
 import type { Artifact } from "../api/types";
 import { feedback } from "../lib/feedback";
+import { conciseErrorMessage } from "../lib/errors";
 import { shortHash } from "../lib/format";
 
 function saveBlob(blob: Blob, name: string) {
@@ -30,7 +31,7 @@ export async function downloadArtifact(artifact: Artifact): Promise<boolean> {
     saveBlob(blob, artifact.name);
     return ok;
   } catch (error) {
-    if (error instanceof ApiError) feedback.error(error.message);
+    if (error instanceof ApiError) feedback.error(conciseErrorMessage(error));
     else feedback.error("下载失败，请稍后重试");
     return false;
   }

@@ -167,8 +167,8 @@ def batch_sessions(body: dict[str, Any], request: Request, principal: Principal 
                     results[raw] = {"ok": True}
         except ApiError as exc:
             results[raw] = {"ok": False, "error": exc.message, "code": exc.code}
-    results["_objects_removed"] = sum(_purge_session_objects(*item) for item in purged)
-    return {"results": results}
+    removed = sum(_purge_session_objects(*item) for item in purged)
+    return {"results": results, "objects_removed": removed}
 
 
 def _apply_session_patch(db, request: Request, principal: Principal, row, body: dict[str, Any]) -> None:  # noqa: ANN001

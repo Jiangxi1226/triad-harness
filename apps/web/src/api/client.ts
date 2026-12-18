@@ -69,6 +69,24 @@ function parseError(status: number, data: unknown, requestId: string | null): Ap
   return new ApiError(status, "error", `请求失败（HTTP ${status}）`, requestId);
 }
 
+async function fetchWithNetworkGuard(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "network_error", "网络连接失败，请检查网络后重试");
+  }
+}
+
+/** 登录口令错误也是 401，但属于登录失败而非会话失效，不应触发全局登出。 */
+const AUTH_ATTEMPT_PATHS = new Set(["/v1/auth/login"]);
+
+function notifyUnauthorized(path: string, status: number) {
+  if (status !== 401) return;
+  if (AUTH_ATTEMPT_PATHS.has(path.split("?")[0])) return;
+  unauthorizedHandler?.();
+}
+
 async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
@@ -93,34 +111,34 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     const token = getCsrfToken();
     if (token) headers["X-CSRF-Token"] = token;
   }
-  let response: Response;
-  try {
-    response = await fetch(path, { method, headers, body, credentials: "include", signal: options.signal });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError(0, "network_error", "网络连接失败，请检查网络后重试");
-  }
+  const response = await fetchWithNetworkGuard(path, { method, headers, body, credentials: "include", signal: options.signal });
   const requestId = response.headers.get("X-Request-ID");
   const data = await readJson(response);
   if (!response.ok) {
-    if (response.status === 401) unauthorizedHandler?.();
+    notifyUnauthorized(path, response.status);
     throw parseError(response.status, data, requestId);
   }
   return data as T;
 }
 
 export async function requestText(path: string): Promise<string> {
-  const response = await fetch(path, { credentials: "include", headers: { Accept: "text/plain, application/json" } });
+  const response = await fetchWithNetworkGuard(path, { credentials: "include", headers: { Accept: "text/plain, application/json" } });
   if (!response.ok) {
-    throw parseError(response.status, await readJson(response), response.headers.get("X-Request-ID"));
+    const requestId = response.headers.get("X-Request-ID");
+    const data = await readJson(response);
+    notifyUnauthorized(path, response.status);
+    throw parseError(response.status, data, requestId);
   }
   return response.text();
 }
 
 export async function requestBlob(path: string): Promise<{ blob: Blob; headers: Headers }> {
-  const response = await fetch(path, { credentials: "include" });
+  const response = await fetchWithNetworkGuard(path, { credentials: "include" });
   if (!response.ok) {
-    throw parseError(response.status, await readJson(response), response.headers.get("X-Request-ID"));
+    const requestId = response.headers.get("X-Request-ID");
+    const data = await readJson(response);
+    notifyUnauthorized(path, response.status);
+    throw parseError(response.status, data, requestId);
   }
   return { blob: await response.blob(), headers: response.headers };
 }
