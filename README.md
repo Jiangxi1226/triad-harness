@@ -46,6 +46,7 @@ Triad 是一个可以运行在自己电脑或服务器上的办公 Harness，面
 - 运行过程保存 Harness 检查点，支持状态查看、差异对比、恢复和事件回放。
 - 支持主代理规划、子代理并行处理独立子任务，可配置上下文隔离、并发和超时。
 - 支持 cron 定时执行，也可以通过 Webhook 由外部系统触发任务。
+- 对话页可在已启用的模型配置之间随时切换，未选择时跟随组织默认模型；配置被停用或删除后自动回退。
 
 ### Hook 与权限
 
@@ -84,6 +85,7 @@ Triad 是一个可以运行在自己电脑或服务器上的办公 Harness，面
 - 运行轨迹、工具调用记录、指标和预算数据可查询。
 - 提供评测用例管理、采集、执行、回放、人工反馈和回归门禁。
 - 用量统计按日、周、月展示 token 与费用趋势，以及各模型的调用排名。
+- 模型费用按人民币官方目录价计算：支持按单次请求输入 token 阶梯计价、缓存命中输入折扣（qwen3.7-flash、qwen4-max 按百炼官方规则），未收录模型回退配置单价；模拟测试产生的用量不计入统计。
 
 ### 工程实现
 
@@ -288,6 +290,7 @@ single 档默认由 nginx 同源反代前端和 `/v1` 接口，Web 端口为 808
 ├── packages/core/agentplatform/
 │   ├── blueprint.py          # Harness 配置核心：Hook、Policy、Skill、Memory、Context、Swarm、Eval
 │   ├── harness.py            # 运行期 Harness 装配与事件桥
+│   ├── billing.py            # 模型计费规则：阶梯价、缓存命中折扣与费用计算
 │   ├── models.py / db.py     # 数据模型、行级安全与账号隔离
 │   ├── queue.py / storage.py # PostgreSQL 队列、本地目录与 S3 对象存储
 │   ├── migrations/           # Alembic 迁移

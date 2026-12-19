@@ -56,7 +56,6 @@ import { DEFAULT_RUNTIME, Composer } from "../components/Composer";
 import { divider, useContextMenu } from "../components/ContextMenu";
 import { DetailPanel } from "../components/DetailPanel";
 import { Markdown } from "../components/Markdown";
-import { PLATFORM_MODEL_ID } from "../components/ModelSelect";
 import { PageLoading } from "../components/RequireAuth";
 import { ErrorState } from "../components/States";
 import { RunStatusTag, statusHint } from "../components/StatusTags";
@@ -391,14 +390,7 @@ function Workspace() {
   const modelId = useModelStore((state) => state.selectedId);
   const setModelId = useModelStore((state) => state.setSelectedId);
   // 选过的模型被停用或删除后，自动回到「跟随默认」
-  const effectiveModelId =
-    modelId === PLATFORM_MODEL_ID
-      ? models.data
-        ? PLATFORM_MODEL_ID
-        : null
-      : models.data?.models.some((item) => item.id === modelId && item.enabled)
-        ? modelId
-        : null;
+  const effectiveModelId = models.data?.models.some((item) => item.id === modelId && item.enabled) ? modelId : null;
   const workspaces = useWorkspaces();
   const actions = useSessionActions();
   const preview = useArtifactPreview();
@@ -746,6 +738,7 @@ function Workspace() {
     models: models.data,
     modelId: effectiveModelId,
     onModelChange: setModelId,
+    onModelOpen: () => void models.refetch(),
     files: pendingFiles,
     onUpload: (file: File) => void uploadFiles([file]),
     uploading: upload.isPending,

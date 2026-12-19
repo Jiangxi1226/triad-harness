@@ -536,7 +536,7 @@ def _run_job(run_id: str, action: str, *, job_id: int | None = None, **payload: 
         task += "\n\n" + "\n".join(hints)
     sess = Session(
         id=session_id, runtime=run.runtime, scenario=scenario, task=task, workspace=str(ws),
-        bus=PgEventBus(run_id=rid, tenant_id=tenant_id, session_id=session_id, model=llm.model_name(), prices=llm.prices,
+        bus=PgEventBus(run_id=rid, tenant_id=tenant_id, session_id=session_id, model=llm.model_name(), pricing=llm.pricing,
                        owner_id=str(run.owner_id), trace_id=trace_id), meta=sess_meta,
     )
     bus: PgEventBus = sess.bus  # type: ignore[assignment]

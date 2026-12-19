@@ -48,6 +48,7 @@ interface Props {
   models: ModelsResponse | undefined;
   modelId: string | null;
   onModelChange: (id: string | null) => void;
+  onModelOpen?: () => void;
   session: Session | null;
   mode: "chat" | "task";
   scenario: string;
@@ -81,6 +82,7 @@ export function Composer({
   models,
   modelId,
   onModelChange,
+  onModelOpen,
   session,
   mode,
   scenario,
@@ -229,7 +231,7 @@ export function Composer({
             />
             {selects}
             <span className="composer-inline">
-              <ModelSelect models={models} value={modelId} onChange={onModelChange} disabled={disabled} />
+              <ModelSelect models={models} value={modelId} onChange={onModelChange} disabled={disabled} onOpen={onModelOpen} />
             </span>
             <button
               type="button"

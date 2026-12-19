@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from agentplatform.db import db_session, tenant_scope
-from agentplatform import repo
+from agentplatform import billing, repo
 from agentplatform.redact import redact_text
 
 logger = logging.getLogger(__name__)
@@ -110,13 +110,13 @@ class Event:
 
 class PgEventBus:
     def __init__(self, *, run_id: str, tenant_id: str, session_id: str, model: str = "",
-                 prices: tuple[float, float] | None = None, owner_id: str | None = None,
+                 pricing: billing.PricingRule | None = None, owner_id: str | None = None,
                  trace_id: str = "") -> None:
         self.run_id = str(run_id)
         self.tenant_id = str(tenant_id)
         self.session_id = str(session_id)
         self.model = model
-        self.prices = prices  # 运行选用的模型自带单价时传入（输入、输出，人民币元 / 百万 token）
+        self.pricing = pricing  # 本次运行的计费规则（阶梯价、缓存折扣；人民币元 / 百万 token）
         self.owner_id = owner_id  # 运行的发起人；用量记录按人归属
         self.trace_id = str(trace_id or "")  # 运行级 trace_id（由执行器传入，与 Span/MCP traceparent 对齐）
         self._events: list[Event] = []
@@ -146,7 +146,8 @@ class PgEventBus:
                         db, tenant_id=self.tenant_id, run_id=self.run_id, session_id=self.session_id,
                         model=str(data.get("model") or self.model),
                         prompt_tokens=int(data.get("prompt_tokens") or 0), completion_tokens=int(data.get("completion_tokens") or 0),
-                        price_input=self.prices[0] if self.prices else None, price_output=self.prices[1] if self.prices else None,
+                        cache_read_tokens=int(data.get("cache_read_tokens") or 0),
+                        pricing=self.pricing,
                         owner_id=self.owner_id,
                     )
                     data["cost_usd"] = round(cost, 6)

@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from . import billing
 from .secrets import decrypt_secret
 
 PROTOCOLS = {"anthropic": "Anthropic 兼容", "openai": "OpenAI 兼容"}
@@ -34,16 +35,22 @@ class ResolvedModel:
     api_key: str
     price_input: float
     price_output: float
+    pricing: billing.PricingRule
 
 
 def derive_prices(row: Any) -> tuple[float, float]:  # noqa: ANN001
     """返回有效单价（人民币 / 百万 token）。
 
-    单价显式为 0 时用计费倍率折算输入价，输出价按常见倍率估算；
+    已收录官方目录价的模型（如 qwen3.7-flash、qwen4-max）在未显式填价时用目录基准价；
+    其余模型单价显式为 0 时用计费倍率折算输入价，输出价按常见倍率估算；
     这样已有的模型目录不需要逐条手工填价也能得到非零的真实费用。
     """
     price_input = float(row.price_input_per_1m or 0)
     price_output = float(row.price_output_per_1m or 0)
+    if price_input <= 0 and price_output <= 0:
+        catalog = billing.catalog_prices(getattr(row, "model", ""))
+        if catalog is not None:
+            return catalog
     factor = float(row.price_factor) if getattr(row, "price_factor", None) is not None else 0.0
     if price_input <= 0 and factor > 0:
         price_input = round(PRICE_FACTOR_BASE_RMB * factor, 6)
@@ -57,6 +64,7 @@ def resolve(row: Any) -> ResolvedModel:  # noqa: ANN001
     return ResolvedModel(
         id=str(row.id), name=row.name, protocol=row.protocol, base_url=row.base_url, model=row.model,
         api_key=decrypt_secret(row.api_key_encrypted), price_input=price_input, price_output=price_output,
+        pricing=billing.pricing_for_model(row.model, price_input, price_output),
     )
 
 

@@ -4,18 +4,17 @@ import type { DataNode } from "antd/es/tree";
 import { DownOutlined, FolderOutlined, SearchOutlined, StarFilled } from "@ant-design/icons";
 import type { ModelProfile, ModelsResponse } from "../api/types";
 
-export const PLATFORM_MODEL_ID = "platform";
 const UNGROUPED = "未分组";
 const DEFAULT_KEY = "__default__";
 const GROUP_PREFIX = "group:";
-const PLATFORM_GROUP_KEY = "group:__platform__";
-const PLATFORM_GROUP = "平台内置";
 
 interface Props {
   models: ModelsResponse | undefined;
   value: string | null;
   onChange: (id: string | null) => void;
   disabled?: boolean;
+  /** 展开选择器时触发，用于拉取最新的模型列表 */
+  onOpen?: () => void;
 }
 
 /** 按来源分组（如「百炼 · 默认业务空间」「AITO」）；百炼排最前，其次是 AITO，其余按名称排 */
@@ -39,7 +38,7 @@ export function formatFactor(value: number): string {
 }
 
 /** 模型切换：按来源分成可以展开、收起的目录，搜索按名称或模型 ID 过滤；叶子上的「×0.12」是计费倍率。 */
-export function ModelSelect({ models, value, onChange, disabled }: Props) {
+export function ModelSelect({ models, value, onChange, disabled, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
@@ -50,7 +49,7 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
   const platformLabel = models?.platform.label ?? "平台默认";
   const defaultModel = enabled.find((item) => item.id === models?.default_model_id);
   const defaultLabel = defaultModel ? `${defaultModel.name}（默认）` : platformLabel;
-  const selectedKey = value === PLATFORM_MODEL_ID ? PLATFORM_MODEL_ID : current?.id ?? DEFAULT_KEY;
+  const selectedKey = current?.id ?? DEFAULT_KEY;
 
   const keywordText = keyword.trim().toLowerCase();
   const visibleGroups = useMemo(() => {
@@ -110,23 +109,14 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
       group.items.map((item) => leaf(item.id, item.name, item.model, item.price_factor ?? null, item.is_default)),
     ));
   }
-  if (
-    models?.default_model_id
-    && (!keywordText || PLATFORM_GROUP.includes(keywordText) || platformLabel.toLowerCase().includes(keywordText))
-  ) {
-    treeData.push(groupNode(PLATFORM_GROUP_KEY, PLATFORM_GROUP, [
-      leaf(PLATFORM_MODEL_ID, platformLabel, models.platform.model, null),
-    ]));
-  }
-
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) return;
     setKeyword("");
+    onOpen?.();
     // 打开时只展开当前模型所在的目录，其余保持收起
     const currentGroup = groups.find((group) => group.items.some((item) => item.id === value));
     if (currentGroup) setExpandedKeys([GROUP_PREFIX + currentGroup.name]);
-    else if (value === PLATFORM_MODEL_ID) setExpandedKeys([PLATFORM_GROUP_KEY]);
     else setExpandedKeys([]);
   };
 

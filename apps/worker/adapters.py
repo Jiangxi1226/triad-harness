@@ -22,6 +22,7 @@ from agentplatform.identity import (
     TRIAD_PROMPT_KWARGS,
     apply_triad_prompt_overrides,
 )
+from agentplatform import billing
 from agentplatform.model_profiles import ResolvedModel
 from pydantic import SecretStr
 
@@ -161,8 +162,11 @@ class LlmConfig:
         return self.profile.model if self.profile else self.settings.llm_model
 
     @property
-    def prices(self) -> tuple[float, float] | None:
-        return (self.profile.price_input, self.profile.price_output) if self.profile else None
+    def pricing(self) -> billing.PricingRule:
+        """本次运行的计费规则：选用了模型配置时用其规则；否则按平台级模型与单价推出。"""
+        if self.profile:
+            return self.profile.pricing
+        return billing.pricing_for_model(self.model, self.settings.input_price, self.settings.output_price)
 
     def openhands_params(self) -> tuple[str, str, str]:
         return f"{'anthropic' if self.anthropic else 'openai'}/{self.model}", self.base_url, self.api_key
@@ -811,10 +815,11 @@ class PlatformOpenHandsRuntime:
                 records = list(getattr(getattr(llm_obj, "metrics", None), "token_usages", None) or [])
                 reported = self_inner._usage_reported.get(session.id, 0)
                 for record in records[reported:]:
-                    if record.prompt_tokens or record.completion_tokens:
+                    if record.prompt_tokens or record.completion_tokens or getattr(record, "cache_read_tokens", 0):
                         session.bus.emit(
                             "usage", model=llm.model_name(),
                             prompt_tokens=int(record.prompt_tokens), completion_tokens=int(record.completion_tokens),
+                            cache_read_tokens=int(getattr(record, "cache_read_tokens", 0) or 0),
                         )
                         try:
                             from . import harness_runtime

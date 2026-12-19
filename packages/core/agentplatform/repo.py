@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import Text, case, delete, func, select, text, update
 from sqlalchemy.orm import Session
 
-from . import rbac
+from . import billing, rbac
 from .config import get_settings
 from .contracts import ACTIVE_RUN_STATUSES
 from .models import (
@@ -699,18 +699,30 @@ def run_has_approvals(db: Session, run_id: str | uuid.UUID) -> bool:
 
 
 def record_usage(db: Session, *, tenant_id: str, run_id: str, session_id: str, model: str, prompt_tokens: int,
-                 completion_tokens: int, price_input: float | None = None, price_output: float | None = None,
+                 completion_tokens: int, cache_read_tokens: int = 0,
+                 price_input: float | None = None, price_output: float | None = None,
+                 pricing: billing.PricingRule | None = None,
                  owner_id: str | uuid.UUID | None = None) -> float:
-    """记一条用量并返回费用。单价默认取平台配置；运行选用了自带单价的模型时以该模型为准。"""
+    """记一条用量并返回费用。
+
+    有计费规则时按官方阶梯价与缓存折扣计算；否则回退到固定单价（默认取平台配置，
+    运行选用了自带单价的模型时以该模型为准）。
+    """
     settings = get_settings()
     input_price = settings.input_price if price_input is None else price_input
     output_price = settings.output_price if price_output is None else price_output
-    cost = (prompt_tokens / 1_000_000) * input_price + (completion_tokens / 1_000_000) * output_price
+    prompt_tokens = max(int(prompt_tokens or 0), 0)
+    completion_tokens = max(int(completion_tokens or 0), 0)
+    cache_read_tokens = max(int(cache_read_tokens or 0), 0)
+    rule = pricing or billing.pricing_for_model(model, input_price, output_price)
+    cost = billing.compute_cost(prompt_tokens, completion_tokens, cache_read_tokens, rule)
+    total_input, _, _ = billing.split_input_tokens(prompt_tokens, cache_read_tokens)
     db.add(
         UsageRecord(
             tenant_id=uuid.UUID(tenant_id), run_id=uuid.UUID(run_id), session_id=uuid.UUID(session_id), model=model,
             owner_id=uuid.UUID(str(owner_id)) if owner_id else None,
-            prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, total_tokens=prompt_tokens + completion_tokens,
+            prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+            cache_read_tokens=cache_read_tokens, total_tokens=total_input + completion_tokens,
             cost_usd=cost,
         )
     )
@@ -720,7 +732,8 @@ def record_usage(db: Session, *, tenant_id: str, run_id: str, session_id: str, m
 
 def month_spend(db: Session, tenant_id: str | uuid.UUID) -> float:
     value = db.execute(
-        text("SELECT COALESCE(SUM(cost_usd), 0) FROM usage_records WHERE tenant_id = :t AND ts >= date_trunc('month', now())"),
+        text("SELECT COALESCE(SUM(cost_usd), 0) FROM usage_records WHERE tenant_id = :t AND ts >= date_trunc('month', now()) "
+             "AND LOWER(model) NOT LIKE 'mock%'"),
         {"t": str(tenant_id)},
     ).scalar_one()
     return float(value)
@@ -761,6 +774,7 @@ def usage_summary(db: Session, tenant_id: str | uuid.UUID, days: int = 30, owner
             SELECT date_trunc('day', ts) AS day, model,
                    SUM(prompt_tokens) AS prompt_tokens, SUM(completion_tokens) AS completion_tokens, SUM(cost_usd) AS cost
             FROM usage_records WHERE tenant_id = :t AND ts >= :since{owner_filter}
+              AND LOWER(model) NOT LIKE 'mock%'
             GROUP BY 1, 2 ORDER BY 1
             """
         ),
@@ -776,7 +790,8 @@ def usage_summary(db: Session, tenant_id: str | uuid.UUID, days: int = 30, owner
         bucket["models"][model] = bucket["models"].get(model, 0) + int(pt or 0) + int(ct or 0)
     totals_stmt = (
         select(func.count(UsageRecord.id), func.coalesce(func.sum(UsageRecord.total_tokens), 0), func.coalesce(func.sum(UsageRecord.cost_usd), 0))
-        .where(UsageRecord.tenant_id == uuid.UUID(str(tenant_id)), UsageRecord.ts >= since)
+        .where(UsageRecord.tenant_id == uuid.UUID(str(tenant_id)), UsageRecord.ts >= since,
+               func.lower(UsageRecord.model).notlike("mock%"))
     )
     if owner_id:
         totals_stmt = totals_stmt.where(UsageRecord.owner_id == uuid.UUID(str(owner_id)))
@@ -792,6 +807,7 @@ def usage_summary(db: Session, tenant_id: str | uuid.UUID, days: int = 30, owner
                    COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM runs r WHERE r.id = u.run_id)) AS orphan_requests,
                    COALESCE(SUM(u.total_tokens) FILTER (WHERE NOT EXISTS (SELECT 1 FROM runs r WHERE r.id = u.run_id)), 0) AS orphan_tokens
             FROM usage_records u WHERE u.tenant_id = :t AND u.ts >= :since{owner_clause}
+              AND LOWER(u.model) NOT LIKE 'mock%'
             GROUP BY u.model ORDER BY SUM(u.total_tokens) DESC
             """
         ),

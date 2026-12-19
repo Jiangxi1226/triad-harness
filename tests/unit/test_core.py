@@ -187,6 +187,49 @@ def test_pricing_defaults() -> None:
     assert _settings(price_input_per_1m=3.25).input_price == 3.25
 
 
+def test_billing_tiers_and_cache_discount() -> None:
+    """qwen3.7-flash 按单次输入分档，缓存命中按 20%；qwen4-max 输出 3 倍价。"""
+    from agentplatform import billing
+
+    flash = billing.pricing_for_model("qwen3.7-flash")
+    # 32K 内 0.2 / 0.8；32K–256K 0.6 / 2.4；256K–1M 1.2 / 4.8
+    assert pytest.approx(billing.compute_cost(32_000, 1_000_000, 0, flash)) == 0.0064 + 0.8
+    assert pytest.approx(billing.compute_cost(32_001, 0, 0, flash)) == pytest.approx(32_001 / 1_000_000 * 0.6)
+    assert pytest.approx(billing.compute_cost(1_000_000, 0, 0, flash)) == 1.2
+    # 缓存命中 1.6 万（仍处第一档）：未命中 4 千全价 + 命中 1.6 万按 20%
+    assert pytest.approx(billing.compute_cost(20_000, 0, 16_000, flash)) == pytest.approx(
+        4_000 / 1_000_000 * 0.2 + 16_000 / 1_000_000 * 0.2 * 0.2)
+    # 快照名同样识别
+    assert billing.pricing_for_model("qwen3.7-flash-2026-07-15") == flash
+
+    four = billing.pricing_for_model("qwen4-max")
+    assert pytest.approx(billing.compute_cost(1_000_000, 1_000_000, 0, four)) == 40.0
+    # ACP 单独上报缓存：cache_read > prompt 时总输入为两者之和
+    assert pytest.approx(billing.compute_cost(100_000, 0, 400_000, four)) == pytest.approx(1.0 + 0.8)
+
+    # 未收录模型回退固定单价，缓存按全价
+    other = billing.pricing_for_model("deepseek-chat", 1.0, 2.0)
+    assert pytest.approx(billing.compute_cost(1_000_000, 1_000_000, 500_000, other)) == 3.0
+
+
+def test_model_profile_prices_and_pricing_rule() -> None:
+    """已收录模型按目录价展示并带阶梯规则；其余模型仍按倍率折算。"""
+    from types import SimpleNamespace
+
+    from agentplatform import model_profiles
+
+    def row(model: str, factor: float) -> SimpleNamespace:
+        return SimpleNamespace(
+            id="m1", name=model, protocol="openai", base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+            model=model, api_key_encrypted="", price_input_per_1m=0, price_output_per_1m=0, price_factor=factor,
+        )
+
+    flash = row("qwen3.7-flash", 0.08)
+    assert model_profiles.derive_prices(flash) == (0.2, 0.8)
+    assert model_profiles.derive_prices(row("qwen4-max", 4.17)) == (10.0, 30.0)
+    assert model_profiles.derive_prices(row("qwen-plus", 0.33)) == (round(2.4 * 0.33, 6), round(2.4 * 0.33 * 4, 6))
+
+
 def test_model_profile_normalizes_group() -> None:
     """模型配置的分组：去空格、留空归未分组、超过 100 字拒绝。"""
     from agentplatform import model_profiles
