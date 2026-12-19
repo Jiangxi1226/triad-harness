@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="kpmg-ledger">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-content-type" content="presentation" />
+<meta name="x-presentation-version" content="1.0" />
+<meta name="x-presentation-indicator" content="deck-stage .slide" />
+<title>Agent Harness 路线、选型与能力评测 · 调研汇报</title>
+<link rel="stylesheet" href="./_shared/fonts.css">
+<link rel="stylesheet" href="./_shared/base.css">
+<link id="theme-link" rel="stylesheet" href="./_shared/themes/kpmg-ledger.css">
+<link rel="stylesheet" href="./_shared/animations/animations.css">
+<link rel="stylesheet" href="./_shared/decorations.css">
+<script src="./_shared/echarts.min.js"></script>
+<script src="./_shared/echarts-theme-sync.js"></script>
+<style>
+/* ================= chrome ================= */
+.deck-header{left:96px;right:96px;top:30px;font-size:12px;letter-spacing:.06em;text-transform:none}
+.deck-header .wp{font-family:var(--font-mono);font-weight:600;color:var(--accent-2);letter-spacing:.1em}
+.deck-header .rt{color:var(--text-3)}
+.deck-footer{left:96px;right:96px;bottom:26px;letter-spacing:.04em;text-transform:none}
+.deck-footer .brand{display:flex;align-items:center;gap:12px}
+.kmark{display:inline-block;width:58px;height:22.5px;color:var(--accent)}
+.pg{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text-2)}
+.pg::before{content:attr(data-n)}
+.pg::after{content:" / " attr(data-total)}
+.dark .deck-header,.dark .deck-footer,.dark .deck-header .rt,.dark .pg{color:rgba(255,255,255,.72)}
+.dark .deck-header .wp{color:#4cc3ef}
+.dark .kmark{color:rgba(255,255,255,.88)}
+
+/* ================= sheet ================= */
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sheet.top{justify-content:flex-start;padding-top:16px}
+.sheet>*{margin:0}
+.sheet>*+*{margin-top:18px}
+.sheet.gap-s>*+*{margin-top:10px}
+.sheet.gap-l>*+*{margin-top:26px}
+.sheet .h2.sm{font-size:40px;line-height:1.15}
+.sheet .lede{font-size:21px;max-width:none;font-weight:400}
+.sheet .lede.sm{font-size:18px;line-height:1.6;color:var(--text-2)}
+.sheet .tag{display:inline-block;vertical-align:middle;margin-left:12px;font-size:13px;font-weight:600;color:#fff;background:var(--accent-2);border-radius:3px;padding:2px 9px;letter-spacing:.04em;position:relative;top:-4px}
+.foot{font-size:14px;color:var(--text-3);border-top:1px solid var(--border);padding-top:12px;line-height:1.6}
+
+/* ================= cards ================= */
+.grid{gap:22px}
+.card{padding:24px 26px}
+.card h4{font-size:21px;color:var(--accent);margin:0 0 8px}
+.card p{font-size:17px;line-height:1.6;color:var(--text-2)}
+.card p.lg{font-size:20px;line-height:1.6}
+.card p code,.alert-box code,.toc code{font-family:var(--font-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px}
+.card.top-rule{border:0;border-top:3px solid var(--accent);border-radius:0;background:var(--bg-soft);box-shadow:none}
+.card.top-rule.hot{border-top-color:var(--accent-2)}
+.find{display:grid;gap:14px}
+.find .card{padding:18px 22px}
+.find h4{font-size:19px;margin:0 0 6px}
+.find p{font-size:17px}
+.calls{display:grid;gap:14px}
+.alert-box{border-left:4px solid var(--accent-2);border-radius:var(--radius);padding:22px 28px;background:var(--surface);position:relative;box-shadow:var(--shadow)}
+.alert-box::before{content:'';position:absolute;top:22px;right:24px;width:12px;height:12px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent-2) 18%,transparent)}
+.alert-box h3{font-size:21px;font-weight:700;margin:0 0 6px}
+.alert-box p{font-size:17px;line-height:1.6;color:var(--text-2);margin:0}
+.alert-box.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 6%,var(--surface))}
+.alert-box.warn::before{background:var(--warn);box-shadow:0 0 0 5px color-mix(in srgb,var(--warn) 18%,transparent)}
+.alert-box.success{border-color:var(--good);background:color-mix(in srgb,var(--good) 6%,var(--surface))}
+.alert-box.success::before{background:var(--good);box-shadow:0 0 0 5px color-mix(in srgb,var(--good) 18%,transparent)}
+.alert-box.danger{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.alert-box.danger::before{background:var(--bad);box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 18%,transparent)}
+
+/* ================= KPI ================= */
+.kpi-grid{display:grid;gap:22px}
+.kpi{padding:26px 24px;border-top:3px solid var(--accent)}
+.kpi .v{font-size:62px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:24px;font-weight:600;margin-left:3px;letter-spacing:0}
+.kpi .l{font-size:15px;line-height:1.5;color:var(--text-2);margin-top:14px}
+.kpi.hot{border-top-color:var(--accent-2)}
+.kpi.hot .v{color:var(--accent-2)}
+.kpi.sm .v{font-size:50px}
+.chips.big{gap:12px}.chips.big .chip{font-size:20px;padding:10px 22px}
+.stackbar.tall{height:56px}.stacklegend.big{font-size:18px;gap:12px 28px}
+.tiles{display:grid;gap:14px}
+.tile{padding:18px 14px;background:var(--bg-soft);border-top:3px solid var(--accent-2);text-align:center}
+.tile .n{font-size:44px;font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tile .l{font-size:14px;color:var(--text-2);margin-top:8px;line-height:1.4}
+.ix{display:inline-block;font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--accent-2);width:34px}
+
+/* ================= chips / flow ================= */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips .chip{font-family:var(--font-mono);font-size:15px;color:var(--accent);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.flow{margin:0;gap:12px}
+.flow .node{padding:18px 10px;font-family:var(--font-mono);font-size:16px;font-weight:600;color:var(--accent)}
+.flow .arr{font-size:24px;color:var(--accent-2)}
+
+/* ================= table ================= */
+.t{table-layout:fixed;font-size:17px;line-height:1.55}
+.t th,.t td{padding:11px 15px;vertical-align:top;overflow-wrap:anywhere}
+.t thead th{background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:none;border-top:2px solid var(--accent);border-bottom:1px solid var(--border-strong);white-space:normal}
+.t tbody td{border-bottom:1px solid var(--border)}
+.t tbody tr:nth-child(even) td{background:var(--bg-soft)}
+.t tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.t td:first-child{font-weight:600;color:var(--accent)}
+.t code{font-family:var(--font-mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px;white-space:normal}
+.t.xl{font-size:20px;line-height:1.55}.t.xl th,.t.xl td{padding:15px 18px}
+.t.lg{font-size:18px}.t.lg th,.t.lg td{padding:13px 16px}
+.t.sm{font-size:16px;line-height:1.5}.t.sm th,.t.sm td{padding:10px 13px}
+.t.xs{font-size:15px;line-height:1.5}.t.xs th,.t.xs td{padding:9px 12px}
+.t tr.grp td{background:var(--accent)!important;color:#fff;font-weight:700;font-size:14px;letter-spacing:.12em;padding:8px 15px;border-bottom:1px solid var(--accent)}
+.t td.ok{color:var(--good);font-weight:600}
+.t td.warn{color:var(--warn);font-weight:600}
+.badge{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:3px;white-space:nowrap;line-height:1.6}
+.b-good{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.b-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.b-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.b-na{color:var(--text-2);background:var(--surface-2)}
+.slide.active .t tbody tr{animation:kf-fade-up .5s var(--anim-ease) both;animation-delay:calc(var(--i,0)*40ms)}
+
+/* ================= toc ================= */
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.toc .item{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.toc .n{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--accent-2)}
+.toc h4{font-size:19px;margin:0 0 2px;color:var(--text-1)}
+.toc p{font-size:14px;color:var(--text-3);margin:0}
+
+/* ================= charts / bars ================= */
+.split{display:grid;gap:28px;align-items:start}
+.chart{width:100%}
+.chart-card{padding:20px 22px}
+.chart-card .ct{font-size:16px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.stackbar{display:flex;height:30px;border-radius:4px;overflow:hidden;background:var(--surface-2);gap:2px}
+.stackbar .seg{height:100%;width:0;transition:width 1.1s var(--ease);transition-delay:calc(var(--i,0)*.1s)}
+.slide.active .stackbar .seg{width:var(--w)}
+.stacklegend{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px;color:var(--text-2)}
+.stacklegend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.side{display:grid;gap:12px}
+.side .row{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:14px 18px;background:var(--bg-soft);border-left:3px solid var(--accent-2)}
+.side .row .nm{font-size:17px;font-weight:600;color:var(--text-1)}
+.side .row .vl{font-family:var(--font-mono);font-size:24px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.side .row .rt{font-family:var(--font-mono);font-size:15px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* ================= divider ================= */
+.dwrap{display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0}
+.dwrap>*{margin:0}
+.dwrap .kicker{color:#4cc3ef;letter-spacing:.22em;font-size:15px}
+.chapter .dnum{font-family:var(--font-mono);font-size:300px;font-weight:800;line-height:.82;letter-spacing:-.04em;color:rgba(76,195,239,.13);-webkit-text-stroke:2px rgba(76,195,239,.72);margin:18px 0 10px}
+.chapter .h1{color:#fff;font-size:96px;line-height:1.08;margin:0}
+.chapter .divider-accent{background:#4cc3ef;height:4px;width:88px;margin:26px 0}
+.chapter .lede{color:rgba(255,255,255,.84);font-size:24px;max-width:60ch;font-weight:400}
+
+/* ================= cover ================= */
+.cover-kpmg .cover-bg .placeholder{background:radial-gradient(70% 90% at 88% 12%,rgba(0,145,218,.55),transparent 62%),radial-gradient(50% 60% at 8% 92%,rgba(0,94,184,.6),transparent 65%),linear-gradient(135deg,#001a4d 0%,#00338d 58%,#004a9f 100%)}
+.cover-kpmg .cover-scrim{background:linear-gradient(180deg,rgba(0,10,40,.18) 0%,rgba(0,10,40,.5) 100%)}
+.cover-kpmg .cover-content{padding:0 96px}
+.cover-kpmg .cover-content .h1{font-size:96px;font-weight:800;line-height:1.1}
+.cover-kpmg .gradient-text{--grad:linear-gradient(90deg,#4cc3ef 0%,#ffffff 100%)}
+.cover-kpmg .cover-content .lede{font-size:24px;font-weight:400;max-width:52ch;color:rgba(255,255,255,.86)}
+.cover-kpmg .cover-content .deck-header,.cover-kpmg .cover-content .deck-footer{color:rgba(255,255,255,.72)}
+.cover-kpmg .deck-header{left:96px;right:96px;top:40px}
+.cover-kpmg .deck-footer{left:96px;right:96px;bottom:40px}
+.cover-kpmg .kmark{color:#fff}
+.cover-kpmg .pg{color:rgba(255,255,255,.72)}
+.cover-kpmg .eyebrow{color:rgba(255,255,255,.78)}
+
+/* ================= closing ================= */
+.closing .h1{color:#fff;font-size:168px;line-height:1;margin:0}
+.closing .lede{font-size:24px;max-width:60ch;color:rgba(255,255,255,.86);font-weight:400}
+
+/* ================= refs ================= */
+.refs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
+.refs li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:baseline;padding:11px 12px;border-bottom:1px solid var(--border);font-size:16px;line-height:1.5;color:var(--text-2)}
+.refs li:nth-child(even){background:var(--bg-soft)}
+.refs .rn{font-family:var(--font-mono);font-weight:700;color:var(--accent-2)}
+.refs a{color:var(--accent);font-weight:600}
+
+@media print{
+  .t tbody tr{animation:none!important}
+  .stackbar .seg{width:var(--w)!important}
+}
+</style>
+</head>
+<body data-themes="kpmg-ledger" data-theme-base="./_shared/themes/">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="kpmg-mark" viewBox="0 0 77 30"><path d="m59.4297.0894165v14.8992835l-.1935.157-.1935.157-.1855.1649-.1773.1648-.1693.1649-.1693.1727-.1613.1727-.1612.1727v-16.2259835h-16.9549v13.5647835h-1.4028v-13.5647835h-16.9549v13.5883835h-1.4028v-13.5883835h-16.95487v15.4880835l-4.329426 14.0436h3.805376l1.91075-6.2172h.54823l3.16039 6.2172h4.59545l-3.0636-6.2172h6.9496l-1.9269 6.2172h4.1521l1.9027-6.2015h.9191v-.0157h1.306.1049 7.8445l-1.8382 6.2015h4.1924l1.7817-6.2015h1.8866l.0483 6.2015h3.5152l4.0391-6.2015h2.6444l-1.3705 6.2015h4.1278l1.3464-6.2015h2.3864l-.0161.3533.0086.3611.0161.3453.0322.3455.0242.1648.0241.1649.0322.1648.0323.1649.0402.1648.0403.157.0484.157.0483.157.0565.157.0565.1492.0644.1491.0646.1413.0726.1492.0725.1413.0807.1334.0807.1413.0887.1335.0967.1256.0968.1334.1048.1178.1048.1256.1048.1177.1209.1178.121.1099.1531.1256.1532.1256.1613.1177.1693.1099.1693.1099.1693.1021.1774.0863.1854.0942.1774.0785.1854.0784.1854.0707.1935.0707.1935.0628.1935.055.1935.0549.1935.0471.387.0863.395.0629.387.0549.387.0471.3789.0314.3709.0157.3628.0158h.3466l.4677-.0075.4676-.0074.4756-.0236.4757-.0236.4757-.0392.4757-.0393.4756-.0471.4757-.055.4837-.0628.4838-.0707.4837-.0785.4837-.0785.4838-.0863.4837-.0942.4837-.0942.4918-.1099 1.4351-5.6284h4.7084v-23.3145573h-16.9549zm-53.50905 22.7335835.02417-.0863.05649.0863zm14.77005-8.3524-.2419.7929-2.2574 7.3005-.0887.259h-7.4173l-.5724-1.1932 7.9897-7.952h-5.1357l-6.2482 6.5547 2.02361-6.5547h-3.78924v-12.999627h15.73743v13.792427zm4.3777 6.1701-.1209.0075-.1129.0074-.1209.0075h-.129-.1693-.1451l-.1371.0074h-.129l-1.0077-.0074.4676-1.6799.2176-.8321.5322-1.9547h.1693.1773l.1693-.0074h.1613.782l.4757.0074.4353.0158.1935.0074.1855.0157.1773.0236.1613.0236.1451.0235.1371.0393.129.0393.1128.0471.0968.0471.0887.0629.0806.0628.0645.0785.0403.0629.0322.0628.0322.0707.0242.0785.0161.0863.0085.0863v.0942.102l-.0085.1099-.0076.1099-.0242.1256-.0241.1256-.0726.2669-.0887.2983-.0887.2512-.0968.2434-.1048.2276-.1129.212-.0565.0942-.0564.0942-.0646.0942-.0726.0863-.0726.0863-.0726.0785-.0806.0785-.0807.0706-.0887.0629-.0887.0707-.0967.0549-.1049.0628-.1048.055-.1128.0471-.1129.0471-.1209.0393-.129.0471-.1371.0314-.1451.0314-.1451.0313-.1613.0236-.1612.0236-.1693.0157-.1774.0157zm11.4645 2.1823 1.6528-5.7305.0645 5.7305h-1.7172zm2.5155-9.1688h-3.9344l-2.7089 9.1688h-4.1763l.1935-.0784.1935-.0785.1855-.0785.1854-.0863.1774-.0864.1693-.102.1693-.0942.1612-.1021.1613-.1099.1531-.1099.1452-.1098.1451-.1257.137-.1177.129-.1335.129-.1256.121-.1413.1209-.1334.1129-.1492.1048-.1413.1048-.157.0967-.157.0887-.1569.0888-.1649.0806-.1727.0807-.1727.0726-.1727.0644-.1806.0645-.1884.0484-.1884.0565-.1884.0402-.2041.0403-.1962.0565-.314.0483-.2983.0323-.2826.0241-.2669.0086-.2669-.0086-.2434-.0075-.2433-.0323-.2277-.0322-.2119-.0565-.212-.0565-.1962-.0806-.1884-.0887-.1806-.0968-.1805-.1128-.1649-.129-.157-.1049-.1099-.1048-.1099-.1128-.0942-.121-.0863-.129-.0863-.129-.0785-.137-.0706-.1371-.0629-.1451-.0628-.1451-.0471-.1532-.0472-.1532-.0471-.1612-.0393-.1613-.0313-.1612-.0314-.1693-.0236-.3467-.0471-.3467-.0235-.3547-.0236-.3628-.0074h-.7256-.7175-.2258-.4031-.4999-.5563-.5401-.4596-.3225-.1209v-12.976108h15.7375v12.976108zm9.5617 9.1688h-2.3622l3.5796-5.495zm8.7959-8.9097-.0085 3.1792-.2015.2748-.1855.2826-.1854.2826-.1693.2826-.1613.2826-.1612.2904-.1371.2826-.137.2826-.129.2748-.1129.2826-.1129.2747-.0967.2669-.0887.2669-.0807.2591-.0726.2512-.0645.2512-.0403.1648-.0403.1727-.0402.1649-.0323.1727-.0322.1648-.0242.1649-.0241.1648-.0161.1727h-2.3139l1.9753-9.1452-6.6594-.0075-5.958 9.1531h-.4354v-22.144827h15.7455v13.235127zm9.0781 12.6542-.3305.0549-.3387.0471-.3386.0471-.3305.0393-.3306.0314-.3305.0236-.3225.0157h-.3225-.2096l-.2096-.0074-.2016-.0158-.2015-.0235-.1935-.0314-.1855-.0314-.1854-.0393-.1774-.0471-.1693-.0549-.1693-.055-.1612-.0706-.1532-.0707-.1532-.0863-.1451-.0863-.1371-.0942-.129-.0942-.129-.1099-.1128-.1178-.1129-.1177-.1048-.1335-.0968-.1334-.0887-.1492-.0806-.1491-.0807-.157-.0645-.1649-.0565-.1805-.0483-.1806-.0484-.1884-.0322-.1962-.0242-.2041-.0161-.212-.0085-.2198h7.3366l-.8062 3.1636zm9.3038-3.7445h-3.9666l.653-2.5591h-7.9493l-.6531 2.5591h-3.8456v-.5259l.0483-.2198.0403-.2198.0483-.2355.0483-.2355.0726-.2591.0726-.259.0807-.2591.0887-.2512.0967-.2512.1049-.2512.1128-.2433.1129-.2434.129-.2433.129-.2277.1371-.2355.1531-.2198.1532-.2198.1532-.2119.1693-.2041.1774-.1963.1854-.1884.1854-.1727.2016-.1727.2015-.1648.2097-.1492.2257-.1413.2258-.1256.2338-.1177.2418-.1099.2499-.0942.258-.0785.2661-.0629.2741-.0549.2822-.0393.2902-.0235.2983-.0075.2338.0075.2338.0157.2338.0314.2258.0471.1129.0314.1048.0313.1048.0314.0967.0471.0968.0393.0967.055.0887.0549.0887.0549.0807.0707.0806.0707.0726.0706.0726.0863.0646.0785.0565.0942.0483.1021.0483.102.0403.1099.0322.1178.0242.1177.0242.1335.0085.1334v.1413.1492l-.0161.157h4.7406l.0726-.3219.0645-.3689.0322-.1963.0162-.2119.0161-.212v-.2198l-.0076-.2276-.0242-.2355-.0241-.1099-.0162-.1178-.0322-.1177-.0322-.1178-.0403-.1256-.0403-.1177-.0483-.1178-.0565-.1177-.0565-.1178-.0726-.1177-.0726-.1178-.0806-.1177-.0968-.1256-.1048-.1178-.1048-.1177-.1129-.1099-.1209-.1099-.129-.1021-.129-.0942-.137-.0942-.1452-.0942-.1451-.0785-.1532-.0784-.1612-.0785-.1612-.0707-.1694-.0707-.1773-.0628-.1774-.0629-.1774-.0549-.1935-.0471-.1854-.0471-.2015-.0471-.2016-.0393-.2016-.0393-.2096-.0314-.2177-.0236-.4434-.0471-.4515-.0393-.4756-.0157-.4838-.0074-.3628.0074-.3789.0075-.395.0235-.4112.0314-.4273.0471-.4354.0549-.4434.0707-.4515.0942-.2257.0471-.2338.0549-.2258.0629-.2338.0628-.2338.0707-.2338.0785-.2338.0785-.2257.0863-.2338.0942-.2338.102-.2258.1021-.2338.1099-.2257.1177-.2258.1256-.2257.1256-.2258.1413v-13.894463h15.7617v22.144863z" fill="currentColor"/></symbol></svg>
+<deck-stage width="1920" height="1080">
+
+<section class="slide active cover-kpmg deco-grid" data-deck-label="封面" style="padding:0">
+<div class="cover-bg"><div class="placeholder"></div></div><div class="cover-scrim"></div><div class="cover-content"><div class="deck-header"><span class="eyebrow">KPMG · 技术调研汇报</span><span class="eyebrow">2026-12-01</span></div><div class="anim-stagger-list" data-anim="stagger-list" style="margin:auto 0;max-width:1320px"><h1 class="h1">Agent Harness<br>路线、选型<span class="gradient-text">与能力评测</span></h1><p class="lede">自研 harness 与开源 SDK 两条路线 · Deep Agents / OpenHands / pi 三套框架 · 124 项用例实测</p></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" role="img" aria-label="KPMG"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研</span></span><span class="pg" data-n="1" data-total="70"></span></div></div>
+<div class="notes"><p>开场：今天汇报的是 <strong>Agent Harness 的路线、选型和能力评测</strong>。</p><p>先给一句话结论：建议走<em>基于开源 SDK 自建</em>这条路，主对比对象是 <strong>Deep Agents 和 OpenHands</strong>，pi 做参照。</p><p>整个调研不是只看文档，是 <strong>124 项用例跑出来的</strong>，并且在五种环境里复跑过。接下来先给结论，再展开。</p></div>
+</section>
+
+<section class="slide" data-deck-label="核心结论（1/2）：路线与框架">
+<div class="deck-header"><span class="wp">核心结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Executive Summary</p><h2 class="h2">核心结论（1/2）：路线与框架</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>路线</h4><p class="lg">自研 harness 掌控力最高，但首版最慢；基于开源 SDK 自建在速度与完整性之间更均衡，是本次落地路径。</p></div><div class="card "><h4>框架</h4><p class="lg">pi 内核极简、服务层需自建；Deep Agents 默认能力密度最高；OpenHands 的事件溯源、MCP 与执行边界最完整。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="2" data-total="70"></span></div>
+<div class="notes"><p>这是全篇的四个结论，先让大家心里有张地图。先看路线和框架。</p><p><strong>路线</strong>：自研掌控力最高但最慢，所以我们选基于 SDK 自建。</p><p><strong>框架</strong>：pi 最简，Deep Agents 默认能力最密，OpenHands 的事件溯源、MCP 和执行边界最完整。</p><p>接下来看这两个判断是用什么测出来的。</p></div>
+</section>
+
+<section class="slide" data-deck-label="核心结论（2/2）：实测与选型">
+<div class="deck-header"><span class="wp">核心结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Executive Summary</p><h2 class="h2">核心结论（2/2）：实测与选型</h2><div class="grid g1" data-anim="stagger-list"><div class="card "><h4>实测</h4><p class="">124 项用例全部通过（原 86 项 + 新增 38 项），新增覆盖企业 MCP 工具接入、故障注入、压缩与续跑保真、时延与 token、并发曲线、无外联与审计边界，以及 pi CLI 四工具、无沙箱与离线可用性。同一套 124 项已在 Windows 本机、Linux 容器、离线 compose、kind K8s Job 与 GitHub Actions（Ubuntu / Windows）复跑通过；最终 push run <code>46600332090</code> 的 6 个 job 全绿，随后以 DeepSeek 凭据两次 dispatch（run <code>46602429463</code>、<code>46605698897</code>），7 个 job（含真实模型）全部 success；真实模型 smoke 在本地与 CI 均通过 <code>deepseek-flash</code>（<code>api.deepseek.com</code>，chat 与 tool_call 均 200），Anthropic 兼容端点此前亦通过。衍生生态完成 5 个本机离线 demo，容器化后 4 项通过；Agent Canvas 在独立 CI job 中全栈探针四个端点均为 200。</p></div></div><div class="grid g1" data-anim="stagger-list"><div class="card "><h4>选型</h4><p class="lg">快速交付与自定义工具优先 Deep Agents；事件审计、MCP 生态与执行环境解耦优先 OpenHands；pi 已做 CLI 级实测，适合轻量嵌入与机制参考，但无内置沙箱与权限；自研方案仍为定性比较。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="3" data-total="70"></span></div>
+<div class="notes"><p><strong>实测</strong>：124 项全过，五种环境复跑，CI 七个 job 全绿，真实模型用 DeepSeek 也跑通了。</p><p>衍生生态做了 5 个离线 demo，Agent Canvas 在 CI 里全栈探针通过。</p><p><strong>选型</strong>：求快选 Deep Agents，要审计和 MCP 选 OpenHands。后面每一章都是在支撑这四句话。</p></div>
+</section>
+
+<section class="slide" data-deck-label="目录：从路线到结论的十个章节">
+<div class="deck-header"><span class="wp">核心结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">Agenda</p><h2 class="h2">目录：从路线到结论的十个章节</h2><div class="toc" data-anim="stagger-list"><div class="item"><div class="n">01</div><div><h4>调研范围与路线</h4><p>两条路线与五个维度的对照</p></div></div><div class="item"><div class="n">02</div><div><h4>框架选型</h4><p>四个选项、八个维度</p></div></div><div class="item"><div class="n">03</div><div><h4>评测方法</h4><p>124 项用例、跨环境复跑与持续验证</p></div></div><div class="item"><div class="n">04</div><div><h4>架构与能力对比</h4><p>八个维度、L3 成熟度与上下文成本</p></div></div><div class="item"><div class="n">05</div><div><h4>高级特性实测</h4><p>16 项能力与端到端耗时</p></div></div><div class="item"><div class="n">06</div><div><h4>Web 产品实现</h4><p>架构、接口与统一事件模型</p></div></div><div class="item"><div class="n">07</div><div><h4>办公任务与规模验证</h4><p>任务验收、工具矩阵、并发与边界</p></div></div><div class="item"><div class="n">08</div><div><h4>衍生与分支生态</h4><p>生态地图、Demo 实测、关键发现与外部清单</p></div></div><div class="item"><div class="n">09</div><div><h4>结论</h4><p>路线、框架、成本与治理边界</p></div></div><div class="item"><div class="n">10</div><div><h4>参考资料</h4><p>30 条来源</p></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="4" data-total="70"></span></div>
+<div class="notes"><p>今天的顺序：先讲路线和选型的框架，再讲我们<em>怎么测</em>的，然后是对比结果、高级特性、Web 产品和规模验证。</p><p>第 8 章<strong>生态部分内容最多</strong>，时间紧的话可以只看关键发现那几页。</p><p>最后是结论和参考资料。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="01 · 调研范围与路线" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 01 · 调研范围与路线</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 01</p><div class="dnum">01</div><h1 class="h1" data-anim="rise-in">调研范围与路线</h1><div class="divider-accent"></div><p class="lede">自研 harness，还是基于开源 SDK 自建——两条路线的做法、优势与代价。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="5" data-total="70"></span></div>
+<div class="notes"><p>第一章，路线。问题很简单：<strong>自己写 harness，还是站在开源 SDK 上建</strong>？</p><p>两条路各有代价，我们用五个维度把它们摊开比。</p></div>
+</section>
+
+<section class="slide" data-deck-label="两条路线：A 自研 harness，B 基于 SDK 自建">
+<div class="deck-header"><span class="wp">WP 01 · 调研范围与路线</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">调研范围与路线</p><h2 class="h2">两条路线：A 自研 harness，B 基于 SDK 自建</h2><p class="lede">调研覆盖路线、框架选型、Web 产品、高级特性与工程验证五项。路线层比较自研 harness 与基于开源 SDK 自建；框架层比较自研、pi、Deep Agents 与 OpenHands。</p><table class="t xl">
+<colgroup><col style="width:18.00%"><col style="width:31.00%"><col style="width:25.50%"><col style="width:25.50%"></colgroup>
+<thead><tr><th>方案</th><th>做法</th><th>优势</th><th>代价</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>A. 自研 harness</td><td>自研 loop、工具注册、上下文、权限、会话、沙箱与事件日志</td><td>机制完全可控；与模型和供应商解耦；可精确对接内部治理</td><td>首版周期长；压缩、停止与权限等隐性缺陷需自行发现</td></tr>
+<tr style="--i:1"><td>B. 基于 SDK 自建</td><td>以 pi / Deep Agents / OpenHands 为运行时基座构建 Web 产品</td><td>首版快；默认实现较完整；组件可按需替换</td><td>受框架抽象与升级节奏约束；上下文行为随上游变化</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="6" data-total="70"></span></div>
+<div class="notes"><p>调研覆盖五件事：路线、框架、Web 产品、高级特性和工程验证。先看路线层的两条路。</p><p><strong>A 自研 harness</strong>：loop、工具、上下文、权限、会话、沙箱、事件日志全部自己写。好处是机制完全可控，代价是首版周期长，压缩、停止、权限这些<em>隐性缺陷</em>要自己踩坑。</p><p><strong>B 基于 SDK 自建</strong>：拿 pi、Deep Agents 或 OpenHands 当底座，首版快、默认实现完整，但会被框架的抽象和升级节奏绑住。</p></div>
+</section>
+
+<section class="slide" data-deck-label="两条路线的五个维度对照">
+<div class="deck-header"><span class="wp">WP 01 · 调研范围与路线</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">调研范围与路线</p><h2 class="h2">两条路线的五个维度对照</h2><table class="t lg">
+<colgroup><col style="width:16.00%"><col style="width:42.00%"><col style="width:42.00%"></colgroup>
+<thead><tr><th>维度</th><th>自研 harness</th><th>基于开源 SDK</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>控制权</td><td>机制可逐项调整</td><td>受框架抽象约束</td></tr>
+<tr style="--i:1"><td>首版速度</td><td>慢，组件需自行实现</td><td>快，默认实现较完整</td></tr>
+<tr style="--i:2"><td>维护成本</td><td>高，模型与协议变化需自行跟进</td><td>中，升级可能改变上下文行为</td></tr>
+<tr style="--i:3"><td>治理对接</td><td>可精确对齐内部策略</td><td>受框架权限模型限制</td></tr>
+<tr style="--i:4"><td>主要风险</td><td>隐性缺陷需在长任务中发现</td><td>生态绑定；升级破坏既有工作流</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>落地路径</h3><p>落地路径选择 <strong>B</strong>；A 路线仅作机制参照，不进入测试范围。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="7" data-total="70"></span></div>
+<div class="notes"><p>把两条路线放到五个维度上对照：<strong>控制权</strong>自研更强，<strong>首版速度和维护成本</strong> SDK 明显占优，<strong>治理对接</strong>自研可以精确对齐内部策略。</p><p>主要风险两边不一样：自研是隐性缺陷要到长任务里才暴露，SDK 是生态绑定、升级可能破坏既有流程。</p><p>所以我们<strong>落地选 B</strong>，A 路线只做机制参照，不进测试范围。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="02 · 框架选型" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 02</p><div class="dnum">02</div><h1 class="h1" data-anim="rise-in">框架选型</h1><div class="divider-accent"></div><p class="lede">自研、pi、Deep Agents 与 OpenHands：四个选项，同一组维度。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="8" data-total="70"></span></div>
+<div class="notes"><p>第二章，框架选型。四个选项放在<strong>同一组维度</strong>下比较。</p><p>先说各自定位，再逐项对比。</p></div>
+</section>
+
+<section class="slide" data-deck-label="四个选项与各自定位">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">框架选型</p><h2 class="h2">四个选项与各自定位</h2><p class="lede sm">四个选项按同一组维度比较。Deep Agents 与 OpenHands 已完成源码审阅与本地全量实测；pi 完成 CLI 级实测，仅用于工具面、上下文成本与安全边界参照，不进入双 SDK 主对比；自研 harness 仅作定性比较。</p><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>自研 harness</h4><p class="lg">适合机制需要深度定制、且具备长期维护团队的情况；控制力最高，首版成本也最高。</p></div><div class="card "><h4>pi</h4><p class="lg">适合作为轻量运行时或机制参考；服务化、权限与沙箱边界需自建。</p></div><div class="card "><h4>Deep Agents</h4><p class="lg">默认能力最全，接入最快；适合 Python 工具链与快速交付。</p></div><div class="card "><h4>OpenHands</h4><p class="lg">事件、MCP 与工作区抽象最完整；适合审计、多环境执行与工具外置。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="9" data-total="70"></span></div>
+<div class="notes"><p>注意测试深度不一样：Deep Agents 和 OpenHands 做了<strong>源码审阅加本地全量实测</strong>；pi 只做到 CLI 级实测，用来对照工具面、上下文成本和安全边界；自研 harness 只是定性比较。</p><p>各自定位：<strong>自研</strong>控制力最高、成本也最高；<strong>pi</strong> 是轻量内核，服务层要自己建；<strong>Deep Agents</strong> 默认能力最全、接入最快；<strong>OpenHands</strong> 的事件、MCP 和工作区抽象最完整。</p></div>
+</section>
+
+<section class="slide" data-deck-label="四个选项、八个维度逐项对比">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">框架选型</p><h2 class="h2 sm">四个选项、八个维度逐项对比</h2><table class="t md">
+<colgroup><col style="width:11.00%"><col style="width:21.00%"><col style="width:20.00%"><col style="width:24.00%"><col style="width:24.00%"></colgroup>
+<thead><tr><th>维度</th><th>自研 harness</th><th>pi</th><th>Deep Agents 0.7.42</th><th>OpenHands 1.64.1</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>定位</td><td>自建运行时</td><td>极简内核工具包</td><td>LangGraph 框架层 harness</td><td>生产级 agent 基础设施</td></tr>
+<tr style="--i:1"><td>编排</td><td>自建 loop</td><td>宿主进程内</td><td>LangGraph 图 + 中间件</td><td>Conversation 驱动</td></tr>
+<tr style="--i:2"><td>执行 / 沙箱</td><td>自行实现</td><td>无内置，依赖 OS 与容器</td><td>可插拔 backend：本地 / 文件系统 / 远程</td><td>本地、远程与容器工作区</td></tr>
+<tr style="--i:3"><td>状态与恢复</td><td>自建</td><td>JSONL 树状会话</td><td>checkpointer / thread / store</td><td>事件溯源 + persistence_dir</td></tr>
+<tr style="--i:4"><td>模型支持</td><td>取决于实现</td><td>20+ provider，可指向内网 vLLM</td><td>100+ 模型，provider 无关</td><td>100+ 模型（LiteLLM），含本地</td></tr>
+<tr style="--i:5"><td>扩展机制</td><td>自建工具协议</td><td>Extensions / Skills / Packages</td><td>中间件 / 子代理 / Skills</td><td>Tool / MCP / TaskToolSet / Skills</td></tr>
+<tr style="--i:6"><td>服务化</td><td>自建</td><td>无原生 HTTP API</td><td>需自建 API 与流式层</td><td>需自建 API，事件模型可直接外露</td></tr>
+<tr style="--i:7"><td>主要代价</td><td>周期长、隐性缺陷</td><td>服务层与安全边界全自建</td><td>LangGraph 绑定</td><td>依赖重、单步开销高</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="10" data-total="70"></span></div>
+<div class="notes"><p>八个维度逐项看，重点三行。</p><p><strong>执行与沙箱</strong>：pi 没有内置，另外两家可以接本地、远程和容器工作区。</p><p><strong>服务化</strong>：四家都要自己建 API，区别是 OpenHands 的事件模型可以直接对外暴露。</p><p><strong>主要代价</strong>：Deep Agents 绑 LangGraph，OpenHands 依赖重、单步开销高，pi 是服务和安全边界全自建。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="03 · 评测方法" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 03</p><div class="dnum">03</div><h1 class="h1" data-anim="rise-in">评测方法</h1><div class="divider-accent"></div><p class="lede">评测对象、Mock 口径、124 项用例构成，以及五类环境的复跑结果。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="11" data-total="70"></span></div>
+<div class="notes"><p>第三章，评测方法。讲清楚<strong>拿什么测、怎么测、测了多少</strong>。</p><p>先看评测对象和口径，再看 124 项的构成和跨环境复跑。</p></div>
+</section>
+
+<section class="slide" data-deck-label="评测对象、运行环境与口径">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">评测方法</p><h2 class="h2">评测对象、运行环境与口径</h2><p class="lede sm">评测对象为 Deep Agents 与 OpenHands 两套可编程 SDK。两者接入同一套 FastAPI Web 产品，使用同一任务脚本与同一事件模型，比较架构、扩展方式、高级特性可用性与规模稳定性。另对 pi 1.7.0 做 CLI 级实测，仅用于工具面、上下文成本与安全边界参照，不进入双 SDK 主对比。</p><table class="t lg">
+<colgroup><col style="width:20.00%"><col style="width:46.00%"><col style="width:34.00%"></colgroup>
+<thead><tr><th>SDK</th><th>版本与组成</th><th>编排方式</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>Deep Agents</td><td>deepagents 0.7.42 / langchain 1.5.2 / langgraph 1.2.24</td><td>LangGraph 图 + 中间件栈</td></tr>
+<tr style="--i:1"><td>OpenHands</td><td>openhands-sdk 1.64.1 / openhands-tools 1.64.1 / LiteLLM 1.108.19</td><td>Conversation 驱动 + 事件溯源</td></tr>
+</tbody>
+</table><div class="chips" data-anim="stagger-list"><span class="chip">Windows 11</span><span class="chip">Python 3.13.4</span><span class="chip">Linux 容器 / WSL2 Docker</span><span class="chip">GitHub Actions CI</span><span class="chip">347 包 / 489MB</span><span class="chip">Mock LLM 脚本化决策</span></div><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>模型侧使用 OpenAI 兼容的脚本化 Mock 服务；工具调用、文件写入、shell、MCP 与办公文档处理均为真实执行。每个用例独立工作区，验收同时检查事件流与磁盘产物。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="12" data-total="70"></span></div>
+<div class="notes"><p>评测对象是两套可编程 SDK：Deep Agents 0.7.42 和 OpenHands SDK 1.64.1。两者接进<strong>同一个 FastAPI 产品</strong>，用同一套任务脚本和同一个事件模型。</p><p>环境是 Windows 11、Python 3.13，加上 Linux 容器和 GitHub Actions，一共 347 个包、489MB。</p><p><strong>口径要强调一下</strong>：模型侧是脚本化 Mock，但工具调用、文件写入、shell、MCP 和办公文档处理都是<em>真实执行</em>。每个用例独立工作区，验收同时看事件流和磁盘产物。</p></div>
+</section>
+
+<section class="slide" data-deck-label="全量 124 项用例：五个关键数字">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">评测方法</p><h2 class="h2">全量 124 项用例：五个关键数字</h2><div class="kpi-grid" style="grid-template-columns:repeat(5,1fr)" data-anim="fade-up"><div class="kpi"><div class="v"><span class="counter" data-to="124">124</span>/124</div><div class="l">用例通过</div></div><div class="kpi"><div class="v"><span class="counter" data-to="183.7">183.7</span><small>s</small></div><div class="l">全量耗时</div></div><div class="kpi"><div class="v"><span class="counter" data-to="50">50</span></div><div class="l">参数化场景</div></div><div class="kpi sm"><div class="v"><span class="counter" data-to="16">16</span><small>路</small> 9.29<small>s</small></div><div class="l">并发完成</div></div><div class="kpi"><div class="v"><span class="counter" data-to="385">385</span><small>MB</small></div><div class="l">16 路峰值内存</div></div></div><p class="foot">全量耗时以 124 项为准；16 路 9.29s 来自原有混合压测，385MB 为 OpenHands 16 路峰值，Deep Agents 同场景为 203MB。数值均为本机 Mock 口径，不代表生产容量。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="13" data-total="70"></span></div>
+<div class="notes"><p>五个关键数字。<strong>124 项用例全部通过</strong>，全量耗时 183.7 秒，其中 50 个是参数化场景，16 路并发 9.29 秒跑完，峰值内存 385MB。</p><p><strong>提醒一句</strong>：这些都是本机 Mock 口径，不代表生产容量。9.29 秒来自原有的混合压测，385MB 是 OpenHands 的 16 路峰值，Deep Agents 同场景是 203MB。</p></div>
+</section>
+
+<section class="slide" data-deck-label="增量实测（2026-11-30）">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">评测方法</p><h2 class="h2">增量实测（2026-11-30）<span class="tag">新增 38 项</span></h2><p class="lede sm">在不改动原有 86 项的前提下，补充六组验证：企业工具接入 11、故障注入 10、L3 成熟度 4、非功能 3、环境边界 7、pi CLI 3。全量 124 项通过，耗时 183.7s。</p><div class="tiles" style="grid-template-columns:repeat(6,1fr)" data-anim="stagger-list"><div class="tile"><div class="n">11</div><div class="l">企业工具接入</div></div><div class="tile"><div class="n">10</div><div class="l">故障注入</div></div><div class="tile"><div class="n">4</div><div class="l">L3 成熟度</div></div><div class="tile"><div class="n">3</div><div class="l">非功能</div></div><div class="tile"><div class="n">7</div><div class="l">环境边界</div></div><div class="tile"><div class="n">3</div><div class="l">pi CLI</div></div></div><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>新增能力包括：MCP 工具发现与调用、401/403/500/超时、工单幂等、20 万字符大结果、压缩后关键约束保真、续跑无重复副作用、token/时延分解、1/4/8/16 并发曲线、无外联、审计配对、静态数据明文检查与 HITL 身份检查。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="14" data-total="70"></span></div>
+<div class="notes"><p>这 38 项是 11 月 30 号补的，<strong>没有动原来的 86 项</strong>。分六组：企业工具接入 11、故障注入 10、L3 成熟度 4、非功能 3、环境边界 7、pi CLI 3。</p><p>补的能力主要是企业场景最关心的几块：MCP 工具发现和调用、401/403/500/超时、工单幂等、20 万字符的大结果、<em>压缩后关键约束还在不在</em>、续跑有没有重复副作用，还有 token 和时延分解、并发曲线、无外联、审计配对和 HITL 身份检查。</p></div>
+</section>
+
+<section class="slide" data-deck-label="跨环境复跑（2026-11-30 至 12-01）">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">评测方法</p><h2 class="h2 sm">跨环境复跑（2026-11-30 至 12-01）<span class="tag">5 类环境 / 6 次复跑</span></h2><p class="lede">同一套 124 项与依赖锁在五类环境复跑：Windows 本机、Debian 13 容器（非 root，UID 10001）、compose 离线栈（<code>internal: true</code>，Mock 独立服务）、kind 单节点集群（Job + PVC）与 GitHub Actions（Ubuntu / Windows 两个 runner）。六次复跑全部 124/124，失败 0、跳过 0。</p><table class="t md">
+<colgroup><col style="width:24.00%"><col style="width:18.00%"><col style="width:16.00%"><col style="width:42.00%"></colgroup>
+<thead><tr><th>环境</th><th>结果</th><th>耗时</th><th>关键证据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>Windows 本机</td><td>124/124</td><td>183.7s</td><td><code>artifacts/local-full</code>，pi CLI 与 5 个衍生 demo 同机运行</td></tr>
+<tr style="--i:1"><td>Linux 容器</td><td>124/124</td><td>139.4s</td><td><code>artifacts/container/run-2</code>，非 root 用户 + 只读依赖闭包</td></tr>
+<tr style="--i:2"><td>离线 compose</td><td>124/124</td><td>137.3s</td><td><code>artifacts/container/offline</code>，内部网络无外联，Mock 独立容器</td></tr>
+<tr style="--i:3"><td>kind K8s Job</td><td>124/124</td><td>202.9s</td><td><code>artifacts/k8s/staging</code>，runAsNonRoot + PVC 持久化证据</td></tr>
+<tr style="--i:4"><td>GitHub Actions · Ubuntu</td><td>124/124</td><td>130.3s</td><td><code>artifacts/ci/46461363207</code>，arena-ubuntu-latest</td></tr>
+<tr style="--i:5"><td>GitHub Actions · Windows</td><td>124/124</td><td>407.3s</td><td><code>artifacts/ci/46461363207</code>，arena-windows-latest；16 并发瞬时错误重试一次</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="15" data-total="70"></span></div>
+<div class="notes"><p>同一套 124 项和依赖锁，在<strong>五类环境</strong>里复跑：Windows 本机、Debian 容器（非 root）、离线 compose、kind 单节点集群，还有 GitHub Actions 的 Ubuntu 和 Windows 两个 runner。</p><p>六次都是 124/124，失败 0、跳过 0。</p><p>这页的耗时来自当时的复跑记录；最新的 CI 数据在后面 GitHub Actions 那页。</p></div>
+</section>
+
+<section class="slide" data-deck-label="跨环境差异与修正">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">评测方法</p><h2 class="h2">跨环境差异与修正</h2><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>衍生 demo 镜像同步容器化</h3><p>deepagentsjs、omp、oh-my-pi 扩展、jamwil 四项通过</p></div><div class="alert-box warn"><h3>Agent Canvas 在容器内受阻而非失败</h3><p>Agent Canvas 依赖宿主 agent-server / automation，在容器内标为受阻而非失败</p></div><div class="alert-box "><h3>跨环境差异集中在进程模型与端口</h3><p>OpenHands 的 tmux 终端、独立 Mock 的文件可见性与 Windows 动态端口保留区间，均已通过显式配置与 Mock 步进回退修正</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="16" data-total="70"></span></div>
+<div class="notes"><p>跨环境跑下来，差异集中在<strong>进程模型和端口</strong>。</p><p>OpenHands 依赖 tmux 终端、独立 Mock 的文件可见性、Windows 动态端口保留区间，这三个问题都通过显式配置和 Mock 步进回退修掉了。</p><p>衍生 demo 的镜像也同步做了容器化，四项通过；Agent Canvas 因为依赖宿主上的 agent-server 和 automation，在容器里标成<strong>受阻</strong>，不是失败。</p></div>
+</section>
+
+<section class="slide" data-deck-label="GitHub Actions 持续验证（2026-12-01）">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">评测方法</p><h2 class="h2 sm">GitHub Actions 持续验证（2026-12-01）<span class="tag">7 个 job 全绿（含真实模型）</span></h2><p class="lede sm">仓库接入 GitHub Actions（<code>.github/workflows/verify.yml</code>），push 触发双平台单测、衍生 demo、容器镜像、Agent Canvas 全栈与 pi 运行时 smoke 6 个 job；真实模型 smoke 由 <code>workflow_dispatch</code> 单独触发。最终 push run <code>46600332090</code>（commit <code>0a54945</code>）6 个 job 全部通过；随后以 DeepSeek 凭据两次 dispatch：run <code>46602429463</code> 走 Anthropic 兼容端点、run <code>46605698897</code> 走 OpenAI 兼容端点，两次均为 7 个 job（含 <code>real-model-smoke</code>）全部 success。下表取自最新 run <code>46605698897</code>，证据存于 <code>artifacts/ci/46605698897</code>。</p><table class="t sm">
+<colgroup><col style="width:26.00%"><col style="width:16.00%"><col style="width:14.00%"><col style="width:44.00%"></colgroup>
+<thead><tr><th>Job</th><th>结果</th><th>耗时</th><th>关键证据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td><code>arena-ubuntu-latest</code></td><td>124/124</td><td>194s</td><td>Ubuntu runner，完整依赖锁闭包；pytest 119.6s，0 失败 0 跳过</td></tr>
+<tr style="--i:1"><td><code>arena-windows-latest</code></td><td>124/124</td><td>593s</td><td>Windows runner；pytest 300.3s，0 失败 0 跳过，本轮无重试</td></tr>
+<tr style="--i:2"><td><code>container-ubuntu</code></td><td>124/124</td><td>285s</td><td>镜像内非 root 运行，pytest 129.8s，证据经 <code>docker cp</code> 回收</td></tr>
+<tr style="--i:3"><td><code>derivative-windows</code></td><td>4 通过 / 1 受阻</td><td>617s（demo 17.1s）</td><td>deepagentsjs、omp、oh-my-pi 扩展、jamwil 通过；Agent Canvas 由独立 job 覆盖</td></tr>
+<tr style="--i:4"><td><code>agent-canvas-windows</code></td><td>pass</td><td>638s</td><td><code>/</code>、<code>/server_info</code>、<code>/api/settings</code>、<code>/api/automation/health</code> 均 200</td></tr>
+<tr style="--i:5"><td><code>pi-runtime-ubuntu</code></td><td>pass</td><td>74s</td><td>pi 1.7.0 长任务（15 事件 / 6 工具调用 / 6 产物）与 MCP（<code>mcp__corp__crm_get_customer</code>）全链路 smoke</td></tr>
+<tr style="--i:6"><td><code>real-model-smoke</code>（dispatch）</td><td>pass</td><td>14s</td><td>DeepSeek <code>deepseek-flash</code>（<code>api.deepseek.com</code>，OpenAI 兼容），chat 0.92s / tool_call 0.71s 均 200，348+51 tokens；Anthropic 兼容端点此前亦通过</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="17" data-total="70"></span></div>
+<div class="notes"><p>仓库接了 GitHub Actions。push 触发 6 个 job：双平台单测、衍生 demo、容器镜像、Agent Canvas 全栈和 pi 运行时 smoke；真实模型 smoke 单独手动触发。</p><p>最新一次 run 是 46605698897，<strong>7 个 job 全部 success</strong>。真实模型用的是 DeepSeek 的 deepseek-flash，对话 0.92 秒、工具调用 0.71 秒，都返回 200。</p><p>证据都在 artifacts/ci/46605698897 下。</p></div>
+</section>
+
+<section class="slide" data-deck-label="首轮 CI 暴露的环境差异已修复">
+<div class="deck-header"><span class="wp">WP 03 · 评测方法</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">评测方法</p><h2 class="h2">首轮 CI 暴露的环境差异已修复</h2><div class="calls" data-anim="stagger-list"><div class="alert-box danger"><p><span class="ix">01</span>npm 全局 <code>pi</code> shim 冲突</p></div><div class="alert-box danger"><p><span class="ix">02</span>PowerShell 7 不支持 <code>Add-Type -OutputAssembly</code></p></div><div class="alert-box danger"><p><span class="ix">03</span>Windows cp1252 输出编码</p></div><div class="alert-box danger"><p><span class="ix">04</span>probe 输出目录与 <code>taskkill</code> 退出码</p></div><div class="alert-box warn"><p><span class="ix">05</span>Windows 16 并发偶发连接重置，用例改为首次失败后新建会话重试一次，并把首次错误写入证据</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="18" data-total="70"></span></div>
+<div class="notes"><p>首轮 CI 暴露了几个环境差异，都修了：<strong>npm 全局 pi 的 shim 冲突</strong>、PowerShell 7 不支持 Add-Type 的 OutputAssembly、Windows 的 cp1252 编码、probe 输出目录和 taskkill 退出码。</p><p>另外 Windows 上 16 并发偶发连接重置，用例改成了<em>首次失败后新建会话重试一次</em>，并把第一次的错误写进证据。最新这轮 Windows 没有触发重试。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="04 · 架构与能力对比" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 04 · 架构与能力对比</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 04</p><div class="dnum">04</div><h1 class="h1" data-anim="rise-in">架构与能力对比</h1><div class="divider-accent"></div><p class="lede">编排、扩展、MCP 与依赖的结构性差异，加上成熟度和上下文成本。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="19" data-total="70"></span></div>
+<div class="notes"><p>第四章，架构与能力对比。两套 SDK 的<strong>结构性差异</strong>，加上成熟度和上下文成本。</p></div>
+</section>
+
+<section class="slide" data-deck-label="架构对比：八个维度">
+<div class="deck-header"><span class="wp">WP 04 · 架构与能力对比</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">架构与能力对比</p><h2 class="h2 sm">架构对比：八个维度</h2><table class="t md">
+<colgroup><col style="width:15.00%"><col style="width:44.00%"><col style="width:41.00%"></colgroup>
+<thead><tr><th>维度</th><th>Deep Agents 0.7.42</th><th>OpenHands 1.64.1</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>编排模型</td><td>LangGraph 图 + 可组合中间件</td><td>Conversation + 不可变事件流</td></tr>
+<tr style="--i:1"><td>状态与恢复</td><td>checkpointer / thread / store</td><td>事件日志 + persistence_dir</td></tr>
+<tr style="--i:2"><td>扩展机制</td><td>LangChain 工具、中间件、子代理、Skills</td><td>Tool / MCP / TaskToolSet / Skills / 确认策略</td></tr>
+<tr style="--i:3"><td>MCP</td><td>SDK 未内置；以 mcp 2.x Client 适配为 LangChain 工具，4 工具发现/调用成功（官方适配器 0.3.2 与 mcp 2.3 不兼容）</td><td>原生 HTTP MCP，4 工具发现/调用成功</td></tr>
+<tr style="--i:4"><td>执行环境</td><td>可插拔 backend：本地 / 文件系统 / 远程</td><td>LocalWorkspace 与远程、容器工作区</td></tr>
+<tr style="--i:5"><td>多智能体</td><td>内置 task 子代理</td><td>内置 TaskToolSet 子代理</td></tr>
+<tr style="--i:6"><td>服务化</td><td>需自建 API 与流式层</td><td>需自建 API，事件模型可直接外露</td></tr>
+<tr style="--i:7"><td>依赖负担</td><td>较轻，强制 anthropic / google-genai</td><td>较重，browser-use / Playwright / LiteLLM</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="20" data-total="70"></span></div>
+<div class="notes"><p><strong>编排</strong>上 Deep Agents 是 LangGraph 图加可组合中间件，OpenHands 是 Conversation 加不可变事件流。</p><p><strong>MCP</strong> 是最大差异：OpenHands 原生支持，Deep Agents 没有内置，我们是用 mcp 2.x 的 Client 适配成 LangChain 工具，官方适配器 0.3.2 和 mcp 2.3 不兼容。</p><p><strong>依赖</strong>上 Deep Agents 较轻但强制带 anthropic 和 google-genai，OpenHands 更重，带 browser-use、Playwright 和 LiteLLM。</p></div>
+</section>
+
+<section class="slide" data-deck-label="特点、灵活性、拓展性与局限性">
+<div class="deck-header"><span class="wp">WP 04 · 架构与能力对比</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">架构与能力对比</p><h2 class="h2">特点、灵活性、拓展性与局限性</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>特点</h4><p class="lg">Deep Agents 以中间件组合为核心，默认能力密度高；OpenHands 以事件溯源与工作区抽象为核心，状态可回放、执行边界清晰。</p></div><div class="card "><h4>灵活性</h4><p class="lg">Deep Agents 的中间件可替换、可叠加，能改系统提示、模型调用与工具路由；OpenHands 以工具、MCP、策略与工作区扩展。</p></div><div class="card "><h4>拓展性</h4><p class="lg">Deep Agents 在 Python 进程内注册工具最快；OpenHands 用 MCP 将工具外置，可跨进程、跨语言复用。</p></div><div class="card "><h4>局限性</h4><p class="lg">Deep Agents 无原生 MCP，也不内置多租户与 RBAC；OpenHands 依赖重、单步开销高，本地执行无隔离。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="21" data-total="70"></span></div>
+<div class="notes"><p>换四个侧面看。<strong>特点</strong>：Deep Agents 胜在中间件组合，默认能力密度高；OpenHands 胜在事件溯源和工作区抽象，状态可以回放。</p><p><strong>灵活性</strong>：Deep Agents 的中间件能替换、能叠加，可以改系统提示、模型调用和工具路由。</p><p><strong>拓展性</strong>：Python 进程内注册工具 Deep Agents 最快，OpenHands 用 MCP 把工具外置，能跨进程、跨语言复用。</p><p><strong>局限</strong>：Deep Agents 没有原生 MCP，也没有多租户和 RBAC；OpenHands 依赖重、单步开销高，本地执行没有隔离。</p></div>
+</section>
+
+<section class="slide" data-deck-label="L3 成熟度与故障行为">
+<div class="deck-header"><span class="wp">WP 04 · 架构与能力对比</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">架构与能力对比</p><h2 class="h2">L3 成熟度与故障行为</h2><table class="t lg">
+<colgroup><col style="width:18.00%"><col style="width:20.00%"><col style="width:20.00%"><col style="width:42.00%"></colgroup>
+<thead><tr><th>能力</th><th>Deep Agents</th><th>OpenHands</th><th>关键证据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>压缩后约束保真</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td>KEY_CONSTRAINT_42 保留；OpenHands 2 次压缩后仍完成 6/6 文件</td></tr>
+<tr style="--i:1"><td>断点续跑幂等</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td>暂停后续跑，append.log 均为 A/B/C，无重复副作用</td></tr>
+<tr style="--i:2"><td>工具错误语义</td><td><span class="badge b-warn">L2 部分</span></td><td><span class="badge b-good">L3 通过</span></td><td>Deep 静默忽略畸形/未知工具；OpenHands 产生 AgentErrorEvent</td></tr>
+<tr style="--i:3"><td>LLM 5xx / 429</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-warn">L2 部分</span></td><td>Deep 自动重试 1 次后成功；OpenHands 适配层 num_retries=0 时直接失败</td></tr>
+<tr style="--i:4"><td>审计可观测</td><td><span class="badge b-warn">L2 部分</span></td><td><span class="badge b-warn">L2 部分</span></td><td>tool_call/result 100% 配对；HITL 事件均无操作人身份</td></tr>
+<tr style="--i:5"><td>工作区隔离</td><td><span class="badge b-bad">L1 无隔离</span></td><td><span class="badge b-bad">L1 无隔离</span></td><td>本地后端均可写出工作区；隔离需容器或远程工作区</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="22" data-total="70"></span></div>
+<div class="notes"><p>绿章是通过，黄章是部分，红章是无隔离。两家都通过了<strong>压缩后约束保真</strong>和<strong>断点续跑幂等</strong>。</p><p>差异在工具错误语义和 LLM 故障：Deep Agents 对畸形或未知工具<em>静默忽略</em>，但 500 和 429 会自动重试一次；OpenHands 会显式产生 AgentErrorEvent，但适配层没开重试时直接失败。</p><p>两家共同的短板：<strong>审计事件都配对了，但 HITL 事件都没有操作人身份</strong>；本地后端都没有工作区隔离。</p></div>
+</section>
+
+<section class="slide" data-deck-label="同一 6 文件任务的输入 token（Mock 口径）">
+<div class="deck-header"><span class="wp">WP 04 · 架构与能力对比</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">架构与能力对比</p><h2 class="h2">同一 6 文件任务的输入 token（Mock 口径）</h2><div class="split" style="grid-template-columns:7fr 5fr"><div class="card chart-card"><div class="ct">横条越长，发给模型的输入 token 越多（线性刻度）</div><div id="c-token" class="chart" style="height:480px"></div></div><div class="side"><div class="row" style="border-left-color:var(--border)"><span class="nm dim2">运行时</span><span class="vl" style="font-size:15px;color:var(--text-3)">输入 token</span><span class="rt">倍数</span></div><div class="row" style="border-left-color:var(--accent-2)"><span class="nm">Deep Agents</span><span class="vl">872</span><span class="rt">1.0×</span></div><div class="row" style="border-left-color:var(--accent)"><span class="nm">OpenHands</span><span class="vl">29,116</span><span class="rt">33.4×</span></div><div class="row" style="border-left-color:var(--accent-3)"><span class="nm">pi 1.7.0</span><span class="vl">844</span><span class="rt">1.0×</span></div><div class="card top-rule"><h4>怎么读这张图</h4><p>输入 token 含系统提示与工具 schema。OpenHands 的固定开销主要来自默认系统提示与工具集；pi 仅四工具，因而上下文最轻。</p></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="23" data-total="70"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  var el=document.getElementById('c-token'); if(!el||!window.echarts)return;
+  var chart=echarts.init(el,null,{renderer:'svg'});
+  window.__deckECharts.register(chart,function(c){return {
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:function(ps){var p=ps[0];return p.name+'：<b>'+p.value.toLocaleString()+'</b> tokens';}},
+    grid:{left:36,right:130,top:16,bottom:36},
+    xAxis:{type:'value',axisLabel:{color:c['--text-2'],formatter:function(v){return v>=1000?(v/1000)+'k':v;}},splitLine:{lineStyle:{color:c['--border']}}},
+    yAxis:{type:'category',inverse:true,data:['Deep Agents','OpenHands','pi 1.7.0'],axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':16},axisLine:{lineStyle:{color:c['--border']}}},
+    series:[{type:'bar',barWidth:46,itemStyle:{borderRadius:[0,6,6,0]},
+      label:{show:true,position:'right',color:c['--text-1'],'fontSize':18,fontWeight:700,formatter:function(p){return p.value.toLocaleString();}},
+      data:[{value:872,itemStyle:{color:c['--accent-2']}},{value:29116,itemStyle:{color:c['--accent']}},{value:844,itemStyle:{color:c['--accent-3']}}]}]
+  };});
+  window.addEventListener('resize',function(){chart.resize();});
+  document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});
+});
+</script>
+<div class="notes"><p>这是同一份 6 文件任务的<strong>输入 token</strong>。Deep Agents 872、pi 844，OpenHands 是 29,116，差了 <strong>33 倍</strong>。</p><p>输入 token 里包含系统提示和工具 schema，OpenHands 的固定开销主要来自默认系统提示和工具集，pi 只有四个工具所以上下文最轻。</p><p>选型时这是实打实的成本差异。重任务下比例会收窄，但固定开销一直都在。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="05 · 高级特性实测" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 05 · 高级特性实测</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 05</p><div class="dnum">05</div><h1 class="h1" data-anim="rise-in">高级特性实测</h1><div class="divider-accent"></div><p class="lede">任务闭环、子代理、Memory、压缩、续跑、审批、MCP 与故障行为的逐项实测。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="24" data-total="70"></span></div>
+<div class="notes"><p>第五章，高级特性实测。16 项能力<strong>逐项跑过</strong>，再看端到端耗时。</p></div>
+</section>
+
+<section class="slide" data-deck-label="高级特性实测：16 项能力逐项验证（1/2）">
+<div class="deck-header"><span class="wp">WP 05 · 高级特性实测</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">高级特性实测</p><h2 class="h2 sm">高级特性实测：16 项能力逐项验证（1/2）</h2><table class="t md">
+<colgroup><col style="width:17.00%"><col style="width:14.00%"><col style="width:14.00%"><col style="width:55.00%"></colgroup>
+<thead><tr><th>能力</th><th>Deep Agents</th><th>OpenHands</th><th>实测结论</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>任务闭环</td><td class="ok">通过 1.21s</td><td class="ok">通过 9.95s</td><td>4 个文件一致，shell 自检通过</td></tr>
+<tr style="--i:1"><td>子 agent</td><td class="ok">通过</td><td class="ok">通过</td><td>子代理写出 tests/test_todo.py，主上下文仅接收结果</td></tr>
+<tr style="--i:2"><td>Memory</td><td class="ok">通过 1.12s</td><td class="ok">通过 3.34s</td><td>AGENTS.md / MEMORY.md 进入发给模型的系统提示</td></tr>
+<tr style="--i:3"><td>上下文压缩</td><td class="ok">通过 1.02s</td><td class="ok">通过 14.78s</td><td>conversation_history 落盘；Condensation 事件出现</td></tr>
+<tr style="--i:4"><td>长程任务</td><td class="ok">6 步</td><td class="ok">6 步</td><td>暂停后续跑，全部产物落盘</td></tr>
+<tr style="--i:5"><td>中断续跑</td><td class="ok">通过 0.08s</td><td class="ok">通过 3.29s</td><td>SQLite 新连接 / persistence_dir 重载后状态恢复</td></tr>
+<tr style="--i:6"><td>人工审批</td><td class="ok">通过 0.71s</td><td class="ok">通过 7.27s</td><td>批准前无文件，批准后落盘；拒绝路径不落盘</td></tr>
+<tr style="--i:7"><td>超时与审计</td><td class="ok">通过</td><td class="ok">通过</td><td>1s 超时终止；tool_call 与 tool_result 一一配对</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="25" data-total="70"></span></div>
+<div class="notes"><p>16 项高级能力逐个实测，先看前八项。两家<strong>全部通过</strong>，差别主要在耗时：基础任务 Deep Agents 1.21 秒，OpenHands 9.95 秒；上下文压缩 1.02 秒对 14.78 秒。</p><p>几个关键点：子代理写的测试文件只把结果交回主上下文；AGENTS.md 和 MEMORY.md 确实进入了系统提示；人工审批是<strong>批准前无文件、批准后落盘、拒绝不落盘</strong>。</p><p>沙箱两家本地都没有隔离，都能写到工作区外面。</p></div>
+</section>
+
+<section class="slide" data-deck-label="高级特性实测：16 项能力逐项验证（2/2）">
+<div class="deck-header"><span class="wp">WP 05 · 高级特性实测</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">高级特性实测</p><h2 class="h2 sm">高级特性实测：16 项能力逐项验证（2/2）</h2><table class="t md">
+<colgroup><col style="width:17.00%"><col style="width:14.00%"><col style="width:14.00%"><col style="width:55.00%"></colgroup>
+<thead><tr><th>能力</th><th>Deep Agents</th><th>OpenHands</th><th>实测结论</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>Skills</td><td class="ok">通过</td><td class="ok">通过</td><td>SKILL.md 索引注入 / Skill 内容注入</td></tr>
+<tr style="--i:1"><td>沙箱边界</td><td>本地无隔离</td><td>本地无隔离</td><td>两者均可写出工作区外文件；隔离需容器或远程工作区</td></tr>
+<tr style="--i:2"><td>压缩保真</td><td class="ok">通过</td><td class="ok">通过</td><td>关键约束 KEY_CONSTRAINT_42 保留；OpenHands 2 次压缩后 6/6 产物完成</td></tr>
+<tr style="--i:3"><td>续跑幂等</td><td class="ok">通过</td><td class="ok">通过</td><td>暂停后续跑，append.log 均为 A/B/C，无重复副作用</td></tr>
+<tr style="--i:4"><td>MCP 工具接入</td><td class="ok">适配通过</td><td class="ok">原生通过</td><td>4 个企业工具发现/调用；缺参、401/403、500、超时均可用</td></tr>
+<tr style="--i:5"><td>LLM 故障</td><td class="ok">重试成功</td><td>无重试</td><td>Deep 对 500/429 自动重试 1 次；OpenHands num_retries=0 直接失败</td></tr>
+<tr style="--i:6"><td>畸形工具参数</td><td>静默忽略</td><td class="ok">显式报错</td><td>Deep 无 error 事件；OpenHands 产生 AgentErrorEvent</td></tr>
+<tr style="--i:7"><td>Agent swarm</td><td>上层编排</td><td>上层编排</td><td>4 路并行 3.89s 全部完成，SDK 均无 swarm 原语</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="26" data-total="70"></span></div>
+<div class="notes"><p>后八项里有三项要注意。第一，<strong>MCP 工具接入</strong>：Deep Agents 是适配通过，OpenHands 是原生通过，缺参、401/403、500、超时都能正确处理。</p><p>第二，<strong>LLM 故障</strong>：Deep Agents 重试成功，OpenHands 没重试。第三，<strong>畸形工具参数</strong>：Deep Agents 静默忽略，OpenHands 显式报错。</p><p>最后 Agent swarm 两家 SDK 都没有原语，4 路并行是上层编排跑通的。</p></div>
+</section>
+
+<section class="slide" data-deck-label="单任务端到端耗时对比">
+<div class="deck-header"><span class="wp">WP 05 · 高级特性实测</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">高级特性实测</p><h2 class="h2">单任务端到端耗时对比</h2><div class="split" style="grid-template-columns:8fr 4fr"><div class="card chart-card"><div class="ct">端到端耗时（秒），含运行时初始化</div><div id="c-lat" class="chart" style="height:500px"></div></div><div><table class="t xs"><colgroup><col style="width:40%"><col style="width:22%"><col style="width:22%"><col style="width:16%"></colgroup><thead><tr><th>任务</th><th>Deep Agents（s）</th><th>OpenHands（s）</th><th style="text-align:right">倍数</th></tr></thead><tbody><tr style="--i:0"><td>基础任务</td><td>1.21</td><td>9.95</td><td class="ok" style="text-align:right">8.2×</td></tr><tr style="--i:1"><td>Memory</td><td>1.12</td><td>3.34</td><td class="ok" style="text-align:right">3.0×</td></tr><tr style="--i:2"><td>人工审批</td><td>0.71</td><td>7.27</td><td class="ok" style="text-align:right">10.2×</td></tr><tr style="--i:3"><td>跨实例续跑</td><td>0.08</td><td>3.29</td><td class="ok" style="text-align:right">41.1×</td></tr><tr style="--i:4"><td>办公清洗</td><td>1.80</td><td>3.70</td><td class="ok" style="text-align:right">2.1×</td></tr><tr style="--i:5"><td>文件整理</td><td>0.20</td><td>3.40</td><td class="ok" style="text-align:right">17.0×</td></tr><tr style="--i:6"><td>预算分析</td><td>0.50</td><td>3.60</td><td class="ok" style="text-align:right">7.2×</td></tr></tbody></table></div></div><p class="foot">端到端耗时含运行时初始化。OpenHands 的固定开销主要来自会话启动与事件写入，重任务下差距会收窄。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="27" data-total="70"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  var el=document.getElementById('c-lat'); if(!el||!window.echarts)return;
+  var chart=echarts.init(el,null,{renderer:'svg'});
+  var cats=['基础任务','Memory','人工审批','跨实例续跑','办公清洗','文件整理','预算分析'];
+  var deep=[1.21,1.12,0.71,0.08,1.80,0.20,0.50], oh=[9.95,3.34,7.27,3.29,3.70,3.40,3.60];
+  window.__deckECharts.register(chart,function(c){return {
+    color:[c['--accent-2'],c['--accent']],
+    tooltip:{trigger:'axis'},
+    legend:{data:['Deep Agents','OpenHands'],textStyle:{color:c['--text-2']},top:0},
+    grid:{left:56,right:20,top:56,bottom:40},
+    xAxis:{type:'category',data:cats,axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':14},axisLine:{lineStyle:{color:c['--border']}}},
+    yAxis:{type:'value',name:'耗时（s）',nameTextStyle:{color:c['--text-3']},axisLabel:{color:c['--text-2']},splitLine:{lineStyle:{color:c['--border']}}},
+    series:[
+      {name:'Deep Agents',type:'bar',data:deep,barGap:'20%',itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}},
+      {name:'OpenHands',type:'bar',data:oh,itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}}
+    ]
+  };});
+  window.addEventListener('resize',function(){chart.resize();});
+  document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});
+});
+</script>
+<div class="notes"><p>这页是<strong>单任务端到端耗时</strong>，包含运行时初始化。基础任务差 8.2 倍，人工审批 10.2 倍，文件整理 17 倍，跨实例续跑最夸张，41 倍。</p><p>差距主要来自 OpenHands 的<em>会话启动和事件写入</em>，所以任务越轻差距越大，重任务下会收窄。</p><p>如果场景是大量小任务，这个固定开销要认真考虑。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="06 · Web 产品实现" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 06 · Web 产品实现</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 06</p><div class="dnum">06</div><h1 class="h1" data-anim="rise-in">Web 产品实现</h1><div class="divider-accent"></div><p class="lede">FastAPI 单进程 + 两个 Runtime Adapter：统一事件模型与接口职责。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="28" data-total="70"></span></div>
+<div class="notes"><p>第六章，Web 产品实现。讲清楚我们是<strong>怎么把两套 SDK 接进同一个产品</strong>的，以及统一的事件模型。</p></div>
+</section>
+
+<section class="slide" data-deck-label="Web 产品架构与数据流">
+<div class="deck-header"><span class="wp">WP 06 · Web 产品实现</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Web 产品实现</p><h2 class="h2">Web 产品架构与数据流</h2><p class="lede sm">FastAPI 单进程承载 Web 与会话编排。两个 Runtime Adapter 将 SDK 输出归一为同一事件模型，前端只消费 SSE，切换 SDK 不改前端。</p><div class="flow" data-anim="stagger-list"><span class="node">浏览器</span><span class="arr">→</span><span class="node">/api/sessions</span><span class="arr">→</span><span class="node">Runtime Adapter</span><span class="arr">→</span><span class="node">Deep Agents / OpenHands</span><span class="arr">→</span><span class="node">Workspace</span><span class="arr">→</span><span class="node">SSE 事件流</span></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="29" data-total="70"></span></div>
+<div class="notes"><p>Web 产品是 <strong>FastAPI 单进程</strong>，同时承载 Web 和会话编排。</p><p>核心设计是两个 Runtime Adapter，把两套 SDK 的输出归一成同一个事件模型，前端只消费 SSE，<em>切换 SDK 不用改前端</em>。</p><p>数据流是：浏览器调 /api/sessions 创建会话，Adapter 驱动 Deep Agents 或 OpenHands，在工作区里真实执行，再通过 SSE 把事件流推回前端。</p></div>
+</section>
+
+<section class="slide" data-deck-label="接口与职责">
+<div class="deck-header"><span class="wp">WP 06 · Web 产品实现</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Web 产品实现</p><h2 class="h2 sm">接口与职责</h2><table class="t md">
+<colgroup><col style="width:34.00%"><col style="width:66.00%"></colgroup>
+<thead><tr><th>接口</th><th>职责</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>POST /api/sessions</td><td>创建会话、隔离工作区并异步启动</td></tr>
+<tr style="--i:1"><td>GET /api/sessions/{id}/stream</td><td>SSE 推送统一事件流</td></tr>
+<tr style="--i:2"><td>POST /api/sessions/{id}/pause · resume</td><td>暂停与续跑</td></tr>
+<tr style="--i:3"><td>POST /api/sessions/{id}/approve · reject</td><td>人工审批与拒绝</td></tr>
+<tr style="--i:4"><td>GET /api/sessions/{id}/state</td><td>消息、工具调用、todos 与产物列表</td></tr>
+<tr style="--i:5"><td>GET /api/matrix</td><td>能力矩阵</td></tr>
+<tr style="--i:6"><td>GET /chat · POST /api/chat/sessions</td><td>使用模式：多轮 Harness 助手，同一会话续聊并复用工具/场景</td></tr>
+<tr style="--i:7"><td>GET /inbox</td><td>HITL 收件箱：列出 interrupted/paused 会话，展示 interrupt 负载并批准/拒绝</td></tr>
+<tr style="--i:8"><td>POST /api/automation/{platform}</td><td>GitHub issue / Slack event 文本提取为任务并创建会话；GET /api/automation/health 返回本地 webhook 状态</td></tr>
+<tr style="--i:9"><td>GET /api/ecosystem</td><td>读取 <code>artifacts/ecosystem/summary.json</code>，在生态目录旁展示探针证据状态</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="30" data-total="70"></span></div>
+<div class="notes"><p>接口分几组。<strong>会话</strong>：创建、SSE 推流、暂停续跑、批准拒绝、查状态；<strong>/api/matrix</strong> 是能力矩阵。</p><p><strong>使用模式</strong>是多轮 Harness 助手，同一会话续聊并复用工具和场景。<strong>/inbox</strong> 是 HITL 收件箱，列出被打断或暂停的会话，可以批准或拒绝。</p><p><strong>automation</strong> 把 GitHub issue 和 Slack event 的文本提取成任务并创建会话。<strong>/api/ecosystem</strong> 读取探针证据，在生态目录旁边展示状态。</p></div>
+</section>
+
+<section class="slide" data-deck-label="统一事件类型为八种，前端只消费 SSE">
+<div class="deck-header"><span class="wp">WP 06 · Web 产品实现</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Web 产品实现</p><h2 class="h2">统一事件类型为八种，前端只消费 SSE</h2><div class="chips big" data-anim="stagger-list"><span class="chip">status</span><span class="chip">message</span><span class="chip">tool_call</span><span class="chip">tool_result</span><span class="chip">subagent</span><span class="chip">interrupt</span><span class="chip">condense</span><span class="chip">error</span></div><div class="calls" data-anim="stagger-list"><div class="alert-box success"><p>实测双栏同屏完成</p></div><div class="alert-box "><p>客户端不订阅 SSE 时，仅轮询 state 仍可完成 6 步任务</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="31" data-total="70"></span></div>
+<div class="notes"><p>统一事件模型有八种类型：status、message、tool_call、tool_result、subagent、interrupt、condense、error。两套 SDK 的输出都映射到这八种。</p><p>实测做了<strong>双栏同屏</strong>，两个运行时并排跑同一个任务。</p><p>还有一个兜底：客户端就算不订阅 SSE，只轮询 state 接口，<em>也能完成 6 步任务</em>。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="07 · 办公任务与规模验证" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 07</p><div class="dnum">07</div><h1 class="h1" data-anim="rise-in">办公任务与规模验证</h1><div class="divider-accent"></div><p class="lede">办公任务验收、企业工具接入矩阵、并发规模与企业环境边界。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="32" data-total="70"></span></div>
+<div class="notes"><p>第七章，办公任务与规模验证。<strong>真实办公任务能不能干成</strong>，企业工具接得顺不顺，并发和环境边界怎么样。</p></div>
+</section>
+
+<section class="slide" data-deck-label="办公任务验收">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">办公任务与规模验证</p><h2 class="h2">办公任务验收</h2><table class="t xl">
+<colgroup><col style="width:17.00%"><col style="width:12.00%"><col style="width:14.00%"><col style="width:14.00%"><col style="width:43.00%"></colgroup>
+<thead><tr><th>任务</th><th>规模</th><th>Deep Agents</th><th>OpenHands</th><th>验收结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>销售清洗</td><td>500 行</td><td class="ok">1.8s</td><td class="ok">3.7s</td><td>0 空值、0 重复，3 张图，原始表未改</td></tr>
+<tr style="--i:1"><td>文件整理</td><td>20 文件</td><td class="ok">0.2s</td><td class="ok">3.4s</td><td>哈希不丢失，索引 20 行，无外溢文件</td></tr>
+<tr style="--i:2"><td>预算偏差</td><td>72 行</td><td class="ok">0.5s</td><td class="ok">3.6s</td><td>偏差明细 72 行，部门图 1 张，Word 报告</td></tr>
+<tr style="--i:3"><td>预算 PPT</td><td>6 页</td><td class="ok">通过</td><td class="ok">通过</td><td>1 张图表，6 页备注，文件可重新解析</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="33" data-total="70"></span></div>
+<div class="notes"><p>四个办公任务。<strong>销售清洗</strong> 500 行，0 空值、0 重复，出了 3 张图，原始表没被改动。</p><p><strong>文件整理</strong> 20 个文件，哈希不丢，索引 20 行，没有外溢文件。<strong>预算偏差</strong> 72 行，偏差明细、部门图和 Word 报告都生成了。</p><p><strong>预算 PPT</strong> 6 页，1 张图表、6 页备注，文件能重新解析。耗时上 Deep Agents 明显更快。</p></div>
+</section>
+
+<section class="slide" data-deck-label="企业工具接入矩阵">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">办公任务与规模验证</p><h2 class="h2 sm">企业工具接入矩阵</h2><table class="t md">
+<colgroup><col style="width:15.00%"><col style="width:28.00%"><col style="width:14.00%"><col style="width:14.00%"><col style="width:29.00%"></colgroup>
+<thead><tr><th>测试项</th><th>方法</th><th>Deep Agents</th><th>OpenHands</th><th>结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>工具发现</td><td>MCP 暴露 CRM / 工单 / HR / 大结果 4 工具，检查 schema</td><td class="ok">通过</td><td class="ok">通过</td><td>customer_id 必填等 schema 正确</td></tr>
+<tr style="--i:1"><td>缺参</td><td>不传 customer_id 直接调用</td><td class="ok">通过</td><td class="ok">通过</td><td>返回校验错误，进程不崩溃</td></tr>
+<tr style="--i:2"><td>鉴权</td><td>无 token / 缺 hr.read scope</td><td class="ok">401 / 403</td><td class="ok">401 / 403</td><td>错误可读，审计留痕</td></tr>
+<tr style="--i:3"><td>上游 500</td><td>工具内注入 500</td><td class="ok">通过</td><td class="ok">通过</td><td>错误进入工具结果，任务继续</td></tr>
+<tr style="--i:4"><td>超时</td><td>慢工具 + 0.5s 客户端超时</td><td class="ok">可中断</td><td class="ok">可中断</td><td>TimeoutError，不挂死</td></tr>
+<tr style="--i:5"><td>写幂等</td><td>同 Idempotency-Key 连续两次</td><td class="ok">通过</td><td class="ok">通过</td><td>同 ticket_id，仅 1 次写入</td></tr>
+<tr style="--i:6"><td>大结果</td><td>返回 20 万字符</td><td class="ok">通过</td><td class="ok">通过</td><td>无损接收，事件层截断到 1600 字符</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="34" data-total="70"></span></div>
+<div class="notes"><p>企业工具接入矩阵，用 MCP 暴露 CRM、工单、HR 和大结果四个工具。</p><p><strong>工具发现</strong> schema 正确，customer_id 必填这类约束都在。<strong>缺参</strong>返回校验错误，进程不崩。<strong>鉴权</strong>无 token 和缺 scope 都返回 401 或 403，错误可读、审计留痕。</p><p><strong>上游 500</strong> 错误进了工具结果，任务继续。<strong>超时</strong>可以中断，不挂死。<strong>写幂等</strong>同一个 Idempotency-Key 连调两次只写一次。<strong>大结果</strong> 20 万字符无损接收，事件层截断到 1600 字符。</p></div>
+</section>
+
+<section class="slide" data-deck-label="MCP 适配路径说明">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">办公任务与规模验证</p><h2 class="h2">MCP 适配路径说明</h2><div class="calls" data-anim="stagger-list"><div class="alert-box warn"><h3>Deep Agents 主链路的适配方式</h3><p>Deep Agents 主链路因当前环境 mcp 2.3 与 langchain-mcp-adapters 0.3.2 不兼容，改用 mcp 2.x Client 适配为 LangChain 工具</p></div><div class="alert-box success"><h3>生态探针改用官方 adapter</h3><p>生态探针另建独立 venv，把 mcp 固定到 1.30 后已用官方 adapter 直接拉取并调用同一套 corp MCP 工具，工具契约保持一致</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="35" data-total="70"></span></div>
+<div class="notes"><p>这里补一个重要细节。Deep Agents 的<strong>主链路</strong>当时因为 mcp 2.3 和 langchain-mcp-adapters 0.3.2 不兼容，我们改用 mcp 2.x 的 Client 适配成 LangChain 工具。</p><p>后来生态探针另建了一个独立 venv，把 mcp 固定到 1.30，用<em>官方 adapter</em> 直接拉取并调用了同一套 corp MCP 工具，工具契约保持一致。</p><p>所以结论是：官方路径可用，但<strong>版本矩阵要固定</strong>。</p></div>
+</section>
+
+<section class="slide" data-deck-label="非功能与规模：并发曲线">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">办公任务与规模验证</p><h2 class="h2">非功能与规模：并发曲线</h2><div class="split" style="grid-template-columns:5fr 7fr"><div><table class="t xs">
+<colgroup><col style="width:12.00%"><col style="width:17.60%"><col style="width:17.60%"><col style="width:17.60%"><col style="width:17.60%"><col style="width:17.60%"></colgroup>
+<thead><tr><th>并发</th><th>Deep 吞吐</th><th>Deep P50</th><th>OpenHands 吞吐</th><th>OpenHands P50</th><th>峰值 RSS（OH）</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>1 路</td><td>3.57 /s</td><td>0.28s</td><td>1.08 /s</td><td>0.93s</td><td>363MB</td></tr>
+<tr style="--i:1"><td>4 路</td><td>8.16 /s</td><td>0.49s</td><td>3.25 /s</td><td>1.12s</td><td>368MB</td></tr>
+<tr style="--i:2"><td>8 路</td><td>10.53 /s</td><td>0.69s</td><td>4.08 /s</td><td>1.84s</td><td>375MB</td></tr>
+<tr style="--i:3"><td>16 路</td><td>10.53 /s</td><td>1.35s</td><td>3.85 /s</td><td>4.04s</td><td>385MB</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>Deep Agents 在 8 路后吞吐触顶，P50 随并发上升；OpenHands 在 16 路出现吞吐回落，P50 约为 1 路的 4 倍。测试为本机单进程 Mock，绝对值不代表生产容量。</p></div></div></div><div class="side"><div class="card chart-card"><div class="ct">吞吐（/s）随并发变化</div><div id="c-thr" class="chart" style="height:236px"></div></div><div class="card chart-card"><div class="ct">P50 时延（s）随并发变化</div><div id="c-p50" class="chart" style="height:236px"></div></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="36" data-total="70"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  if(!window.echarts)return;
+  function mk(id,deep,oh,unit,dp,tp){
+    var el=document.getElementById(id); if(!el)return;
+    var chart=echarts.init(el,null,{renderer:'svg'});
+    window.__deckECharts.register(chart,function(c){return {
+      color:[c['--accent-2'],c['--accent']],
+      tooltip:{trigger:'axis'},
+      legend:{data:['Deep Agents','OpenHands'],textStyle:{color:c['--text-2'],'fontSize':13},top:0,itemWidth:16,itemHeight:8},
+      grid:{left:52,right:16,top:44,bottom:30},
+      xAxis:{type:'category',data:['1 路','4 路','8 路','16 路'],axisTick:{show:false},boundaryGap:false,axisLabel:{color:c['--text-1'],'fontSize':13},axisLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'value',name:unit,nameTextStyle:{color:c['--text-3']},axisLabel:{color:c['--text-2']},splitLine:{lineStyle:{color:c['--border']}}},
+      series:[
+        {name:'Deep Agents',type:'line',data:deep,symbolSize:9,lineStyle:{width:3},label:{show:true,position:dp,color:c['--text-1'],'fontSize':13,fontWeight:600}},
+        {name:'OpenHands',type:'line',data:oh,symbol:'rect',symbolSize:9,lineStyle:{width:3,type:'dashed'},label:{show:true,position:tp,color:c['--text-2'],'fontSize':13}}
+      ]};});
+    window.addEventListener('resize',function(){chart.resize();});
+    document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});
+  }
+  mk('c-thr',[3.57,8.16,10.53,10.53],[1.08,3.25,4.08,3.85],'吞吐（/s）','top','bottom');
+  mk('c-p50',[0.28,0.49,0.69,1.35],[0.93,1.12,1.84,4.04],'P50（s）','bottom','top');
+});
+</script>
+<div class="notes"><p>并发曲线。Deep Agents 在 <strong>8 路之后吞吐触顶</strong>，10.53 每秒，P50 随并发从 0.28 秒升到 1.35 秒。</p><p>OpenHands 在 16 路出现<em>吞吐回落</em>，P50 从 0.93 秒升到 4.04 秒，大约是 1 路的 4 倍，峰值内存 385MB。</p><p>注意这是本机单进程 Mock 的结果，绝对值不代表生产容量，看的是<strong>趋势</strong>。</p></div>
+</section>
+
+<section class="slide" data-deck-label="稳定性与端到端耗时">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">办公任务与规模验证</p><h2 class="h2">稳定性与端到端耗时</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>稳定性（6 轮）</h4><p class="lg">Deep Agents 6/6，均值 0.26s；OpenHands 6/6，均值 1.46s。两套运行时在本机均无偶发失败。</p></div><div class="card "><h4>同一 6 文件任务端到端</h4><p class="lg">Deep Agents 272ms，OpenHands 1,193ms；差距主要来自会话启动、事件写入与更大的默认上下文。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="37" data-total="70"></span></div>
+<div class="notes"><p>两张卡补充稳定性和端到端。<strong>稳定性</strong>跑了 6 轮，两家都是 6/6，Deep Agents 均值 0.26 秒，OpenHands 1.46 秒，本机没有偶发失败。</p><p><strong>同一 6 文件任务</strong>端到端 Deep Agents 272 毫秒，OpenHands 1,193 毫秒，差距还是来自会话启动、事件写入和更大的默认上下文。</p></div>
+</section>
+
+<section class="slide" data-deck-label="企业环境边界">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">办公任务与规模验证</p><h2 class="h2">企业环境边界</h2><table class="t lg">
+<colgroup><col style="width:17.00%"><col style="width:30.00%"><col style="width:53.00%"></colgroup>
+<thead><tr><th>检查项</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>无外联</td><td>拦截非 loopback socket，运行 6 文件任务</td><td>两家均 0 次外联；pi <code>--offline</code> + 死代理仍成功</td></tr>
+<tr style="--i:1"><td>审计配对</td><td>事件导出 JSONL，校验 seq 与 tool_call/result</td><td>配对率 100%，seq 单调，事件均含时间戳</td></tr>
+<tr style="--i:2"><td>静态数据</td><td>检查 SQLite 检查点与 persistence_dir</td><td>两家均为明文落盘；需磁盘加密与留存策略</td></tr>
+<tr style="--i:3"><td>HITL 身份</td><td>检查 interrupt / confirmation 事件</td><td>均无 actor/user 字段；需网关层补齐并签名</td></tr>
+<tr style="--i:4"><td>pi 工作区隔离</td><td>在 workspace 外写文件</td><td>写入成功，无路径沙箱；隔离需 OS 或容器边界</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="38" data-total="70"></span></div>
+<div class="notes"><p>企业环境边界五项检查。<strong>无外联</strong>：拦截非 loopback 的 socket 后两家都是 0 次外联，pi 加 --offline 和死代理也能成功。</p><p><strong>审计配对</strong>：tool_call 和 tool_result 配对率 100%，seq 单调，事件都有时间戳。<strong>静态数据</strong>：两家的检查点和 persistence_dir 都是<em>明文落盘</em>，需要磁盘加密和留存策略。</p><p><strong>HITL 身份</strong>：interrupt 和 confirmation 事件都没有 actor 字段，要在网关层补齐并签名。<strong>pi 工作区</strong>：工作区外写入成功，没有路径沙箱。</p></div>
+</section>
+
+<section class="slide" data-deck-label="扩展方式">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">办公任务与规模验证</p><h2 class="h2">扩展方式</h2><table class="t xl">
+<colgroup><col style="width:18.00%"><col style="width:41.00%"><col style="width:41.00%"></colgroup>
+<thead><tr><th>扩展方式</th><th>Deep Agents</th><th>OpenHands</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>自定义工具</td><td>LangChain 工具，代码内注册，改动最小</td><td>Tool 或 MCP，两条路径</td></tr>
+<tr style="--i:1"><td>MCP</td><td>无原生支持，需适配器或隔离环境</td><td>原生客户端，实测 3 次 HTTP 调用成功</td></tr>
+<tr style="--i:2"><td>复用边界</td><td>Python import，进程内共享</td><td>独立 MCP 服务，跨进程、跨语言</td></tr>
+<tr style="--i:3"><td>接入成本</td><td>低</td><td>中，需维护服务与连接配置</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="39" data-total="70"></span></div>
+<div class="notes"><p>扩展方式上，<strong>自定义工具</strong> Deep Agents 用 LangChain 工具在代码里注册，改动最小；OpenHands 有 Tool 和 MCP 两条路。</p><p><strong>MCP</strong> Deep Agents 没有原生支持，要适配器或隔离环境；OpenHands 原生客户端，实测 3 次 HTTP 调用成功。</p><p><strong>复用边界</strong>是 Python import 进程内共享，对比独立 MCP 服务跨进程、跨语言。所以接入成本一低一中。</p></div>
+</section>
+
+<section class="slide" data-deck-label="验证构成（124 项）">
+<div class="deck-header"><span class="wp">WP 07 · 办公任务与规模验证</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">办公任务与规模验证</p><h2 class="h2">验证构成（124 项）</h2><div class="stackbar tall"><span class="seg" style="--w:14.5%;--i:1;background:var(--series-1)"></span><span class="seg" style="--w:4.8%;--i:2;background:var(--series-2)"></span><span class="seg" style="--w:6.5%;--i:3;background:var(--series-3)"></span><span class="seg" style="--w:40.3%;--i:4;background:var(--series-4)"></span><span class="seg" style="--w:2.4%;--i:5;background:var(--series-5)"></span><span class="seg" style="--w:0.8%;--i:6;background:var(--series-6)"></span><span class="seg" style="--w:30.7%;--i:7;background:var(--series-7)"></span></div><div class="stacklegend big"><span><i style="background:var(--series-1)"></i>能力与特性 18</span><span><i style="background:var(--series-2)"></i>P0 治理 6</span><span><i style="background:var(--series-3)"></i>办公任务 8</span><span><i style="background:var(--series-4)"></i>场景集 50</span><span><i style="background:var(--series-5)"></i>补充覆盖 3</span><span><i style="background:var(--series-6)"></i>并发 1</span><span><i style="background:var(--series-7)"></i>新增 38（工具 11 / 故障 10 / 成熟度 4 / 非功能 3 / 边界 7 / pi 3）</span></div><p class="foot">50 例场景集按任务族拆分：清洗 17、整理 17、预算 16，使用不同种子、行数与文件数。16 路并发（8 + 8）9.29s 完成；OpenHands 16 路峰值 RSS 385MB，Deep Agents 203MB。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="40" data-total="70"></span></div>
+<div class="notes"><p>124 项的构成：能力与特性 18、P0 治理 6、办公任务 8、<strong>场景集 50</strong>、补充覆盖 3、并发 1、新增 38。</p><p>50 例场景集按任务族拆成清洗 17、整理 17、预算 16，用的是不同种子、行数和文件数。16 路并发是 8 加 8，9.29 秒完成；峰值内存 OpenHands 385MB，Deep Agents 203MB。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="08 · 衍生与分支生态" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 08</p><div class="dnum">08</div><h1 class="h1" data-anim="rise-in">衍生与分支生态</h1><div class="divider-accent"></div><p class="lede">44 项生态盘点、21 项探针、16 个衍生 Demo、外部资源清单与企业接入判断。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="41" data-total="70"></span></div>
+<div class="notes"><p>第八章，衍生与分支生态。这是<strong>内容最多的一章</strong>：生态地图、Demo 实测、关键发现、外部资源清单和企业接入判断。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态全景：三个方向、三条标准">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">生态全景：三个方向、三条标准</h2><p class="lede sm">三个 SDK 都有活跃的衍生与分支产品，但形态差异明显：pi 的衍生集中在<strong>工具密度与编排能力</strong>，Deep Agents 的衍生集中在<strong>语言移植与产品化入口</strong>，OpenHands 的衍生集中在<strong>控制平面、评测与模型层</strong>。</p><div class="grid g3" data-anim="stagger-list"><div class="card "><h4>pi 系</h4><p class="lg">衍生集中在<strong>工具密度与编排能力</strong></p></div><div class="card "><h4>Deep Agents 系</h4><p class="lg">衍生集中在<strong>语言移植与产品化入口</strong></p></div><div class="card "><h4>OpenHands 系</h4><p class="lg">衍生集中在<strong>控制平面、评测与模型层</strong></p></div></div><p class="eyebrow" style="margin-top:26px">按三条标准筛选</p><div class="chips" data-anim="stagger-list"><span class="chip">是否改变 runtime 行为</span><span class="chip">是否增加企业可复用能力</span><span class="chip">能否本机离线复现</span></div><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>并对可运行项逐一搭建 demo；同时补上 pi 的内核包与另两家的平台层生态。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="42" data-total="70"></span></div>
+<div class="notes"><p>先看方向：三个 SDK 都有活跃的衍生品，但形态差很多。<strong>pi 系</strong>集中在工具密度和编排能力，<strong>Deep Agents 系</strong>是语言移植和产品化入口，<strong>OpenHands 系</strong>是控制平面、评测和模型层。</p><p>筛选标准三条：是否改变 runtime 行为、是否增加企业可复用能力、能否本机离线复现。可运行的都搭了 demo，另外补了 pi 的内核包和另外两家的平台层。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态盘点：五个数字">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">衍生与分支生态</p><h2 class="h2">生态盘点：五个数字</h2><div class="kpi-grid" style="grid-template-columns:repeat(5,1fr)" data-anim="fade-up"><div class="kpi"><div class="v"><span class="counter" data-to="44">44</span></div><div class="l">生态项盘点（移除 3 项官方不推荐）</div></div><div class="kpi hot"><div class="v"><span class="counter" data-to="21">21</span></div><div class="l">本机生态探针</div></div><div class="kpi hot"><div class="v"><span class="counter" data-to="21">21</span></div><div class="l">探针通过</div></div><div class="kpi"><div class="v">0 / 0</div><div class="l">部分验证 / 环境受阻</div></div><div class="kpi"><div class="v"><span class="counter" data-to="12">12</span></div><div class="l">需外部资源（可申请）</div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="43" data-total="70"></span></div>
+<div class="notes"><p>五个数字：<strong>44 项</strong>生态盘点，已经移除了 3 项官方不推荐的；<strong>21 项</strong>建了本机探针，21 项全部通过，部分验证和环境受阻都是 0；还有 <strong>12 项</strong>需要外部资源，单独列成了可以向带教老师申请的清单。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态地图（1/4）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">生态地图（1/4）</h2><table class="t sm">
+<colgroup><col style="width:21.00%"><col style="width:15.00%"><col style="width:8.00%"><col style="width:40.00%"><col style="width:16.00%"></colgroup>
+<thead><tr><th>产品</th><th>关系</th><th>许可</th><th>能力增量 / 定位</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">pi 系</td></tr>
+<tr style="--i:1"><td>pi 1.7.0（基线）</td><td>上游</td><td>MIT</td><td>read/bash/edit/write 四工具、Extensions、RPC/SDK、models.json</td><td class="ok">已用于主测试</td></tr>
+<tr style="--i:2"><td><code>@earendil-works/pi-ai</code></td><td>pi 内核包</td><td>MIT</td><td>统一 30+ provider 的 LLM API，含流式、工具调用、成本跟踪与模型注册表</td><td class="ok">探针通过：自定义 provider + 补全</td></tr>
+<tr style="--i:3"><td><code>@earendil-works/pi-agent-core</code></td><td>pi 内核包</td><td>MIT</td><td>有状态 Agent 循环、工具执行、事件流、并行/顺序工具与 hook，可脱离 CLI 复用</td><td class="ok">探针通过：Agent + streamSimple</td></tr>
+<tr style="--i:4"><td><code>@earendil-works/pi-tui</code> / <code>pi-web-ui</code></td><td>pi UI 包</td><td>MIT</td><td>终端差分渲染 UI / Web 聊天组件</td><td class="ok">探针通过：文本渲染 + Vite 构建</td></tr>
+<tr style="--i:5"><td><code>@earendil-works/pi-mom</code> / <code>pi-pods</code></td><td>pi 周边应用</td><td>MIT</td><td>Slack 机器人 / GPU pod 上的 vLLM 管理</td><td>需 Slack 工作区 / GPU，列入外部清单</td></tr>
+<tr style="--i:6"><td>Pi 1.0+ 原生 MCP</td><td>协议能力</td><td>MIT</td><td><code>~/.pi/agent/mcp.json</code>、<code>.pi/mcp.json</code>、<code>/mcp</code>，以 Codemode / direct 方式暴露工具</td><td class="ok">探针通过：<code>mcp.json</code> + <code>builtin:mcp</code> 真实调用 <code>crm_get_customer</code></td></tr>
+<tr style="--i:7"><td>Skills / AGENTS.md / SYSTEM.md</td><td>配置与能力包</td><td>MIT</td><td>目录级 <code>SKILL.md</code>、分层指令、prompt templates、themes</td><td class="ok">探针通过：<code>SKILL.md</code> 名称与描述进入系统提示并被模型读取</td></tr>
+<tr style="--i:8"><td><code>pi-mcp-extension</code></td><td>MCP 扩展</td><td>MIT</td><td>多传输、OAuth 2.1、工具刷新、健康检查；Pi 1.0+ 原生 MCP 可替代</td><td class="ok">探针通过：调用 corp MCP <code>crm_get_customer</code></td></tr>
+<tr style="--i:9"><td><code>@herbertgao/pi-extensions</code> 等</td><td>扩展聚合</td><td>MIT</td><td>pi-web-access、pi-subagents、pi-cc-extensions、sol-pi、resume-from 等长尾扩展</td><td class="ok">探针通过：26 扩展 / 4 skills 可加载</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="44" data-total="70"></span></div>
+<div class="notes"><p>生态地图先看 pi 系的前半段。基线 pi 1.7.0 是四个工具加 Extensions、RPC/SDK 和 models.json。</p><p>真正值得接的是<strong>内核包</strong>：pi-ai 管 30 多家 provider 的模型 API，pi-agent-core 是有状态的 Agent 循环，可以脱离 CLI 复用；pi-tui 和 pi-web-ui 也都通过了探针。pi-mom 和 pi-pods 需要 Slack 或 GPU，列入外部清单。</p><p>Pi 1.0 以后有<strong>原生 MCP</strong>，探针用 mcp.json 加 builtin:mcp 真实调到了 crm_get_customer；Skills 也通过了，SKILL.md 的名称和描述进了系统提示。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态地图（2/4）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">生态地图（2/4）</h2><table class="t sm">
+<colgroup><col style="width:21.00%"><col style="width:15.00%"><col style="width:8.00%"><col style="width:40.00%"><col style="width:16.00%"></colgroup>
+<thead><tr><th>产品</th><th>关系</th><th>许可</th><th>能力增量 / 定位</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td><code>pi-codes</code></td><td>第三方 Rust SDK</td><td>Apache-2.0</td><td>解析 <code>--mode json</code> 事件流与 <code>--mode rpc</code> 协议，带 Tokio RPC 客户端</td><td class="ok">探针通过：WSL rust 1.100.1 编译，GetState + Bash RPC 往返</td></tr>
+<tr style="--i:1"><td><code>pi-share-hf</code></td><td>会话共享</td><td>开源</td><td>把脱敏会话轨迹发布到 Hugging Face，用于评测与训练数据</td><td>需 HF 账号与脱敏审查，列入外部清单</td></tr>
+<tr style="--i:2"><td>MiniMax Code</td><td>下游产品</td><td>商业</td><td>基于 pi 组件构建的编码产品</td><td>仅定位</td></tr>
+<tr style="--i:3"><td>@oh-my-pi/pi-coding-agent 19.3.0</td><td>功能增强 fork</td><td>MIT</td><td>工具增至 11 个：新增 eval、glob、grep、task、wait、todo、web_search 等</td><td class="ok">Demo 通过</td></tr>
+<tr style="--i:4"><td>oh-my-pi 0.2.0</td><td>pi 扩展包</td><td>MIT</td><td>注入 orchestrator 提示，新增 delegate/subagent、interactive_bash、look_at，工具 4→10</td><td class="ok">Demo 通过</td></tr>
+<tr style="--i:5"><td>@jamwil/pi-coding-agent 1.6.0</td><td>隐私加固 fork</td><td>MIT</td><td>关闭遥测、分享与模型目录刷新，保留四工具</td><td class="ok">Demo 通过（死代理）</td></tr>
+<tr style="--i:6"><td>OpenClaw</td><td>下游产品（非 fork）</td><td>开源</td><td>多通道接入与规模化部署，体量与 onboarding 成本更高</td><td>仅定位调研</td></tr>
+<tr style="--i:7"><td>pi_agent_rust</td><td>语言移植</td><td>开源</td><td>Rust 运行时与工具循环，生态早期</td><td class="ok">探针通过：WSL rust 1.100.1 编译 0.8.0 并完成 headless 任务</td></tr>
+<tr style="--i:8"><td>Pi Durable</td><td>实验性持久化</td><td>开源</td><td>durable 执行与持久化会话，接口未稳定</td><td class="ok">探针通过：submit/wait/commit</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="45" data-total="70"></span></div>
+<div class="notes"><p>pi 系后半段。pi-codes 是第三方的 Rust SDK，探针在 WSL 的 Rust 1.100.1 下编译，GetState 和 Bash 的 RPC 往返成功；pi-share-hf 需要 HF 账号；MiniMax Code 和 OpenClaw 只做定位。</p><p><strong>oh-my-pi</strong> 把工具加到 11 个，它的扩展包加到 10 个；jamwil 是隐私加固 fork。</p><p>pi_agent_rust 用 0.8.0 完成了 headless 任务，Pi Durable 的 submit、wait、commit 也通过了。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态地图（3/4）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">生态地图（3/4）</h2><table class="t sm">
+<colgroup><col style="width:21.00%"><col style="width:15.00%"><col style="width:8.00%"><col style="width:40.00%"><col style="width:16.00%"></colgroup>
+<thead><tr><th>产品</th><th>关系</th><th>许可</th><th>能力增量 / 定位</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">Deep Agents 系</td></tr>
+<tr style="--i:1"><td>deepagentsjs 1.17.1</td><td>官方 TypeScript 移植</td><td>MIT</td><td>createDeepAgent + 中间件模型在 Node 侧复现，45 个 npm 包</td><td class="ok">Demo 通过</td></tr>
+<tr style="--i:2"><td>Deep Agents Code（dcode）</td><td>官方终端 agent</td><td>MIT</td><td>基于 SDK 的 CLI 形态，官方主推 Linux/WSL</td><td class="ok">探针通过：CLI/doctor + headless 任务（关闭 Responses API）</td></tr>
+<tr style="--i:3"><td>deepagents-ui</td><td>官方 UI 示例</td><td>MIT</td><td>Next.js 前端，需 LangGraph deployment 或 langgraph dev</td><td>需外部 deployment；以 Studio + Arena 控制台替代</td></tr>
+<tr style="--i:4"><td>deepagents-quickstarts</td><td>官方示例集</td><td>MIT</td><td>Notebook 与快速上手，用于验证 API 用法</td><td class="ok">探针通过：create_deep_agent</td></tr>
+<tr style="--i:5"><td>Managed Deep Agents</td><td>托管 harness</td><td>商业</td><td>LangSmith 托管：调度、子代理、虚拟文件系统、长期记忆</td><td>需 LangSmith 账号，列入外部清单</td></tr>
+<tr style="--i:6"><td>LangSmith Deployment（原 LangGraph Platform）</td><td>部署平台</td><td>商业 / 部分自托管</td><td>LangGraph Server、Studio、CLI/SDK；Self-Hosted Lite、Cloud SaaS、BYOC、Self-Hosted Enterprise</td><td>需 plan / 自托管许可，列入外部清单</td></tr>
+<tr style="--i:7"><td>LangGraph Server / Studio</td><td>运行时与调试</td><td>MIT / 商业</td><td>流式、HITL、线程/助手管理、时间旅行调试、数据集实验</td><td class="ok">探针通过：langgraph dev + <code>/runs/wait</code></td></tr>
+<tr style="--i:8"><td>Agent Inbox</td><td>HITL UI</td><td>MIT</td><td>Accept / Edit / Respond / Ignore 四种人工介入动作</td><td class="ok">Arena <code>/inbox</code> 已验证批准闭环</td></tr>
+<tr style="--i:9"><td>LangChain integrations / MCP adapter</td><td>工具与模型接入</td><td>MIT</td><td>模型、工具、向量库、检索器；MCP 适配器需固定版本矩阵</td><td class="ok">探针通过：mcp-adapters 0.3.2 + mcp 1.30</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="46" data-total="70"></span></div>
+<div class="notes"><p>Deep Agents 系：deepagentsjs 是官方 TypeScript 移植，45 个 npm 包，Demo 通过；dcode 是官方终端 agent，headless 要关掉 Responses API。</p><p>deepagents-ui 要 LangGraph deployment，本地用 Studio 加 Arena 控制台替代。Managed Deep Agents 和 LangSmith Deployment 是<strong>商业托管</strong>，需要账号或许可。</p><p>LangGraph Server 和 Studio、Agent Inbox、LangChain 的 MCP adapter 都通过了探针。</p></div>
+</section>
+
+<section class="slide" data-deck-label="生态地图（4/4）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">生态地图（4/4）</h2><table class="t sm">
+<colgroup><col style="width:21.00%"><col style="width:15.00%"><col style="width:8.00%"><col style="width:40.00%"><col style="width:16.00%"></colgroup>
+<thead><tr><th>产品</th><th>关系</th><th>许可</th><th>能力增量 / 定位</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">OpenHands 系</td></tr>
+<tr style="--i:1"><td>software-agent-sdk 1.64.1（基线）</td><td>核心 SDK</td><td>MIT</td><td>事件溯源、MCP、Workspace 抽象与可选隔离</td><td class="ok">已用于主测试</td></tr>
+<tr style="--i:2"><td>@openhands/agent-canvas 1.46.0</td><td>自托管控制中心</td><td>MIT</td><td>通过 ACP 统一驱动 OpenHands、Claude Code、Codex、Gemini、Pi、OpenCode，含 UI 与 automation</td><td class="ok">Demo 通过</td></tr>
+<tr style="--i:3"><td>OpenHands Benchmarks</td><td>官方评测套件</td><td>MIT</td><td>SWE-bench 等基准与评测脚手架</td><td class="warn">本地 mini-bench 4/4；完整 SWE-bench 需 Docker + 数据集</td></tr>
+<tr style="--i:4"><td>OpenHands LM 32B</td><td>官方模型</td><td>权重许可</td><td>Qwen Coder 2.5 32B 微调，SWE-bench Verified 37.2%，128K 上下文，单卡 3090 可跑</td><td>需约 24GB 显存，列入外部清单</td></tr>
+<tr style="--i:5"><td>OpenHands Cloud</td><td>托管 SaaS</td><td>商业</td><td>GitHub issue/PR、语音/移动端、并行 agent</td><td>需账号，列入外部清单</td></tr>
+<tr style="--i:6"><td>OpenHands Enterprise</td><td>自托管企业版</td><td>商业</td><td>Enterprise Server、Runtime API、Automation、Agent Canvas、Skills Marketplace、持久记忆、MCP、类型化 Agent Server OpenAPI / TS client</td><td>需企业许可，列入外部清单</td></tr>
+<tr style="--i:7"><td>Runtime API</td><td>运行时服务</td><td>MIT</td><td>Docker/K8s 沙箱、沙箱状态与失败原因，可独立接入</td><td class="ok">探针通过：WSL Docker <code>--network none</code> 隔离执行</td></tr>
+<tr style="--i:8"><td>Automation</td><td>自动化服务</td><td>MIT</td><td>Slack/GitHub/Linear 触发、定时任务、Webhook</td><td class="warn">本地 webhook 通过；真实应用需账号</td></tr>
+<tr style="--i:9"><td>Agent Server</td><td>服务端</td><td>MIT</td><td>类型化 OpenAPI、MCP 设置 CRUD、插件 API</td><td class="ok">探针通过：159 条 OpenAPI 路径</td></tr>
+<tr style="--i:10"><td>Skills Marketplace / plugins</td><td>能力市场</td><td>MIT / 商业</td><td>microagent 已改名 skills，可注册与自动加载</td><td class="ok">探针通过：<code>.openhands/skills</code> 加载/触发</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="47" data-total="70"></span></div>
+<div class="notes"><p>OpenHands 系：基线是 software-agent-sdk。<strong>Agent Canvas</strong> 是自托管控制中心，用 ACP 统一驱动六家 agent。</p><p>Benchmarks 和 LM 32B 偏评测和模型层，后者要 24GB 显存。Cloud 和 Enterprise 是商业托管。</p><p>Runtime API 在 WSL Docker 里做了 network none 的隔离执行，Automation 本地 webhook 通过，Agent Server 有 159 条 OpenAPI 路径，Skills Marketplace 也通过了。</p></div>
+</section>
+
+<section class="slide" data-deck-label="官方不推荐项移除说明">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2">官方不推荐项移除说明</h2><p class="lede">控制台生态目录由 47 项收敛为 44 项。以下 3 项按官方定位与维护状态移出，不再作为接入候选，也不参与“可实现但未实现”的统计：</p><table class="t xl">
+<colgroup><col style="width:24.00%"><col style="width:76.00%"></colgroup>
+<thead><tr><th>移除项</th><th>移除理由</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td><code>@geraschenko/pi-coding-agent</code></td><td>非官方定制 fork，面向下游项目的私有需求，官方不推荐用它替代上游 pi；版本通常滞后，且没有上游的安全修复承诺。企业接入应锁定上游 <code>@earendil-works/pi-coding-agent</code> 或受控 fork。</td></tr>
+<tr style="--i:1"><td>LangServe</td><td>LangChain 官方已把新项目引导到 LangSmith Deployment / LangGraph Server；LangServe 属于旧的“Agent 转 Web API”方案，不在当前推荐路径上。</td></tr>
+<tr style="--i:2"><td>OpenHands CLI</td><td>功能已并入 Agent Canvas，官方入口转向基于 ACP 的控制中心；旧 CLI 不再积极维护，保留会造成双入口与行为漂移。</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="48" data-total="70"></span></div>
+<div class="notes"><p>控制台生态目录从 47 项收敛到 44 项，移掉三项。</p><p><strong>@geraschenko 的 fork</strong>是非官方定制，版本滞后、没有上游的安全修复承诺。<strong>LangServe</strong>是旧的 Agent 转 Web API 方案，官方已经把新项目引导到 LangSmith Deployment 和 LangGraph Server。</p><p><strong>OpenHands CLI</strong>功能并入了 Agent Canvas，旧 CLI 不再积极维护，留着会有双入口和行为漂移。这三项不再作为接入候选。</p></div>
+</section>
+
+<section class="slide" data-deck-label="需外部资源 / 账号 / GPU / 许可清单（1/2）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">需外部资源 / 账号 / GPU / 许可清单（1/2）</h2><p class="lede">以下 12 项在本地只能验证到接口、替代路径或本地实现，需要先向带教老师确认可申请的资源，再决定是否推进；其中真实模型模式已用现有 DeepSeek Key 完成本地与 CI 的基础 smoke，多模型与更大规模评估仍需额外预算。</p><table class="t md">
+<colgroup><col style="width:13.00%"><col style="width:22.00%"><col style="width:27.00%"><col style="width:38.00%"></colgroup>
+<thead><tr><th>类别</th><th>项目</th><th>需要的资源 / 许可</th><th>申请后可验证的能力</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>账号与托管</td><td>Managed Deep Agents</td><td>LangSmith 账号与付费 plan</td><td>托管调度、子代理、虚拟文件系统、长期记忆</td></tr>
+<tr style="--i:1"><td>账号与托管</td><td>LangSmith Deployment</td><td>Cloud 账号，或 BYOC / Self-Hosted 许可</td><td>LangGraph Server 部署、流式、HITL、Studio 数据集实验</td></tr>
+<tr style="--i:2"><td>账号与托管</td><td>OpenHands Cloud</td><td>SaaS 账号与额度</td><td>GitHub issue/PR、语音/移动端入口、并行 agent</td></tr>
+<tr style="--i:3"><td>账号与托管</td><td>OpenHands Enterprise</td><td>企业许可 + Helm / K8s 集群</td><td>企业权限、Runtime API、Automation、持久记忆</td></tr>
+<tr style="--i:4"><td>消息与协作</td><td>pi-mom</td><td>Slack 工作区 + Bot Token</td><td>Slack 消息入口与多轮委托</td></tr>
+<tr style="--i:5"><td>GPU 与模型</td><td>pi-pods</td><td>GPU pod（vLLM 部署）</td><td>本地模型托管与多模型路由</td></tr>
+<tr style="--i:6"><td>GPU 与模型</td><td>OpenHands LM 32B</td><td>约 24GB 显存（单卡 3090 级）</td><td>本地 32B 编码模型与 SWE-bench 对标</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="49" data-total="70"></span></div>
+<div class="notes"><p>这 12 项本地只能验证到接口、替代路径或本地实现，需要先向带教老师确认能申请什么资源。</p><p>前面四项是<strong>账号与托管</strong>：Managed Deep Agents、LangSmith Deployment、OpenHands Cloud 和 Enterprise。然后是 pi-mom 要 Slack，pi-pods 和 OpenHands LM 32B 要 GPU，后者大约 24GB 显存。</p><p>真实模型模式已经用现有的 DeepSeek Key 做了基础 smoke，多模型对比还需要额外预算。</p></div>
+</section>
+
+<section class="slide" data-deck-label="需外部资源 / 账号 / GPU / 许可清单（2/2）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">需外部资源 / 账号 / GPU / 许可清单（2/2）</h2><table class="t md">
+<colgroup><col style="width:13.00%"><col style="width:22.00%"><col style="width:27.00%"><col style="width:38.00%"></colgroup>
+<thead><tr><th>类别</th><th>项目</th><th>需要的资源 / 许可</th><th>申请后可验证的能力</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>GPU 与模型</td><td>真实模型模式 <code>real_model</code></td><td>已用现有 DeepSeek Key 补测通过；多模型对比与更大规模评估仍需额外 Key 与预算</td><td>真实模型质量、token 成本与限流行为复核</td></tr>
+<tr style="--i:1"><td>数据与共享</td><td>pi-share-hf</td><td>Hugging Face 账号 + 数据脱敏合规审查</td><td>会话轨迹发布、评测与训练数据回流</td></tr>
+<tr style="--i:2"><td>数据与共享</td><td>OpenHands Benchmarks（完整）</td><td>Docker + SWE-bench 数据集与评测机时</td><td>标准 SWE-bench 指标；本地已完成 4 项 mini-bench</td></tr>
+<tr style="--i:3"><td>前端与服务</td><td>deepagents-ui</td><td>LangGraph deployment 或长期运行的前端托管</td><td>官方 Next.js UI；本地已用 LangGraph Studio + Arena 控制台替代</td></tr>
+<tr style="--i:4"><td>商业产品</td><td>OpenClaw / MiniMax Code</td><td>完整 onboarding / 商业许可</td><td>仅做定位参考，不建议纳入本轮接入范围</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="50" data-total="70"></span></div>
+<div class="notes"><p>后面四项：<strong>pi-share-hf</strong> 要 Hugging Face 账号加脱敏合规审查；<strong>OpenHands Benchmarks</strong> 完整版要 Docker 和 SWE-bench 数据集，本地已经做了 4 项 mini-bench。</p><p><strong>deepagents-ui</strong> 要 LangGraph deployment，本地用 Studio 加 Arena 控制台替代了；OpenClaw 和 MiniMax Code 是商业产品，只做定位参考。</p><p>建议按这张表<strong>逐项申请</strong>。</p></div>
+</section>
+
+<section class="slide" data-deck-label="接入路径与部分验证说明">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">接入路径与部分验证说明</h2><div class="split" style="grid-template-columns:1fr 1fr;align-items:stretch"><div><div class="card"><h4>pi 内核包的接入路径</h4><table class="t xs" style="margin-top:8px"><colgroup><col style="width:100%"></colgroup><thead><tr><th>按层选择</th></tr></thead><tbody><tr style="--i:0"><td>只要模型抽象用 <code>pi-ai</code></td></tr><tr style="--i:1"><td>自研 harness 用 <code>pi-agent-core</code></td></tr><tr style="--i:2"><td>最快落地用 <code>pi-coding-agent</code> 的 CLI/SDK</td></tr><tr style="--i:3"><td>Web 与终端 UI 用 <code>pi-web-ui</code> / <code>pi-tui</code></td></tr><tr style="--i:4"><td>Slack 或 GPU 推理用 <code>pi-mom</code> / <code>pi-pods</code></td></tr></tbody></table><div class="alert-box success" style="margin-top:16px"><p>Pi 1.0+ 已内置 MCP，无头集成优先 <code>--mode rpc</code>，Rust 服务可用 <code>pi-codes</code>。</p></div></div></div><div style="display:flex;flex-direction:column;justify-content:center"><div class="calls" data-anim="stagger-list"><div class="alert-box warn"><h3>另有 1 项为“部分验证”：Automation</h3><p>Automation 的本地 webhook 与 GitHub issue / Slack event 解析已通过，真实 GitHub App / Slack App 凭据需要账号。</p></div><div class="alert-box success"><h3>dcode</h3><p>dcode 已补测通过：LangChain 1.x 默认走 Responses API，headless 需在 <code>--model-params</code> 里显式关闭 <code>use_responses_api</code> 以复用现有 chat completions 端点。</p></div></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="51" data-total="70"></span></div>
+<div class="notes"><p>pi 的接入路径按层选：<strong>模型抽象</strong>用 pi-ai，<strong>自研 harness</strong>用 pi-agent-core，<strong>最快落地</strong>直接用 pi-coding-agent 的 CLI 或 SDK，UI 用 pi-web-ui 或 pi-tui，Slack 和 GPU 推理用 pi-mom 或 pi-pods。</p><p>Pi 1.0 以后内置了 MCP，无头集成优先用 --mode rpc，Rust 服务可以用 pi-codes。</p><p>右边两条补充：Automation 是<strong>部分验证</strong>，本地 webhook 和解析都通过了，真实应用要账号；dcode 已经补测通过，要在 --model-params 里关掉 Responses API。</p></div>
+</section>
+
+<section class="slide" data-deck-label="三家的生态接入面">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">三家的生态接入面</h2><table class="t md">
+<colgroup><col style="width:12.00%"><col style="width:29.33%"><col style="width:29.33%"><col style="width:29.33%"></colgroup>
+<thead><tr><th>层</th><th>pi</th><th>Deep Agents</th><th>OpenHands</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>模型层</td><td><code>pi-ai</code>，30+ provider</td><td>LangChain models</td><td>LiteLLM</td></tr>
+<tr style="--i:1"><td>循环/运行时</td><td><code>pi-agent-core</code></td><td>LangGraph</td><td>Conversation + 事件溯源</td></tr>
+<tr style="--i:2"><td>CLI/入口</td><td><code>pi-coding-agent</code></td><td>dcode</td><td>Agent Canvas（CLI 已弃用）</td></tr>
+<tr style="--i:3"><td>扩展</td><td>Extensions / Skills / 原生 MCP</td><td>Middleware / Skills / MCP adapter</td><td>MCP / Skills / plugins</td></tr>
+<tr style="--i:4"><td>UI</td><td><code>pi-tui</code> / <code>pi-web-ui</code></td><td>deepagents-ui / LangSmith Studio</td><td>Agent Canvas</td></tr>
+<tr style="--i:5"><td>部署</td><td>自建 + 容器</td><td>LangSmith Deployment</td><td>Cloud / Enterprise / Runtime API</td></tr>
+<tr style="--i:6"><td>评测</td><td>JSON/RPC 事件与会话轨迹</td><td>LangSmith eval / datasets</td><td>Benchmarks / LM 32B</td></tr>
+<tr style="--i:7"><td>HITL</td><td>无内置审批</td><td>LangGraph interrupt + Agent Inbox</td><td>confirmation policy + Agent Canvas</td></tr>
+<tr style="--i:8"><td>治理</td><td>基本没有，需自建</td><td>LangSmith 观测/评测</td><td>Enterprise 权限与运行时</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="52" data-total="70"></span></div>
+<div class="notes"><p>把三家的生态按层对齐着看。<strong>模型层</strong>分别是 pi-ai、LangChain models 和 LiteLLM。<strong>循环层</strong>是 pi-agent-core、LangGraph、Conversation 加事件溯源。</p><p><strong>入口</strong>是 pi-coding-agent、dcode 和 Agent Canvas，OpenHands 的 CLI 已弃用。<strong>扩展</strong>三家都有 MCP 和 Skills，pi 是原生 MCP，Deep Agents 用 adapter。</p><p><strong>HITL 和治理</strong>是 pi 的短板，基本没有，要自建。</p></div>
+</section>
+
+<section class="slide" data-deck-label="衍生品 Demo 实测（1/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">衍生品 Demo 实测（1/3）</h2><p class="lede">所有 demo 使用同一 OpenAI 兼容 Mock（含 SSE 流式），工具调用与文件写入真实执行；不依赖外部模型额度，可离线复现。证据页：<code>artifacts/ecosystem/summary.json</code>（控制台 <code>/api/ecosystem</code>）与 <code>derivative-arena/index.html</code>。Rust 两项在 WSL Ubuntu + Rust 1.100.1（手动安装）下完成；由于 WSL 互操作不会把新设环境变量传给 Windows 进程，<code>pi-codes</code> 探针的 <code>pi</code> 包装脚本改用 <code>--agent-dir</code> 显式传参。</p><table class="t sm">
+<colgroup><col style="width:20.00%"><col style="width:38.00%"><col style="width:32.00%"><col style="width:10.00%"></colgroup>
+<thead><tr><th>产品</th><th>测试路径</th><th>关键结果</th><th>状态</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>deepagentsjs</td><td>Node + ChatOpenAI 指向本地 Mock + zod 工具，调用 createDeepAgent</td><td>4 条消息 / 1 次工具调用，工具结果真实回传；依赖 45 个 npm 包</td><td class="ok">通过</td></tr>
+<tr style="--i:1"><td>oh-my-pi / omp</td><td>Bun 直跑 dist/cli.js，自定义 mock provider，<code>--offline</code></td><td>暴露 11 个工具；工具探针输出 <code>PI_DONE</code></td><td class="ok">通过</td></tr>
+<tr style="--i:2"><td>oh-my-pi 扩展</td><td><code>pi install npm:oh-my-pi</code>，独立 agent-dir 加载</td><td>系统提示注入 orchestrator；工具从 4 增至 10</td><td class="ok">通过</td></tr>
+<tr style="--i:3"><td>@jamwil/pi-coding-agent</td><td>死代理 + <code>--offline</code> + <code>PI_CODING_AGENT_DIR</code></td><td>仍成功运行，工具保持 read/bash/edit/write 四件套</td><td class="ok">通过</td></tr>
+<tr style="--i:4"><td>Agent Canvas</td><td><code>agent-canvas</code> 1.46.0 + 预构建 venv / uvx shim</td><td>主界面 / 200、/server_info 200、/api/settings 已认证、automation health 200；浏览器验证 30/30 请求 200</td><td class="ok">通过</td></tr>
+<tr style="--i:5"><td>pi-ai / pi-agent-core</td><td>Node 探针 + 自定义 mock provider；<code>models.complete</code> 与 <code>Agent + streamSimple</code></td><td>补全返回 OK；事件流收集到 text_delta，工具/事件链可复用</td><td class="ok">通过</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="53" data-total="70"></span></div>
+<div class="notes"><p>所有 demo 用的是<strong>同一个 OpenAI 兼容 Mock</strong>，含 SSE 流式，工具调用和文件写入是真实执行的，不依赖外部模型额度，可以离线复现。证据在 artifacts/ecosystem/summary.json 和 derivative-arena/index.html。</p><p>先看 pi 系的衍生品：deepagentsjs 4 条消息 1 次工具调用；omp 暴露 11 个工具；oh-my-pi 扩展把工具从 4 加到 10；jamwil 在死代理加离线下还是四件套；Agent Canvas 主界面、server_info、settings 和 automation health 都是 200；pi-ai 和 pi-agent-core 的补全和事件流都通了。</p></div>
+</section>
+
+<section class="slide" data-deck-label="衍生品 Demo 实测（2/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">衍生品 Demo 实测（2/3）</h2><table class="t sm">
+<colgroup><col style="width:20.00%"><col style="width:38.00%"><col style="width:32.00%"><col style="width:10.00%"></colgroup>
+<thead><tr><th>产品</th><th>测试路径</th><th>关键结果</th><th>状态</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>pi-tui / pi-web-ui</td><td><code>Text.render</code> + Vite 7 构建官方组件并静态服务</td><td>终端渲染输出正确；构建产物非空且页面可访问</td><td class="ok">通过</td></tr>
+<tr style="--i:1"><td>pi-mcp-extension</td><td>pi 1.7.0 + 扩展 + <code>mcp.json</code> 指向 corp MCP</td><td>工具注册为 <code>mcp_corp_crm_get_customer</code>，真实返回“华东制造集团”</td><td class="ok">通过</td></tr>
+<tr style="--i:2"><td>pi-extensions / pi-durable</td><td>聚合包加载；Durable Harness（MemoryStorage）submit/wait/commit</td><td>26 扩展 / 4 skills 可加载；durable 闭环返回 OK</td><td class="ok">通过</td></tr>
+<tr style="--i:3"><td>LangGraph Studio</td><td><code>langgraph dev</code> + 最小回显图 <code>arena_echo</code></td><td><code>/ok</code> 200、OpenAPI 50 条路径、<code>/runs/wait</code> 返回 <code>studio:hello</code></td><td class="ok">通过</td></tr>
+<tr style="--i:4"><td>MCP adapter / Agent Server</td><td>langchain-mcp-adapters 0.3.2；OpenHands <code>agent-server</code> 1.64.1</td><td>4 个 MCP 工具可列出并调用；Agent Server 暴露 159 条 OpenAPI 路径且 <code>/health</code> 200</td><td class="ok">通过</td></tr>
+<tr style="--i:5"><td>Runtime API / Automation</td><td>WSL Docker <code>--network none</code>；本地 GitHub/Slack webhook</td><td>容器内完成隔离执行；issue 文本提取任务并创建会话，自动生成 todo 文件</td><td class="ok">通过</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="54" data-total="70"></span></div>
+<div class="notes"><p>中间这组是 pi 的 UI、MCP 扩展和 Deep Agents 平台层。pi-tui 和 pi-web-ui 构建出来的产物可用；pi-mcp-extension 真实取到了“华东制造集团”。</p><p>pi-extensions 加载了 26 个扩展和 4 个 skills，pi-durable 的 submit、wait、commit 闭环返回 OK；LangGraph Studio 的 /runs/wait 返回了 studio:hello；MCP adapter 能列出并调用 4 个工具，Agent Server 有 159 条 OpenAPI 路径。</p></div>
+</section>
+
+<section class="slide" data-deck-label="衍生品 Demo 实测（3/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">衍生品 Demo 实测（3/3）</h2><table class="t sm">
+<colgroup><col style="width:20.00%"><col style="width:38.00%"><col style="width:32.00%"><col style="width:10.00%"></colgroup>
+<thead><tr><th>产品</th><th>测试路径</th><th>关键结果</th><th>状态</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>mini-bench</td><td>Deep Agents / OpenHands × main/append 场景</td><td>4/4 通过，产物与 <code>append.log</code> 序列均符合预期</td><td class="ok">通过</td></tr>
+<tr style="--i:1"><td>dcode</td><td>Windows 安装 <code>deepagents-code</code> 0.1.88，doctor + headless，<code>--model-params</code> 关闭 Responses API</td><td>CLI/doctor 正常；headless 完成一次任务并输出 OK，mock 收到 1 次请求、统计 8.4K 输入 / 9 输出 token</td><td class="ok">通过</td></tr>
+<tr style="--i:2"><td>pi-codes</td><td>WSL Ubuntu + Rust 1.100.1，cargo 编译探针 crate</td><td>类型化事件解码（已知/未知事件）+ <code>--mode rpc</code> 的 GetState 与 Bash 均返回成功</td><td class="ok">通过</td></tr>
+<tr style="--i:3"><td>pi_agent_rust</td><td>WSL Ubuntu + Rust 1.100.1，<code>cargo install</code> 0.8.0</td><td>本地 mock 下 headless 任务返回 OK；0.9.0 在该工具链因 ftui nightly 特性与 jaq-core 类型不匹配无法编译</td><td class="ok">通过（0.8.0）</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="55" data-total="70"></span></div>
+<div class="notes"><p>最后是 OpenHands 侧和两个补测项。Runtime API 在 WSL Docker 里用 --network none 做了隔离执行；Automation 把 issue 文本提取成任务并创建了会话；mini-bench 4/4 通过。</p><p><strong>dcode</strong>在 Windows 上 doctor 和 headless 都正常，mock 收到 1 次请求，8.4K 输入、9 输出 token。</p><p><strong>pi-codes</strong>和 <strong>pi_agent_rust</strong>都在 WSL 的 Rust 1.100.1 下编译验证，后者用的是 0.8.0，0.9.0 在这个工具链下编不过。</p></div>
+</section>
+
+<section class="slide" data-deck-label="关键发现（1/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">关键发现（1/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>工具密度不等于能力</h4><p>pi 从 4 个工具扩到 omp 的 11 个、oh-my-pi 扩展的 10 个，新增主要是检索、编排与子代理；代价是系统提示与工具 schema 推高每轮上下文成本，且仍未内置沙箱与审批。</p></div><div class="card"><h4>语言移植可行</h4><p>deepagentsjs 用 45 个 npm 包复现了同一工具闭环，说明 Node/前端团队可在不引入 Python 服务的情况下嵌入；但 peer 版本约束紧，升级需整体回归。</p></div><div class="card"><h4>隐私分支可离线</h4><p>jamwil 1.6.0 在死代理 + <code>--offline</code> 下仍可完成四工具任务，说明其对遥测、分享与模型目录刷新的裁剪是有效的，可作为内网分发的参考实现。</p></div><div class="card"><h4>Agent Canvas 是控制平面而非新 runtime</h4><p>其价值在于用 ACP 把多家 agent 统一到同一 UI、会话与自动化层。1.46.0 的首次在线解析仍可能因 openhands-tools/browser-use/openai 约束长时间回溯；本轮通过预解析依赖、预装专用 venv 并用 uvx shim 转发后跑通，主界面、server_info、settings 与 automation health 均为 200。生产应预构建镜像并锁依赖，不能依赖首次在线解析。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="56" data-total="70"></span></div>
+<div class="notes"><p>关键发现第一条：<strong>工具密度不等于能力</strong>。pi 从 4 个工具扩到 11 个，新增的主要是检索、编排和子代理，代价是系统提示和工具 schema 推高了每轮上下文成本，而且仍然没有沙箱和审批。</p><p>第二，<strong>语言移植可行</strong>，deepagentsjs 用 45 个 npm 包复现了同一个工具闭环，但 peer 版本约束很紧。第三，<strong>隐私分支可以离线</strong>，jamwil 在死代理加离线下跑通，可以作为内网分发的参考实现。</p><p>第四，<strong>Agent Canvas 是控制平面，不是新 runtime</strong>，价值是用 ACP 把多家 agent 统一到同一个 UI、会话和自动化层。它 1.46.0 首次在线解析不可靠，我们是预解析依赖、预装专用 venv、用 uvx shim 转发才跑通的，<em>生产要预构建镜像并锁依赖</em>。</p></div>
+</section>
+
+<section class="slide" data-deck-label="关键发现（2/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">关键发现（2/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>OpenHands 衍生偏评测与模型层</h4><p>Benchmarks 与 LM 32B 补的是评测和本地推理能力，不是 harness 本身；前者依赖 Docker 与数据集，后者依赖约 24GB 显存。</p></div><div class="card"><h4>版本与许可风险</h4><p>衍生品多为 MIT，但 fork 往往落后上游一个以上版本；企业接入需固定 commit、生成 SBOM、自跟安全修复，并优先选择能离线安装的路径。</p></div><div class="card"><h4>pi 的可接入面在内核包</h4><p><code>pi-ai</code> 管模型抽象，<code>pi-agent-core</code> 管循环与事件，<code>pi-coding-agent</code> 管 CLI/SDK；接入时应按层选择，避免把整个 CLI 作为唯一入口。</p></div><div class="card"><h4>pi 原生 MCP 与 Skills 已实测</h4><p>1.0+ 通过 <code>mcp.json</code> 与 <code>/mcp</code> 提供原生 MCP，<code>exposure: direct</code> 时工具以 <code>mcp__&lt;server&gt;__&lt;tool&gt;</code> 直接暴露；探针用 corp MCP 真实取到客户数据。Skills 侧把 <code>SKILL.md</code> 的名称与描述注入系统提示，模型在首轮即可读到。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="57" data-total="70"></span></div>
+<div class="notes"><p>第五，OpenHands 的衍生偏<strong>评测和模型层</strong>，Benchmarks 和 LM 32B 补的不是 harness 本身。第六，<strong>版本与许可风险</strong>：fork 往往落后上游一个以上版本，企业接入要固定 commit、生成 SBOM、自己跟安全修复。</p><p>第七，<strong>pi 的可接入面在内核包</strong>，按层选，不要把整个 CLI 当唯一入口。第八，pi 原生 MCP 和 Skills 已经实测，exposure direct 时工具名是 mcp__服务__工具。</p></div>
+</section>
+
+<section class="slide" data-deck-label="关键发现（3/3）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">关键发现（3/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>Deep Agents 的平台层更值得关注</h4><p>Managed Deep Agents、LangSmith Deployment、LangGraph Studio 与 Agent Inbox 补的是托管、部署、调试与 HITL，不是 runtime 本身。</p></div><div class="card"><h4>OpenHands 的部署层更完整</h4><p>Cloud、Enterprise、Runtime API 与 Automation 补的是托管、企业权限、隔离运行时与工作流触发；Agent Canvas 是统一入口，不是新 runtime。</p></div><div class="card"><h4>生态项已从“盘点”推进到“可复现证据”</h4><p>本轮为 44 项目录中的 21 项建立独立探针，全部通过（pi-ai、pi-agent-core、pi-tui/pi-web-ui、pi 原生 MCP、原生 Skills、pi-mcp-extension、pi-extensions、pi-durable、pi-codes、pi_agent_rust、deepagentsjs、dcode、LangGraph Studio、Agent Inbox、MCP adapter、Agent Server、Runtime API、Automation、Skills、quickstarts、mini-bench）。证据写入 <code>artifacts/ecosystem/*.json</code>，控制台 <code>/api/ecosystem</code> 直接读取。</p></div><div class="card"><h4>官方不推荐项已移出目录</h4><p>@geraschenko fork、LangServe、OpenHands CLI 三项按官方定位删除，目录从 47 项收敛到 44 项；删除理由见上表，避免把维护停滞或已被替代的入口当成候选。</p></div><div class="card"><h4>需要外部资源的 12 项已单列</h4><p>托管账号、企业许可、GPU 与 API Key 类项目不再混在“未实现”里，而是形成可向带教老师逐项申请的清单；本地能做的部分（webhook、mini-bench、Studio、Inbox）已先用本地实现兜底。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="58" data-total="70"></span></div>
+<div class="notes"><p>第九和第十，Deep Agents 的平台层、OpenHands 的部署层补的是托管、部署、调试、HITL 和企业权限，<strong>都不是 runtime 本身</strong>。</p><p>第十一到十三是我们这轮做的收口：21 项探针<strong>全部通过并有可复现证据</strong>；官方不推荐的三项已移出目录；需要外部资源的 12 项单列成了申请清单，本地能做的部分已经先用本地实现兜底。</p></div>
+</section>
+
+<section class="slide" data-deck-label="企业接入判断">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">衍生与分支生态</p><h2 class="h2">企业接入判断</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>pi 系：按内核层接入</h4><p class="">模型抽象用 <code>pi-ai</code>，自研 harness 用 <code>pi-agent-core</code>，最快落地用 <code>pi-coding-agent</code>；omp / oh-my-pi 提供现成的编排与检索能力，Pi 1.0+ 已内置 MCP。上下文成本、无沙箱与无审批仍需在网关层补齐。</p></div><div class="card "><h4>Deep Agents 系：SDK + 平台层</h4><p class="">Python 侧能力最全，deepagentsjs 让 Node 服务复用同一抽象；Managed Deep Agents、LangSmith Deployment、Studio 与 Agent Inbox 补托管、部署、调试与 HITL。跨语言部署需固定 LangChain 版本矩阵并做行为一致性回归。</p></div><div class="card "><h4>OpenHands 系：控制平面 + 部署层</h4><p class="">Agent Canvas 适合作为多 agent 统一入口；Cloud / Enterprise 提供托管与企业权限，Runtime API 提供 Docker/K8s 隔离运行时，Automation 负责 Slack/GitHub/Linear 触发；Benchmarks 与 LM 32B 用于评测与本地推理。</p></div><div class="card "><h4>共同前置条件</h4><p class="">离线镜像、依赖锁定、SBOM、磁盘加密、actor 注入与容器隔离仍须自建；所有 demo 均为本机 Mock 口径，不代表生产容量与模型质量。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="59" data-total="70"></span></div>
+<div class="notes"><p>落到企业接入判断。<strong>pi 系按内核层接入</strong>：模型用 pi-ai，自研 harness 用 pi-agent-core，最快落地用 pi-coding-agent，上下文成本、无沙箱、无审批要在网关层补。</p><p><strong>Deep Agents 系是 SDK 加平台层</strong>，跨语言部署要固定 LangChain 版本矩阵并做行为一致性回归。<strong>OpenHands 系是控制平面加部署层</strong>，Agent Canvas 做统一入口。</p><p><strong>共同前置条件</strong>：离线镜像、依赖锁定、SBOM、磁盘加密、actor 注入和容器隔离都要自建，所有 demo 都是本机 Mock 口径。</p></div>
+</section>
+
+<section class="slide" data-deck-label="未实测项与前置条件（1/2）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">未实测项与前置条件（1/2）</h2><table class="t md">
+<colgroup><col style="width:26.00%"><col style="width:74.00%"></colgroup>
+<thead><tr><th>产品</th><th>未实测原因 / 前置条件</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>OpenClaw / MiniMax Code</td><td>商业产品或完整 onboarding 成本高，仅做定位调研，不建议纳入本轮接入。</td></tr>
+<tr style="--i:1"><td>pi_agent_rust / <code>pi-codes</code></td><td>两项均已在 WSL Ubuntu + Rust 1.100.1 下编译验证：<code>pi-codes</code> 1.7.0 完成类型化事件解码与 <code>--mode rpc</code> 往返；<code>pi_agent_rust</code> 用 <code>cargo install</code> 安装 0.8.0 并以本地 mock 完成 headless 任务。0.9.0 在该工具链下编译失败：<code>ftui-runtime</code> 使用 nightly 特性，<code>structured_json.rs</code> 与 jaq-core 存在类型不匹配。</td></tr>
+<tr style="--i:2"><td>Deep Agents Code（dcode）</td><td>已补测通过：Windows 下 CLI、doctor 正常；headless 需用 <code>--model-params</code> 关闭 LangChain 1.x 默认的 Responses API，即可走本地 OpenAI 兼容 chat completions 端点并完成任务。</td></tr>
+<tr style="--i:3"><td>deepagents-ui</td><td>需要 LangGraph deployment 或长期运行的前端托管；本轮用 LangGraph Studio + Arena 控制台覆盖调试与 HITL。</td></tr>
+<tr style="--i:4"><td>OpenHands Benchmarks（完整）</td><td>依赖 Docker 与 SWE-bench 数据集；本轮已完成 Deep Agents / OpenHands × 2 场景的 4 项 mini-bench。</td></tr>
+<tr style="--i:5"><td>OpenHands LM 32B</td><td>本地运行需约 24GB 显存。</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="60" data-total="70"></span></div>
+<div class="notes"><p>这张表把未实测项和前置条件说清楚，其中好几项<strong>已经补测通过了</strong>：pi_agent_rust 和 pi-codes 在 WSL 编译验证过，dcode 关掉 Responses API 就能跑，pi 原生 MCP 和 Skills 也通过了。</p><p>真正没测的是：OpenClaw 和 MiniMax Code 成本高只做定位，deepagents-ui 要 deployment，完整 SWE-bench 要 Docker 和数据集，LM 32B 要 24GB 显存。</p></div>
+</section>
+
+<section class="slide" data-deck-label="未实测项与前置条件（2/2）">
+<div class="deck-header"><span class="wp">WP 08 · 衍生与分支生态</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">衍生与分支生态</p><h2 class="h2 sm">未实测项与前置条件（2/2）</h2><table class="t md">
+<colgroup><col style="width:26.00%"><col style="width:74.00%"></colgroup>
+<thead><tr><th>产品</th><th>未实测原因 / 前置条件</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>Pi 原生 MCP / Skills</td><td>已补测通过：<code>mcp.json</code> + <code>builtin:mcp</code> 调用 corp MCP <code>crm_get_customer</code>；<code>SKILL.md</code> 的名称与描述进入系统提示并被模型读取。</td></tr>
+<tr style="--i:1"><td>Managed Deep Agents / LangSmith Deployment</td><td>需要 LangSmith 账号或付费 plan；本地 Studio（<code>langgraph dev</code>）与 Agent Inbox 已独立验证。</td></tr>
+<tr style="--i:2"><td>OpenHands Cloud / Enterprise</td><td>需要账号、Helm / K8s 与企业许可。</td></tr>
+<tr style="--i:3"><td><code>pi-share-hf</code></td><td>需要 Hugging Face 账号，并先做会话脱敏与合规审查。</td></tr>
+<tr style="--i:4"><td>pi-mom / pi-pods</td><td>需要 Slack 工作区或 GPU pod（vLLM）。</td></tr>
+<tr style="--i:5"><td>真实模型模式</td><td>默认关闭（<code>RUN_REAL_MODEL=1</code> 才运行）；本轮已用 DeepSeek <code>deepseek-flash</code> 补测通过，chat 与 tool_call 均 200。更广泛的模型质量评估仍需额外预算与多模型 Key。</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="61" data-total="70"></span></div>
+<div class="notes"><p>剩下的几项：<strong>Managed Deep Agents 和 LangSmith Deployment</strong> 要账号或付费 plan，本地用 Studio 和 Agent Inbox 替代验证了；OpenHands Cloud 和 Enterprise 要账号、Helm/K8s 和企业许可；pi-share-hf 要 HF 账号并先做脱敏；pi-mom 和 pi-pods 要 Slack 或 GPU pod。</p><p><strong>真实模型模式</strong>默认关闭，这轮已经用 deepseek-flash 补测通过，更广泛的模型质量评估还要额外预算。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="09 · 结论" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 09 · 结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 09</p><div class="dnum">09</div><h1 class="h1" data-anim="rise-in">结论</h1><div class="divider-accent"></div><p class="lede">路线、框架、成本、故障语义与治理边界的最终判断。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="62" data-total="70"></span></div>
+<div class="notes"><p>第九章，结论。把前面的实测收成<strong>几句可以直接拿去做决策的话</strong>。</p></div>
+</section>
+
+<section class="slide" data-deck-label="结论（1/3）">
+<div class="deck-header"><span class="wp">WP 09 · 结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">结论</p><h2 class="h2">结论（1/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>路线</h4><p>自研 harness 适合机制需要深度定制、且具备长期维护团队的情况；基于开源 SDK 自建首版更快、默认实现更完整。本次落地选择后者。</p></div><div class="card"><h4>框架</h4><p>pi 适合作为轻量运行时或机制参考，服务化与安全边界需自建；Deep Agents 默认能力最全；OpenHands 的事件溯源、MCP 与工作区抽象最完整。</p></div><div class="card"><h4>快速交付、工具以 Python 为主、需要内置 HITL 与子代理</h4><p>选 Deep Agents。默认中间件覆盖最全，单任务固定开销显著更低。</p></div><div class="card"><h4>需要事件级审计、原生 MCP、跨进程工具复用或未来切换容器</h4><p>选 OpenHands。事件溯源与工作区抽象是结构性优势。</p></div><div class="card"><h4>成本</h4><p>同一 6 文件任务输入 token，Deep Agents 872、pi 844、OpenHands 29,116，OpenHands 约为前两者的 33 倍；高并发下其 P50 也从 0.93s 升至 4.04s。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="63" data-total="70"></span></div>
+<div class="notes"><p>进入结论。<strong>路线</strong>：自研适合机制要深度定制、又有长期维护团队的情况；基于开源 SDK 自建首版更快，这次选后者。</p><p><strong>框架</strong>：pi 是轻量运行时，服务化和安全边界要自建；Deep Agents 默认能力最全；OpenHands 的事件溯源、MCP 和工作区抽象最完整。</p><p><strong>怎么选</strong>：快速交付、Python 工具为主、要内置 HITL 和子代理，选 Deep Agents；要事件级审计、原生 MCP、跨进程复用工具、将来上容器，选 OpenHands。</p><p><strong>成本</strong>：同一任务 OpenHands 的输入 token 是另外两家的 33 倍，高并发下 P50 也从 0.93 秒升到 4.04 秒。</p></div>
+</section>
+
+<section class="slide" data-deck-label="结论（2/3）">
+<div class="deck-header"><span class="wp">WP 09 · 结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">结论</p><h2 class="h2">结论（2/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>故障语义</h4><p>Deep Agents 对 500/429 自动重试，但对畸形/未知工具调用静默忽略；OpenHands 会显式产生 AgentErrorEvent，但适配层未开重试时直接失败。生产选型需把重试与错误可见性显式配置。</p></div><div class="card"><h4>治理边界</h4><p>两家本地后端均明文落盘，HITL 事件均无操作人身份；生产化需补磁盘加密、actor 注入、签名审计与容器隔离，不能依赖 SDK 默认值。</p></div><div class="card"><h4>pi</h4><p>1.7.0 实测仅 read/bash/edit/write 四工具，AGENTS.md 注入与 JSON 事件流可用，工作区外写入成功（无沙箱），<code>--offline</code> 可运行；适合作为轻量嵌入与机制参考，企业能力需自建。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="64" data-total="70"></span></div>
+<div class="notes"><p>三条边界要记住。<strong>故障语义</strong>：Deep Agents 对 500/429 自动重试，但对畸形工具调用静默忽略；OpenHands 会显式报错，但没开重试时直接失败。生产上<em>重试和错误可见性都要显式配置</em>。</p><p><strong>治理边界</strong>：两家本地后端都明文落盘，HITL 事件都没有操作人身份，生产化要补磁盘加密、actor 注入、签名审计和容器隔离。</p><p><strong>pi</strong>：1.7.0 实测只有四个工具，工作区外能写、没有沙箱，--offline 可用，适合轻量嵌入和机制参考。</p></div>
+</section>
+
+<section class="slide" data-deck-label="结论（3/3）">
+<div class="deck-header"><span class="wp">WP 09 · 结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">结论</p><h2 class="h2">结论（3/3）</h2><div class="find" data-anim="stagger-list"><div class="card"><h4>共性与边界</h4><p>两者均不内置多租户、RBAC 与强隔离；进一步确认本地后端明文落盘、HITL 无操作人身份。生产化需补容器沙箱、磁盘加密、身份与配额、预算与停止、可观测性。测试覆盖 Deep Agents、OpenHands 与 pi CLI；同一套 124 项已在 Linux 容器、离线 compose、kind K8s Job 与 GitHub Actions（Ubuntu / Windows）中复跑通过，真实模型 smoke 已在本地与 CI 用 DeepSeek <code>deepseek-flash</code>（<code>api.deepseek.com</code>）通过，chat 0.68s、tool_call 0.97s、348+50 tokens，Anthropic 兼容端点此前亦通过；LangSmith 托管与 OpenHands Enterprise 因账号未验证，模型规划质量仍需在更大规模真实模型下评估。</p></div><div class="card"><h4>衍生生态</h4><p>pi 的 fork/扩展把工具面从 4 扩到 10–11，其内核包（pi-ai / pi-agent-core / pi-tui / pi-web-ui）才是可分层复用的接入面，Pi 1.0+ 已内置 MCP；deepagentsjs 提供 Node 侧同构能力（45 个 npm 包）；Deep Agents 的平台层（Managed / LangSmith Deployment / Studio / Agent Inbox）与 OpenHands 的部署层（Cloud / Enterprise / Runtime API / Automation）补的是托管、HITL 与运维。企业接入应固定上游版本、生成 SBOM、准备离线镜像，fork 仅用于补齐特定能力。</p></div><div class="card"><h4>Agent Canvas</h4><p>1.46.0 已在本机跑通：主界面 /、server_info、settings 与 automation health 均为 200，浏览器验证 30/30 请求成功；GitHub Actions 独立 job 亦以预构建后端 + uvx shim 复现并通过全栈探针。但首次在线解析仍不可靠，生产需预构建镜像、锁定依赖并用离线包安装。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="65" data-total="70"></span></div>
+<div class="notes"><p>最后三条。<strong>共性与边界</strong>：两者都不内置多租户、RBAC 和强隔离；124 项在 Linux 容器、离线 compose、kind 和 GitHub Actions 复跑通过，真实模型用 deepseek-flash 在本地和 CI 跑通；LangSmith 托管和 OpenHands Enterprise 因为账号没验证。</p><p><strong>衍生生态</strong>：pi 的内核包才是可分层复用的接入面，企业接入要固定上游版本、生成 SBOM、准备离线镜像。</p><p><strong>Agent Canvas</strong>：1.46.0 本机和 CI 都跑通了，但首次在线解析不可靠，生产要预构建镜像。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid" data-deck-label="10 · 参考资料" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 10 · 参考资料</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 10</p><div class="dnum">10</div><h1 class="h1" data-anim="rise-in">参考资料</h1><div class="divider-accent"></div><p class="lede">30 条来源：官方文档、源码、规范与解读文章。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="66" data-total="70"></span></div>
+<div class="notes"><p>最后一章，参考资料。</p></div>
+</section>
+
+<section class="slide" data-deck-label="参考资料（1/3）">
+<div class="deck-header"><span class="wp">WP 10 · 参考资料</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">参考资料</p><h2 class="h2">参考资料（1/3）</h2><ol class="refs"><li><span class="rn">01</span><span><a href="https://langchain-zh.cn/oss/python/deepagents/overview" target="_blank" rel="noopener noreferrer">Deep Agents 官方文档</a>：中间件、后端、HITL、Memory 与 Skills。</span></li><li><span class="rn">02</span><span><a href="https://github.com/langchain-ai/deepagents" target="_blank" rel="noopener noreferrer">Deep Agents 源码</a>：中间件与图组装实现。</span></li><li><span class="rn">03</span><span><a href="https://arxiv.org/pdf/2511.03690v2" target="_blank" rel="noopener noreferrer">The OpenHands Software Agent SDK</a>：包结构、事件溯源、可选隔离与可靠性。</span></li><li><span class="rn">04</span><span><a href="https://github.com/OpenHands/software-agent-sdk" target="_blank" rel="noopener noreferrer">OpenHands SDK 源码</a>：Conversation、Workspace 与工具集实现。</span></li><li><span class="rn">05</span><span><a href="https://agentskills.io/specification" target="_blank" rel="noopener noreferrer">Agent Skills 规范</a>：SKILL.md 结构与渐进式披露。</span></li><li><span class="rn">06</span><span><a href="https://modelcontextprotocol.io/specification" target="_blank" rel="noopener noreferrer">Model Context Protocol 规范</a>：工具发现与传输层。</span></li><li><span class="rn">07</span><span><a href="https://devpress.csdn.net/xclaw/6a743328662f9a54cb98e3d8.html" target="_blank" rel="noopener noreferrer">Agent 评测方法</a>：Task / Trial / Grader / Outcome 分层。</span></li><li><span class="rn">08</span><span><a href="https://hsinyan.cn/posts/202060622-%E4%BB%80%E4%B9%88%E6%98%AF-agent-harness" target="_blank" rel="noopener noreferrer">Agent Harness 架构</a>：上下文、记忆、状态与错误处理。</span></li><li><span class="rn">09</span><span><a href="https://txtmix.com/posts/tech/pi-mono-ai-agent-toolkit" target="_blank" rel="noopener noreferrer">Pi：从七包工具包到 Agent Harness</a>：仓库结构、架构与许可。</span></li><li><span class="rn">10</span><span><a href="https://github.com/huqianghui/mindforge/blob/main/Notes/AI/agent/Agent-Harness%E4%BA%94%E5%B9%B3%E5%8F%B0%E5%AF%B9%E6%AF%94.md" target="_blank" rel="noopener noreferrer">Agent Harness 五平台对比</a>：服务化、接入方式与能力边界。</span></li></ol></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="67" data-total="70"></span></div>
+<div class="notes"><p>参考资料 30 条，这里不逐条念。主要是三类：<strong>官方文档和源码</strong>，比如 Deep Agents、OpenHands SDK、pi 的仓库；<strong>规范</strong>，Agent Skills 和 MCP；还有几篇对 harness 架构和评测方法的解读。</p><p>每条都带了链接，需要溯源可以直接点。</p></div>
+</section>
+
+<section class="slide" data-deck-label="参考资料（2/3）">
+<div class="deck-header"><span class="wp">WP 10 · 参考资料</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">参考资料</p><h2 class="h2">参考资料（2/3）</h2><ol class="refs"><li><span class="rn">11</span><span><a href="https://aicoding.csdn.net/6a696d9a662f9a54cb958bd2.html" target="_blank" rel="noopener noreferrer">从零手写 mini-harness</a>：自研路线的核心组件拆解。</span></li><li><span class="rn">12</span><span><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-overview.md" target="_blank" rel="noopener noreferrer">LangSmith Managed Deep Agents</a>：托管 harness、Agent Server、Sandbox 与调度。</span></li><li><span class="rn">13</span><span><a href="https://docs.openhands.dev/enterprise/release-notes/0.103.0" target="_blank" rel="noopener noreferrer">OpenHands Enterprise 0.103.0</a>：多仓库会话、Model Router、NetworkPolicy 与服务账号。</span></li><li><span class="rn">14</span><span><a href="https://github.com/earendil-works/pi" target="_blank" rel="noopener noreferrer">Pi 源码与文档</a>：四工具、Extensions、RPC / SDK、models.json 与离线模式。</span></li><li><span class="rn">15</span><span><a href="https://www.npmjs.com/package/@earendil-works/pi-coding-agent" target="_blank" rel="noopener noreferrer">pi-coding-agent</a>：CLI 版本、安装方式与运行模式。</span></li><li><span class="rn">16</span><span><a href="https://github.com/can1357/oh-my-pi" target="_blank" rel="noopener noreferrer">oh-my-pi / omp</a>：功能增强 fork，11 工具、models.json 自定义 provider 与离线模式。</span></li><li><span class="rn">17</span><span><a href="https://github.com/acidsugarx/oh-my-pi" target="_blank" rel="noopener noreferrer">oh-my-pi 扩展</a>：注入 orchestrator 提示，新增 delegate / subagent 等编排工具。</span></li><li><span class="rn">18</span><span><a href="https://github.com/jamwil/pi" target="_blank" rel="noopener noreferrer">@jamwil/pi-coding-agent</a>：隐私加固 fork，关闭遥测、分享与模型目录刷新。</span></li><li><span class="rn">19</span><span><a href="https://github.com/langchain-ai/deepagentsjs" target="_blank" rel="noopener noreferrer">deepagentsjs</a>：Deep Agents 官方 TypeScript 移植与 API 文档。</span></li><li><span class="rn">20</span><span><a href="https://www.npmjs.com/package/@openhands/agent-canvas" target="_blank" rel="noopener noreferrer">OpenHands Agent Canvas</a>：自托管控制中心，ACP 接入多 agent，含 UI 与 automation。</span></li></ol></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="68" data-total="70"></span></div>
+<div class="notes"><p>参考资料 30 条，这里不逐条念。主要是三类：<strong>官方文档和源码</strong>，比如 Deep Agents、OpenHands SDK、pi 的仓库；<strong>规范</strong>，Agent Skills 和 MCP；还有几篇对 harness 架构和评测方法的解读。</p><p>每条都带了链接，需要溯源可以直接点。</p></div>
+</section>
+
+<section class="slide" data-deck-label="参考资料（3/3）">
+<div class="deck-header"><span class="wp">WP 10 · 参考资料</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">参考资料</p><h2 class="h2">参考资料（3/3）</h2><ol class="refs"><li><span class="rn">21</span><span><a href="https://github.com/OpenHands/benchmarks" target="_blank" rel="noopener noreferrer">OpenHands Benchmarks</a>：SWE-bench 等评测套件与运行脚手架。</span></li><li><span class="rn">22</span><span><a href="https://www.npmjs.com/package/@earendil-works/pi-ai" target="_blank" rel="noopener noreferrer">pi-ai</a>：统一多厂商 LLM API、流式、工具调用与成本跟踪。</span></li><li><span class="rn">23</span><span><a href="https://www.npmjs.com/package/@earendil-works/pi-agent-core" target="_blank" rel="noopener noreferrer">pi-agent-core</a>：有状态 Agent 循环、工具执行与事件流。</span></li><li><span class="rn">24</span><span><a href="https://crates.io/crates/pi-codes" target="_blank" rel="noopener noreferrer">pi-codes</a>：Rust SDK，解析 pi 的 JSON 事件流与 RPC 协议。</span></li><li><span class="rn">25</span><span><a href="https://www.npmjs.com/package/pi-mcp-extension" target="_blank" rel="noopener noreferrer">pi-mcp-extension</a>：MCP 多传输、OAuth、工具刷新与进程清理。</span></li><li><span class="rn">26</span><span><a href="https://www.npmjs.com/package/@herbertgao/pi-extensions" target="_blank" rel="noopener noreferrer">pi-extensions 聚合包</a>：pi-web-access、pi-subagents、resume-from 等长尾扩展。</span></li><li><span class="rn">27</span><span><a href="https://docs.langchain.com/langgraph-platform/langgraph-studio" target="_blank" rel="noopener noreferrer">LangGraph Studio</a>：图可视化、线程/助手管理与时间旅行调试。</span></li><li><span class="rn">28</span><span><a href="https://deepwiki.com/langchain-ai/agent-inbox-langgraph-example/2.1-component-relationships" target="_blank" rel="noopener noreferrer">Agent Inbox</a>：LangGraph Server + HITL UI 的人工介入流程。</span></li><li><span class="rn">29</span><span><a href="https://openhands.dev/blog/introducing-openhands-lm-32b-a-strong-open-coding-agent-model" target="_blank" rel="noopener noreferrer">OpenHands LM 32B</a>：Qwen Coder 2.5 32B 微调，SWE-bench Verified 37.2%。</span></li><li><span class="rn">30</span><span><a href="https://docs.openhands.dev/enterprise/release-notes/0.36.0" target="_blank" rel="noopener noreferrer">OpenHands Enterprise 0.36.0</a>：Agent Canvas、Runtime API、Automation 与服务端能力。</span></li></ol></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="69" data-total="70"></span></div>
+<div class="notes"><p>参考资料 30 条，这里不逐条念。主要是三类：<strong>官方文档和源码</strong>，比如 Deep Agents、OpenHands SDK、pi 的仓库；<strong>规范</strong>，Agent Skills 和 MCP；还有几篇对 harness 架构和评测方法的解读。</p><p>每条都带了链接，需要溯源可以直接点。</p></div>
+</section>
+
+<section class="slide closing dark deco-grid" data-deck-label="谢谢" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 50% 30%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 10 · 参考资料</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div><div class="dwrap" style="align-items:center;text-align:center"><h1 class="h1" data-anim="rise-in">谢谢</h1><div class="divider-accent" style="margin:26px auto"></div><p class="lede" data-anim="fade-up">基于开源 SDK 自建：快速交付选 Deep Agents，事件审计与 MCP 选 OpenHands。</p></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="70" data-total="70"></span></div>
+<div class="notes"><p>收尾：一句话，<strong>基于开源 SDK 自建</strong>，求快选 Deep Agents，要审计和 MCP 选 OpenHands。</p><p>接下来请老师看看外部资源清单里哪些可以申请，也欢迎提问。</p></div>
+</section>
+
+</deck-stage>
+<script src="./_shared/runtime.js"></script>
+</body></html>

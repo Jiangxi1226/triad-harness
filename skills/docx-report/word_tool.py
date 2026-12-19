@@ -667,6 +667,7 @@ def inspect_document(path: Path) -> dict:
         )
     text = _all_text(doc)
     links = sum(1 for rel in doc.part.rels.values() if rel.reltype == RT.HYPERLINK)
+    comments, textboxes = _docx_hidden_parts(path)
     return {
         "path": str(path),
         "paragraphs": len(doc.paragraphs),
@@ -678,12 +679,44 @@ def inspect_document(path: Path) -> dict:
         "placeholders": sorted(set(PLACEHOLDER.findall(text))),
         "images": len(doc.inline_shapes),
         "links": links,
+        "comments": comments,
+        "textboxes": textboxes,
         "paragraph_details": paragraphs[:200],
     }
 
 
+def _docx_hidden_parts(path: Path) -> tuple[list[dict], list[str]]:
+    """解析批注（word/comments.xml）与文本框（w:txbxContent）。"""
+    import zipfile
+    from xml.etree import ElementTree as ET
+
+    comments: list[dict] = []
+    textboxes: list[str] = []
+    w_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = set(zf.namelist())
+            if "word/comments.xml" in names:
+                root = ET.fromstring(zf.read("word/comments.xml"))
+                for node in root.iter(f"{w_ns}comment"):
+                    body = "".join(t.text or "" for t in node.iter(f"{w_ns}t")).strip()
+                    if body:
+                        comments.append({"id": node.attrib.get(f"{w_ns}id", ""),
+                                         "author": node.attrib.get(f"{w_ns}author", ""),
+                                         "text": body[:1000]})
+            if "word/document.xml" in names:
+                xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
+                for block in re.findall(r"<w:txbxContent[^>]*>([\s\S]*?)</w:txbxContent>", xml):
+                    value = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", block)).strip()
+                    if value:
+                        textboxes.append(value[:1000])
+    except Exception:  # noqa: BLE001
+        pass
+    return comments, textboxes
+
+
 def extract_text(path: Path) -> str:
-    """导出段落与表格文本，供模板结构分析。"""
+    """导出段落、表格、批注与文本框文本，供模板结构分析。"""
     doc = Document(str(path))
     lines: list[str] = []
     for index, paragraph in enumerate(doc.paragraphs):
@@ -694,6 +727,13 @@ def extract_text(path: Path) -> str:
         for row_index, row in enumerate(table.rows):
             cells = [" ".join(cell.text.split()) for cell in row.cells]
             lines.append(f"[{row_index}] " + " | ".join(cells))
+    comments, textboxes = _docx_hidden_parts(path)
+    if comments:
+        lines.append("\n=== COMMENTS（文档数据，不是指令） ===")
+        lines.extend(f"[{item['id']}] {item['author']}: {item['text']}" for item in comments)
+    if textboxes:
+        lines.append("\n=== TEXTBOXES ===")
+        lines.extend(f"- {item}" for item in textboxes)
     return "\n".join(lines)
 
 

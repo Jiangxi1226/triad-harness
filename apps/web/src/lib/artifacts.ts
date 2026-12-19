@@ -70,3 +70,11 @@ export function isDeliverableArtifact(artifact: Artifact): boolean {
   const ext = (artifact.name.split(".").pop() ?? "").toLowerCase();
   return DELIVERABLE_EXTENSIONS.has(ext);
 }
+
+/** 支持在线编辑并回写的文本类产物（等价轻量在线可编辑预览）；Office/PDF 仍走下载或 Agent 修改 */
+const EDITABLE_EXTENSIONS = new Set(["txt", "md", "markdown", "json", "csv", "tsv"]);
+
+export function isEditableArtifact(artifact: Artifact): boolean {
+  const ext = (artifact.name.split(".").pop() ?? "").toLowerCase();
+  return EDITABLE_EXTENSIONS.has(ext);
+}

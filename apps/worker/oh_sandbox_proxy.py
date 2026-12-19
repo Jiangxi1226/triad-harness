@@ -262,17 +262,28 @@ class _ProxyFileEditorExecutor(ToolExecutor):
         )
         if reason:
             return self._deny(action, reason)
+        raw_path = str(getattr(action, "path", "") or "")
         if self.profile:
             docx_reason = docx_file_violation(
-                "file_editor", {"command": action.command, "path": action.path},
+                "file_editor", {"command": action.command, "path": raw_path},
             )
             if docx_reason:
                 return self._deny(action, docx_reason)
+        rel, _outside = normalize_workspace_path(raw_path, str(self.workspace))
         container = self.sandbox if _is_container(self.sandbox) else None
         if container is not None:
+            # 容器代理按工作区相对路径读写
+            if rel and rel != raw_path:
+                action = action.model_copy(update={"path": rel})
             result = self._container_edit(container, action)
             if result is not None:
                 return result
+            return self._deny(action, f"Unsupported file_editor command: {action.command}")
+        # 本地原生 FileEditor 要求绝对路径：把相对/容器路径映射到宿主工作区
+        if rel and rel not in (".", ".."):
+            abs_path = str((self.workspace / rel).resolve())
+            if raw_path != abs_path:
+                action = action.model_copy(update={"path": abs_path})
         return self.inner(action, conversation)
 
     def close(self) -> None:
@@ -288,8 +299,8 @@ class ProxyTerminalTool(GuardedTerminalTool):
         profile = str(params.pop("profile", "") or "")
         policy = params.pop("sandbox_policy", None) or {}
         params.pop("container", None)
-        # 非模板任务沿用 GuardedTerminalTool 默认 profile（audit_sheet），模板任务使用传入 profile
-        tools = super().create(conv_state, profile=profile) if profile else super().create(conv_state)
+        # 只有模板任务（profile 非空）启用 docx 写入守卫与质量快照；普通任务显式传空 profile
+        tools = super().create(conv_state, profile=profile)
         workspace = str(conv_state.workspace.working_dir)
         sandbox = _lookup_sandbox(workspace)
         return [

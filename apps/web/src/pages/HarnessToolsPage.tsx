@@ -201,6 +201,19 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
       render: (v: string) => <Chip tone={v === "runtime" ? "info" : v === "mcp" ? "purple" : "neutral"}>{SOURCE_LABEL[v] ?? v}</Chip>,
     },
     { title: "服务/组", dataIndex: "server", key: "server", width: 100, render: (v: string) => <span className="mono">{v}</span> },
+    {
+      title: "关联技能", key: "skills", width: 130,
+      render: (_: unknown, row) => {
+        const names: string[] = row.skills ?? [];
+        if (!names.length) return <span className="text-tertiary">-</span>;
+        return (
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {names.slice(0, 2).map((name) => <Chip key={name} tone="info">{name}</Chip>)}
+            {names.length > 2 && <span className="text-tertiary" title={names.join(", ")}>+{names.length - 2}</span>}
+          </div>
+        );
+      },
+    },
     { title: "风险", dataIndex: "risk", key: "risk", width: 90, render: (v: string) => <Chip tone={riskTone(v)}>{RISK_LABEL[v] ?? v}</Chip> },
     {
       title: "注解", key: "annotations", width: 170,
@@ -242,6 +255,19 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
       render: (v: string) => <Chip tone={v === "ok" ? "success" : v === "disabled" ? "neutral" : "error"}>{v === "disabled" ? "已停用" : v === "ok" ? "正常" : (v || "-")}</Chip>,
     },
     { title: "工具数", dataIndex: "tool_count", key: "tool_count", width: 76 },
+    {
+      title: "关联技能", key: "skills", width: 140,
+      render: (_: unknown, row) => {
+        const names: string[] = row.skills ?? [];
+        if (!names.length) return <span className="text-tertiary">-</span>;
+        return (
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {names.slice(0, 2).map((name) => <Chip key={name} tone="info">{name}</Chip>)}
+            {names.length > 2 && <span className="text-tertiary" title={names.join(", ")}>+{names.length - 2}</span>}
+          </div>
+        );
+      },
+    },
     { title: "近期调用", dataIndex: "calls", key: "calls", width: 90 },
     {
       title: "工具", dataIndex: "tools", key: "tools",
@@ -506,6 +532,14 @@ function ToolsView({ canWrite }: { canWrite: boolean }) {
               <div>
                 <div className="section-title" style={{ marginBottom: 6 }}>inputSchema</div>
                 <JsonText value={detail.input_schema ?? {}} maxHeight={200} />
+              </div>
+              <div>
+                <div className="section-title" style={{ marginBottom: 6 }}>关联技能</div>
+                {(detail.skills ?? []).length === 0 ? <div className="text-tertiary">没有技能显式允许该工具</div> : (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {(detail.skills ?? []).map((name: string) => <Chip key={name} tone="info">{name}</Chip>)}
+                  </div>
+                )}
               </div>
               <div>
                 <div className="section-title" style={{ marginBottom: 6 }}>注解与统计</div>

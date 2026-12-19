@@ -135,6 +135,7 @@ def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]
         "tenant_id": str(meta.get("tenant_id") or getattr(sandbox, "tenant_id", "") or ""),
         "run_id": str(meta.get("run_id") or ""),
         "session_id": str(getattr(session, "id", "") or ""),
+        "user_input": str(meta.get("user_input") or ""),
         "user_id": str(meta.get("user_id") or ""),
         "role": str(meta.get("owner_role") or "member"),
         "approval_policy": str(meta.get("approval_policy") or "on-request"),
@@ -145,6 +146,7 @@ def runtime_ctx_for(session: Any, sandbox: Any, settings: Any) -> dict[str, Any]
         "sandbox_backend": str(getattr(sandbox, "backend", "") or ""),
         "harness_hooks": bool(meta.get("harness_hooks")),
         "swarm": meta.get("swarm") if isinstance(meta.get("swarm"), dict) else {},
+        "skill_mcp": meta.get("skill_mcp") if isinstance(meta.get("skill_mcp"), dict) else {},
         "trace_id": str(meta.get("trace_id") or ""),
         "project_id": str(meta.get("project_id") or meta.get("session_id") or ""),
         "workspace_id": str(meta.get("workspace_id") or meta.get("session_id") or ""),
@@ -321,7 +323,8 @@ def prepare_swarm_variants(hook_ctx: dict[str, Any], persist_dir: Any, session_k
     for definition in definitions:
         try:
             base_name = str(getattr(definition, "name", "") or "")
-            if not base_name or base_name.startswith("plat_"):
+            # 变体名称含 __plat_ 标记；只从内置定义派生，避免对已有变体再次套壳导致注册表指数膨胀
+            if not base_name or base_name.startswith("plat_") or "__plat_" in base_name:
                 continue
             variant_name = f"{base_name}__{variant_tag}"
             changes: dict[str, Any] = {
@@ -420,13 +423,14 @@ def persist_run_memories(ctx: dict[str, Any], user_input: str, final_text: str,
     try:
         from agentplatform import blueprint
         from agentplatform.db import db_session, tenant_scope
+        from agentplatform.redact import redact_text
 
         tenant_id = ctx.get("tenant_id")
         if not tenant_id:
             return created
         session_id = ctx.get("session_id") or ""
-        user_text = (user_input or "").strip()
-        summary = (final_text or "").strip()
+        user_text = redact_text((user_input or "").strip())
+        summary = redact_text((final_text or "").strip())
         artifacts = [str(name) for name in (artifact_names or []) if name][:12]
         candidates: list[dict[str, Any]] = []
         if summary:

@@ -1,0 +1,24 @@
+/* theme: kpmg-ledger — KPMG 海军蓝「验证台账」风（由 corporate-clean 扩展，仅覆盖 token） */
+:root{
+  --bg:#ffffff;--bg-soft:#f4f7fb;--surface:#ffffff;--surface-2:#eef3fa;
+  --border:rgba(0,51,141,.13);--border-strong:rgba(0,51,141,.34);
+  --text-1:#10203f;--text-2:#44546a;--text-3:#8493a8;
+  --accent:#00338D;--accent-2:#0091DA;--accent-3:#7FA8D9;
+  --good:#00706e;--warn:#96610a;--bad:#a4262c;
+  --grad:linear-gradient(135deg,#00338D,#0091DA);
+  --grad-soft:linear-gradient(135deg,#eef3fa,#e3f2fc);
+  --radius:6px;--radius-sm:4px;--radius-lg:12px;
+  --shadow:0 1px 2px rgba(0,51,141,.06),0 6px 16px rgba(0,51,141,.07);
+  --shadow-lg:0 12px 36px rgba(0,51,141,.16),0 2px 6px rgba(0,51,141,.06);
+  --font-sans:'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+  --font-display:'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono','Cascadia Mono','SF Mono','Consolas','Menlo',monospace;
+  --bg-texture:none;
+  /* 数据系列色（由深到浅的 KPMG 蓝系） */
+  --series-1:#0091DA;--series-2:#005EB8;--series-3:#00338D;--series-4:#4c86c8;
+  --series-5:#8fb4d9;--series-6:#c3d5e8;--series-7:#2e6da4;
+}
+.card{border:1px solid var(--border)}
+.divider-accent{background:var(--accent-2);height:4px;width:64px;border-radius:0}
+.kicker{color:var(--accent-2)}
+h1.title,h2.title,.h1,.h2{font-weight:700;color:var(--accent);letter-spacing:-.01em}

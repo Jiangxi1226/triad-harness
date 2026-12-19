@@ -179,9 +179,17 @@ def inspect_workbook(path: Path, sample: int = 5) -> dict:
         if order_idx is not None:
             keys = [str(r[order_idx]) for r in rows if order_idx < len(r) and r[order_idx] not in (None, "")]
             key_duplicates = len(keys) - len(set(keys))
+        comments = [
+            {"cell": cell.coordinate, "author": (cell.comment.author or ""), "text": (cell.comment.text or "")[:500]}
+            for row in ws.iter_rows() for cell in row
+            if cell.comment and cell.comment.text
+        ]
         sheets.append(
             {
                 "name": ws.title,
+                "state": getattr(ws, "sheet_state", "visible") or "visible",
+                "hidden": (getattr(ws, "sheet_state", "visible") or "visible") != "visible",
+                "comments": comments[:100],
                 "rows": ws.max_row,
                 "cols": ws.max_column,
                 "header_row": header_row,
@@ -196,7 +204,59 @@ def inspect_workbook(path: Path, sample: int = 5) -> dict:
                 "sample": [[str(v) if v is not None else "" for v in row] for row in rows[:sample]],
             }
         )
-    return {"path": str(path), "sheets": sheets}
+    return {"path": str(path), "sheets": sheets, "hidden_sheets": [s["name"] for s in sheets if s.get("hidden")]}
+
+
+def _detect_text_encoding(data: bytes) -> str:
+    for bom, enc in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")):
+        if data.startswith(bom):
+            return enc
+    try:
+        data.decode("utf-8")
+        return "utf-8"
+    except UnicodeDecodeError:
+        pass
+    # 短中文文本容易被误判为 cp949，优先按 GB18030 尝试
+    for enc in ("gb18030", "big5"):
+        try:
+            data.decode(enc)
+            return enc
+        except UnicodeDecodeError:
+            continue
+    try:
+        import charset_normalizer
+
+        best = charset_normalizer.from_bytes(data[:65536]).best()
+        if best and best.encoding:
+            return best.encoding
+    except Exception:  # noqa: BLE001
+        pass
+    return "latin-1"
+
+
+def inspect_delimited(path: Path, sample: int = 5) -> dict:
+    """查看 CSV/TSV：自动识别编码与分隔符，输出表头、空值、重复统计与样例。"""
+    import csv
+    import io
+
+    raw = path.read_bytes()
+    encoding = _detect_text_encoding(raw)
+    text = raw.decode(encoding, errors="replace")
+    delimiter = "\t" if path.suffix.lower() == ".tsv" or text.count("\t") > text.count(",") else ","
+    rows_all = list(csv.reader(io.StringIO(text), delimiter=delimiter))
+    headers = [_text(cell) for cell in (rows_all[0] if rows_all else [])]
+    rows = [[_norm(cell) for cell in row[: len(headers)]] for row in rows_all[1:] if any(str(c).strip() for c in row)]
+    blanks = {name: sum(1 for r in rows if i >= len(r) or r[i] in (None, "")) for i, name in enumerate(headers) if name}
+    duplicates = sum(count - 1 for count in Counter(tuple(str(v) for v in r) for r in rows).values() if count > 1)
+    sheet = {
+        "name": "(csv)", "state": "visible", "hidden": False,
+        "rows": len(rows) + 1, "cols": len(headers), "header_row": 1, "headers": headers,
+        "data_rows": len(rows), "merged": [], "charts": 0, "formulas": 0, "comments": [],
+        "blanks": blanks, "duplicate_rows": duplicates, "duplicate_keys": 0,
+        "sample": [[str(v) if v is not None else "" for v in row] for row in rows[:sample]],
+    }
+    return {"path": str(path), "format": "csv", "encoding": encoding, "delimiter": delimiter,
+            "sheets": [sheet], "hidden_sheets": []}
 
 
 def _normalize_payment(value: str) -> str:
@@ -890,12 +950,16 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "inspect":
-        info = inspect_workbook(Path(args.file), args.sample)
+        target = Path(args.file)
+        info = inspect_delimited(target, args.sample) if target.suffix.lower() in (".csv", ".tsv") else inspect_workbook(target, args.sample)
         if args.json:
             print(json.dumps(info, ensure_ascii=False, indent=2))
         else:
+            if info.get("encoding"):
+                print(f"encoding={info['encoding']} delimiter={info.get('delimiter')!r}")
             for sheet in info["sheets"]:
-                print(f"[{sheet['name']}] {sheet['rows']}x{sheet['cols']} 表头第 {sheet['header_row']} 行，数据 {sheet['data_rows']} 行，图表 {sheet['charts']}，公式 {sheet['formulas']}，重复 {sheet['duplicate_rows']}")
+                flag = " [隐藏]" if sheet.get("hidden") else ""
+                print(f"[{sheet['name']}]{flag} {sheet['rows']}x{sheet['cols']} 表头第 {sheet['header_row']} 行，数据 {sheet['data_rows']} 行，图表 {sheet['charts']}，公式 {sheet['formulas']}，重复 {sheet['duplicate_rows']}，批注 {len(sheet.get('comments') or [])}")
                 print("  headers:", sheet["headers"])
                 print("  blanks:", sheet["blanks"])
                 if sheet["merged"]:

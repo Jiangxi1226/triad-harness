@@ -41,12 +41,18 @@ interface MonacoViewerProps {
   language: string;
   height: number | string;
   lineNumbers: boolean;
+  readOnly?: boolean;
+  onChange?: (value: string) => void;
 }
 
-/** 只读的代码 / 文本查看器。 */
-export function MonacoViewer({ value, language, height, lineNumbers }: MonacoViewerProps) {
+/** 代码 / 文本查看器；默认只读，传入 readOnly={false} 与 onChange 即可在线编辑。 */
+export function MonacoViewer({ value, language, height, lineNumbers, readOnly = true, onChange }: MonacoViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const readOnlyRef = useRef(readOnly);
+  const onChangeRef = useRef(onChange);
+  readOnlyRef.current = readOnly;
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -55,8 +61,8 @@ export function MonacoViewer({ value, language, height, lineNumbers }: MonacoVie
     const editor = monaco.editor.create(container, {
       model,
       theme: "vs-light",
-      readOnly: true,
-      domReadOnly: true,
+      readOnly: readOnlyRef.current,
+      domReadOnly: readOnlyRef.current,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       fontSize: 12,
@@ -64,11 +70,15 @@ export function MonacoViewer({ value, language, height, lineNumbers }: MonacoVie
       automaticLayout: true,
       lineNumbers: lineNumbers ? "on" : "off",
       glyphMargin: false,
-      contextmenu: false,
+      contextmenu: !readOnlyRef.current,
       fixedOverflowWidgets: true,
     });
     editorRef.current = editor;
+    const subscription = editor.onDidChangeModelContent(() => {
+      if (!readOnlyRef.current) onChangeRef.current?.(editor.getValue());
+    });
     return () => {
+      subscription.dispose();
       editor.dispose();
       model.dispose();
       editorRef.current = null;
@@ -78,8 +88,13 @@ export function MonacoViewer({ value, language, height, lineNumbers }: MonacoVie
   }, []);
 
   useEffect(() => {
-    editorRef.current?.updateOptions({ lineNumbers: lineNumbers ? "on" : "off" });
-  }, [lineNumbers]);
+    editorRef.current?.updateOptions({
+      lineNumbers: lineNumbers ? "on" : "off",
+      readOnly,
+      domReadOnly: readOnly,
+      contextmenu: !readOnly,
+    });
+  }, [lineNumbers, readOnly]);
 
   useEffect(() => {
     const model = editorRef.current?.getModel();

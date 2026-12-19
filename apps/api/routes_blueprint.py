@@ -169,6 +169,7 @@ def list_skills(workspace_id: str | None = None, principal: Principal = Depends(
             "skills": skills, "total": len(skills),
             "enabled": sum(1 for skill in skills if skill["enabled"]),
             "custom": sum(1 for skill in skills if skill["source"] == "custom"),
+            "mcp_bound": sum(1 for skill in skills if skill.get("mcp_servers")),
         }
 
 
@@ -241,7 +242,7 @@ def import_skills(body: dict[str, Any], request: Request, principal: Principal =
                         if isinstance(file_entry, dict) and file_entry.get("name"):
                             files[str(file_entry["name"])] = str(file_entry.get("content") or "")
                     item["files"] = files
-                for key in ("tags", "allowed_tools"):
+                for key in ("tags", "allowed_tools", "mcp_servers"):
                     if isinstance(item.get(key), str):
                         item[key] = [part.strip() for part in item[key].split(",") if part.strip()]
                 skill = _call(blueprint.create_skill, db, principal.tenant_id, item)
@@ -336,7 +337,85 @@ def rollback_skill(name: str, request: Request, body: dict[str, Any] | None = No
         return {"skill": skill}
 
 
+@router.post("/skills/{name}/review")
+def review_skill(name: str, body: dict[str, Any], request: Request,
+                 principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    """技能供应链审核：approve 放行 / reject 拒绝；高危静态扫描结果不允许放行。"""
+    _write(principal)
+    with db_session() as db:
+        skill = _call(blueprint.review_skill, db, principal.tenant_id, name, body or {})
+        _audit(db, request, principal, "skill.review", "skill", name,
+               {"decision": body.get("decision"), "review_status": skill.get("review_status"),
+                "scan_ok": (skill.get("scan") or {}).get("ok")})
+        return {"skill": skill}
+
+
 # ============================================================ 工具与 MCP
+
+@router.post("/mcp/{server_id}/skills/discover")
+def discover_mcp_skills(server_id: str, principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    """Skills over MCP：发现 MCP 服务发布的技能（仅元数据，不自动启用）。"""
+    _read(principal)
+    with db_session() as db:
+        return _call(blueprint.discover_mcp_skills, db, principal.tenant_id, server_id)
+
+
+@router.post("/mcp/{server_id}/skills/import")
+def import_mcp_skills(server_id: str, request: Request, body: dict[str, Any] | None = None,
+                      principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    """Skills over MCP：导入技能包到 Skill Hub（进入 pending 审核态，审核通过前不可启用）。"""
+    _write(principal)
+    with db_session() as db:
+        result = _call(blueprint.import_mcp_skills, db, principal.tenant_id, server_id, body or {})
+        _audit(db, request, principal, "mcp.skill.import", "mcp_server", server_id,
+               {"imported": result.get("imported"), "skipped": len(result.get("skipped") or [])})
+        return result
+
+
+# ============================================================ 办公套件 SaaS MCP 连接器
+
+@router.get("/saas")
+def list_saas_connectors(principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    _read(principal)
+    with db_session() as db:
+        return blueprint.list_saas_connectors(db, principal.tenant_id)
+
+
+@router.post("/saas/{name}", status_code=201)
+def save_saas_connector(name: str, body: dict[str, Any], request: Request,
+                        principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    """创建/更新 SaaS 办公套件 MCP 连接器：只保存 credential_env，不接受明文凭据。"""
+    _write(principal)
+    with db_session() as db:
+        connector = _call(blueprint.save_saas_connector, db, principal.tenant_id, name, body or {})
+        _audit(db, request, principal, "saas.save", "saas_connector", name,
+               {"provider": connector.get("provider"), "host": connector.get("host"),
+                "approval_required": connector.get("approval_required")})
+        return {"connector": connector}
+
+
+@router.put("/saas/{name}")
+def update_saas_connector(name: str, body: dict[str, Any], request: Request,
+                          principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    _write(principal)
+    with db_session() as db:
+        connector = _call(blueprint.save_saas_connector, db, principal.tenant_id, name, body or {})
+        _audit(db, request, principal, "saas.update", "saas_connector", name,
+               {"provider": connector.get("provider"), "host": connector.get("host")})
+        return {"connector": connector}
+
+
+@router.delete("/saas/{name}")
+def delete_saas_connector(name: str, request: Request, principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    _write(principal)
+    with db_session() as db:
+        if not blueprint.delete_saas_connector(db, principal.tenant_id, name):
+            raise ApiError(404, "not_found", "SaaS 连接器不存在")
+        _audit(db, request, principal, "saas.delete", "saas_connector", name)
+        return {"deleted": True, "name": name}
+
+
+# ============================================================ 工具与 MCP（续）
 
 @router.get("/tools")
 def list_tools(principal: Principal = Depends(require_user)) -> dict[str, Any]:

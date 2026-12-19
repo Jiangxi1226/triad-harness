@@ -179,10 +179,13 @@ export function ConsolePage() {
               </div>
             )}
             {(sessions.data?.sessions ?? []).map((session) => (
-              <div key={session.id} className="row-item" style={{ animation: "none" }} onClick={() => navigate(`/chat?session=${session.id}`)} role="button" tabIndex={0}>
-                <span className="session-item-icon">{session.kind === "chat" ? <MessageOutlined /> : <CodeOutlined />}</span>
+              <div key={session.id} className={`row-item ${session.kind === "chat" ? "" : "is-task"}`} style={{ animation: "none" }} onClick={() => navigate(`/chat?session=${session.id}`)} role="button" tabIndex={0}>
+                <span className={`session-item-icon ${session.kind === "chat" ? "" : "is-task"}`}>{session.kind === "chat" ? <MessageOutlined /> : <CodeOutlined />}</span>
                 <div className="row-item-main">
-                  <div className="row-item-title">{session.title}</div>
+                  <div className="row-item-title">
+                    {session.title}
+                    {session.kind !== "chat" && <span className="session-item-kind is-task">任务</span>}
+                  </div>
                   <div className="row-item-sub">
                     {session.run_count ?? 0} 次运行 · {relativeTime(session.updated_at)}
                   </div>

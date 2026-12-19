@@ -281,13 +281,15 @@ def _check_workspace(ws: Path, meta: dict[str, Any] | None, *, profile: str = "a
         add("kyc", "KYC 背景调查", {"ok": False, "failures": ["缺少 KYC背景调查报告_*.docx"]})
 
     audit_template = _find_inbox(ws, r"Template\.v3", r"Template")
-    # 优先工作区根目录的最终产物；inbox 里的同名文件可能只是上传的待修版
+    # 优先工作区根目录的最终产物；inbox 里的同名文件可能只是上传的待修版；
+    # 多份审计底稿（多公司/多分册）需要逐份验收，不能只看第一份。
     root_outputs = sorted(ws.glob("审计底稿_*.docx"))
-    audit_output = root_outputs[0] if root_outputs else next(
-        (path for path in sorted(ws.rglob("审计底稿_*.docx")) if "inbox" not in path.parts), None)
-    audit_task = audit_template is not None or audit_output is not None
+    if not root_outputs:
+        fallback = next((path for path in sorted(ws.rglob("审计底稿_*.docx")) if "inbox" not in path.parts), None)
+        root_outputs = [fallback] if fallback else []
+    audit_task = audit_template is not None or bool(root_outputs)
     if audit_task:
-        if audit_output is None:
+        if not root_outputs:
             add("audit_sheet", "审计底稿填充", {"ok": False, "failures": ["缺少 审计底稿_*.docx"]})
         elif audit_template is None:
             add("audit_sheet", "审计底稿填充", {"ok": False, "failures": ["inbox 中找不到审计模板"]},
@@ -296,20 +298,22 @@ def _check_workspace(ws: Path, meta: dict[str, Any] | None, *, profile: str = "a
             # 模板本身有大量“xxx：”式小标题，标签空白不作为审计底稿的否决项；
             # 审计专项：保留模板静态段落/标题，限制额外标题、页码引用、待补充原因和正文量。
             # 阈值来自 config/quality_profiles.json，按阶段逐步提高，不写死在验收代码里。
-            run("audit_sheet", "审计底稿填充", OT.verify_docx,
-                template=str(audit_template), output=str(audit_output), min_content_ratio=0.7,
-                min_heading_coverage=0.85, max_blanks=200, max_placeholders=0,
-                require_notes=True, notes_root=str(ws),
-                min_static_ratio=float(stage.get("min_static_ratio", 0.0)),
-                max_extra_headings=int(stage.get("max_extra_headings", -1)),
-                min_citations=int(stage.get("min_citations", -1)),
-                max_bare_pending_ratio=float(stage.get("max_bare_pending_ratio", -1.0)),
-                min_body_cjk=int(stage.get("min_body_cjk", -1)),
-                min_notes_cjk=int(stage.get("min_notes_cjk", -1)),
-                notes_required=("来源", "待补充"),
-                min_notes_citations=int(stage.get("min_notes_citations", -1)),
-                max_vague_refs=int(stage.get("max_vague_refs", -1)),
-                max_pending=int(stage.get("max_pending", -1)))
+            for audit_output in root_outputs:
+                label = "审计底稿填充" if len(root_outputs) == 1 else f"审计底稿填充（{audit_output.name}）"
+                run("audit_sheet", label, OT.verify_docx,
+                    template=str(audit_template), output=str(audit_output), min_content_ratio=0.7,
+                    min_heading_coverage=0.85, max_blanks=200, max_placeholders=0,
+                    require_notes=True, notes_root=str(ws),
+                    min_static_ratio=float(stage.get("min_static_ratio", 0.0)),
+                    max_extra_headings=int(stage.get("max_extra_headings", -1)),
+                    min_citations=int(stage.get("min_citations", -1)),
+                    max_bare_pending_ratio=float(stage.get("max_bare_pending_ratio", -1.0)),
+                    min_body_cjk=int(stage.get("min_body_cjk", -1)),
+                    min_notes_cjk=int(stage.get("min_notes_cjk", -1)),
+                    notes_required=("来源", "待补充"),
+                    min_notes_citations=int(stage.get("min_notes_citations", -1)),
+                    max_vague_refs=int(stage.get("max_vague_refs", -1)),
+                    max_pending=int(stage.get("max_pending", -1)))
 
     annual_outputs = list(ws.glob("年报摘要_*.docx"))
     annual_inputs = [path for path in (ws / "inbox").glob("*.pdf")
@@ -323,6 +327,36 @@ def _check_workspace(ws: Path, meta: dict[str, Any] | None, *, profile: str = "a
             add("annual_report", "年报摘要", _error_result(exc), category=_error_category(exc))
     elif annual_inputs and not audit_task:
         add("annual_report", "年报摘要", {"ok": False, "failures": ["缺少 年报摘要_*.docx"]})
+
+    receipt_files = [path for path in ws.rglob("*.receipt.json")
+                     if not any(part.startswith(".") for part in path.relative_to(ws).parts)]
+    if receipt_files:
+        def _receipt_check() -> dict[str, Any]:
+            result = OT.verify_receipts(str(ws))
+            messages = [f"{entry.get('file') or entry.get('receipt')}：{entry.get('reason')}"
+                        for entry in result.get("failures") or []]
+            return {"ok": bool(result.get("ok")), "failures": messages,
+                    "checked": result.get("checked"), "receipts": result.get("receipts")}
+        run("apply_receipts", "产物变更回执", _receipt_check)
+
+    deliverable_docs = [path for path in sorted(ws.glob("*.docx")) if not path.name.startswith("~$")]
+    if deliverable_docs:
+        def _revision_check() -> dict[str, Any]:
+            problems: list[str] = []
+            checked = 0
+            for path in deliverable_docs:
+                try:
+                    info = OT.inspect_revisions(str(path))
+                except Exception as exc:  # noqa: BLE001
+                    problems.append(f"{path.name} 修订信息无法读取：{exc}")
+                    continue
+                checked += 1
+                if info.get("has_tracked_changes"):
+                    problems.append(
+                        f"{path.name} 仍有未处理的修订痕迹（插入 {info.get('tracked_insertions', 0)} / "
+                        f"删除 {info.get('tracked_deletions', 0)}），请定稿前接受或拒绝修订")
+            return {"ok": not problems, "failures": problems, "checked": checked}
+        run("tracked_changes", "修订痕迹清理", _revision_check)
 
     fingerprint: set[str] = set()
     for item in items:

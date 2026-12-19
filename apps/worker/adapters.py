@@ -16,6 +16,12 @@ from typing import Any
 from agentplatform import quality
 from agentplatform.config import Settings, get_settings
 from agentplatform.contracts import APPROVAL_DECISION_LABELS, APPROVAL_POLICIES
+from agentplatform.identity import (
+    TRIAD_IDENTITY_PROMPT,
+    TRIAD_PERSONA,
+    TRIAD_PROMPT_KWARGS,
+    apply_triad_prompt_overrides,
+)
 from agentplatform.model_profiles import ResolvedModel
 from pydantic import SecretStr
 
@@ -27,9 +33,9 @@ _ARENA: Any = None
 
 
 ASK_PROMPT = (
-    "信息不足时只有两种处理：①能给出有价值的结果就直接做，并在结尾说明还需要用户提供哪些文件或信息；"
-    "②关键选择可以枚举时，调用 ask_user 给出 2-4 个选项（单选/多选），调用后立即结束本轮等待用户选择。"
-    "不要用开放式长列表连环追问，也不要一边猜测一边执行。"
+    "默认自主决策：能根据上下文合理假设的细节直接判断并推进，不要为可自行决定的细节追问，也不要输出长表单或连环问题。"
+    "只有目标或对象完全无法判断、不同理解会明显影响结果时，才用一句简短问题确认；关键选择可枚举时调用 ask_user 给出 2-4 个选项（单选/多选），"
+    "调用后立即结束本轮等待用户选择。信息不足但可以先交付有价值结果时就直接做，并在结尾简短说明还需要哪些信息。"
 )
 
 NO_ASK_PROMPT = (
@@ -78,7 +84,7 @@ VISUAL_PROMPT = (
 
 def session_prompts(session: Any) -> list[str]:
     """会话级附加提示：任务运行禁止提问，聊天才启用追问；其余为记忆、联网、计划模式。"""
-    parts: list[str] = [ASK_PROMPT if session.meta.get("chat") else NO_ASK_PROMPT]
+    parts: list[str] = [TRIAD_IDENTITY_PROMPT, ASK_PROMPT if session.meta.get("chat") else NO_ASK_PROMPT]
     memory = str(session.meta.get("memory_text") or "").strip()
     if memory:
         parts.append(memory)
@@ -386,6 +392,9 @@ class PlatformOpenHandsRuntime:
                     # 外部验收回灌一次，保证结构/页码/待补充原因等问题有机会修复。
                     owner.acceptance_continue = "external"
                 agent_kwargs: dict[str, Any] = {}
+                apply_triad_prompt_overrides()
+                agent_kwargs["persona"] = TRIAD_PERSONA
+                agent_kwargs["system_prompt_kwargs"] = dict(TRIAD_PROMPT_KWARGS)
                 extra_prompts = session_prompts(session)
                 if llm.settings.oh_agent_skills or extra_prompts:
                     from agentplatform.context import builtin_skills, office_playbook
@@ -470,10 +479,16 @@ class PlatformOpenHandsRuntime:
                                          str(session.meta.get("run_id")), traceparent=traceparent)
                 from openhands.sdk.mcp.config import MCPServer
 
+                skill_mcp_policy = session.meta.get("skill_mcp") if isinstance(session.meta.get("skill_mcp"), dict) else {}
+                bound_groups = {
+                    str(group) for group in (skill_mcp_policy.get("gateway_groups") or []) if str(group).strip()
+                }
                 for key, flag in (("office", "office"), ("corp", "corp"), ("harness", "harness"),
                                   ("web", "web"), ("visual", "visual"), ("interaction", "interaction"),
                                   ("finance", "finance")):
-                    if session.meta.get(flag, False):
+                    if key == "interaction" and not session.meta.get("chat"):
+                        continue  # 任务/办公会话保持自主完成，不暴露 ask_user
+                    if session.meta.get(flag, False) or key in bound_groups:
                         ep = endpoints[key]
                         kwargs: dict[str, Any] = {"url": ep["url"], "transport": "http", "headers": ep["headers"]}
                         if key == "harness":
@@ -497,8 +512,9 @@ class PlatformOpenHandsRuntime:
                     try:
                         if transport in ("stdio", "command"):
                             command = str(item.get("command") or "").strip()
-                            if not command:
-                                logger.warning("自定义 MCP %s 缺少 command，跳过", name)
+                            if not command or any(ch in command for ch in ("\x00", "\n", "\r")) or any(
+                                    token in command for token in ("&&", "||", ";", "|", "`", "$(")):
+                                logger.warning("自定义 MCP %s command 不合法，跳过", name)
                                 continue
                             kwargs = {"transport": "stdio", "command": command,
                                       "args": [str(arg) for arg in (item.get("args") or [])]}
@@ -508,8 +524,14 @@ class PlatformOpenHandsRuntime:
                             mcp_config[key] = MCPServer(**kwargs)
                         else:
                             url = str(item.get("url") or "").strip()
-                            if not url:
-                                logger.warning("自定义 MCP %s 缺少 url，跳过", name)
+                            if not url or any(ch.isspace() for ch in url):
+                                logger.warning("自定义 MCP %s 缺少或非法 url，跳过", name)
+                                continue
+                            from urllib.parse import urlparse
+
+                            parsed_url = urlparse(url)
+                            if parsed_url.scheme not in ("http", "https") or not parsed_url.hostname:
+                                logger.warning("自定义 MCP %s url 协议不支持，跳过", name)
                                 continue
                             kwargs = {"url": url, "transport": "sse" if transport == "sse" else "http"}
                             headers = item.get("headers")

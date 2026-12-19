@@ -213,8 +213,15 @@ SNAPSHOT_IGNORED_DIRS = ("__pycache__", ".git")
 def zip_directory(root: Path, exclude: Callable[[str], bool] | None = None, ignored: tuple[str, ...] = IGNORED_DIRS) -> bytes:
     """把工作区打包成确定性 zip（固定时间戳、按路径排序），两个平台得到相同字节。"""
     buf = io.BytesIO()
+    root_resolved = root.resolve()
     files = sorted(
-        (p for p in root.rglob("*") if p.is_file() and not any(part in ignored for part in p.parts)),
+        (
+            p for p in root.rglob("*")
+            if p.is_file()
+            and not p.is_symlink()
+            and not any(part in ignored for part in p.parts)
+            and root_resolved in p.resolve().parents
+        ),
         key=lambda p: p.relative_to(root).as_posix(),
     )
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -229,21 +236,57 @@ def zip_directory(root: Path, exclude: Callable[[str], bool] | None = None, igno
     return buf.getvalue()
 
 
+MAX_UNZIP_BYTES = 2 << 30
+MAX_UNZIP_ENTRIES = 20000
+
+
+def _zip_name_unsafe(name: str) -> bool:
+    """拒绝绝对路径、Windows 盘符/UNC、反斜杠穿越、NUL 与符号链接目标。"""
+    if not name or "\x00" in name:
+        return True
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/") or (len(normalized) > 1 and normalized[1] == ":"):
+        return True
+    if any(part == ".." for part in normalized.split("/")):
+        return True
+    return False
+
+
 def unzip_bytes(data: bytes, root: Path) -> int:
-    """解压到目录，拒绝穿越路径；返回文件数。"""
+    """解压到目录，拒绝穿越路径、符号链接与压缩炸弹；返回文件数。"""
     root.mkdir(parents=True, exist_ok=True)
     root_resolved = root.resolve()
     count = 0
+    total = 0
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        for info in zf.infolist():
-            target = (root / info.filename).resolve()
+        infos = zf.infolist()
+        if len(infos) > MAX_UNZIP_ENTRIES:
+            raise ValueError("压缩包条目过多，已拒绝解压")
+        for info in infos:
+            name = info.filename.replace("\\", "/")
+            if _zip_name_unsafe(info.filename):
+                raise ValueError(f"压缩包含越界路径：{info.filename}")
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                raise ValueError(f"压缩包含符号链接：{info.filename}")
+            if info.flag_bits & 0x1:
+                raise ValueError(f"不支持加密压缩包：{info.filename}")
+            target = (root / name).resolve()
             if root_resolved != target and root_resolved not in target.parents:
                 raise ValueError(f"压缩包含越界路径：{info.filename}")
             if info.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
                 continue
+            total += int(info.file_size or 0)
+            if total > MAX_UNZIP_BYTES:
+                raise ValueError("压缩包解压后体积过大，已拒绝解压")
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(zf.read(info))
+            with zf.open(info) as src, target.open("wb") as dst:
+                while True:
+                    chunk = src.read(CHUNK)
+                    if not chunk:
+                        break
+                    dst.write(chunk)
             count += 1
     return count
 
@@ -268,7 +311,10 @@ def file_sha256(path: Path) -> str:
 def dir_digest(root: Path) -> tuple[str, list[dict]]:
     """工作区清单与总摘要：条目按路径排序，sha256(相对路径\\n文件哈希)。"""
     entries: list[dict] = []
-    for path in sorted((p for p in root.rglob("*") if p.is_file() and not any(part in IGNORED_DIRS for part in p.parts)),
+    root_resolved = root.resolve()
+    for path in sorted((p for p in root.rglob("*") if p.is_file() and not p.is_symlink()
+                        and not any(part in IGNORED_DIRS for part in p.parts)
+                        and root_resolved in p.resolve().parents),
                        key=lambda p: p.relative_to(root).as_posix()):
         entries.append(
             {

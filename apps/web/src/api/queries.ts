@@ -109,6 +109,8 @@ export function useSessions(filters: Partial<SessionFilters> = {}, enabled = tru
     },
     enabled,
     refetchInterval: 20_000,
+    // 切换筛选条件时沿用上一次结果，避免列表闪空或抖动
+    placeholderData: (previousData) => previousData,
   });
 }
 

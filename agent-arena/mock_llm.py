@@ -64,7 +64,12 @@ def _aux_kind(messages: list[dict]) -> str | None:
     if "conversation title" in blob or "generate a title" in blob or "short title" in blob:
         return "title"
     # OpenHands condenser：把事件列表直接作为 user 消息提交，没有 summarize 字样
-    if "<event>" in blob and ("actionevent" in blob or "observationevent" in blob):
+    if "<event>" in blob and (
+        "actionevent" in blob
+        or "observationevent" in blob
+        or "condensationsummaryevent" in blob
+        or "now summarize the events" in blob
+    ):
         return "summary"
     # pi 压缩：拆分轮次时的 turn-prefix 摘要、以及已有摘要时的增量更新请求（都不含 summarize 字样）
     if ("earlier context from an ongoing conversation" in blob
@@ -404,6 +409,11 @@ async def chat_completions(request: Request):
                 if not match:
                     continue
                 name = match
+            elif tool_names and name not in tool_names:
+                # 平台给 terminal/file_editor 套了沙箱代理壳（proxy_/guard_ 前缀），按后缀对齐
+                match = next((t for t in tool_names if t and t.endswith("_" + name)), None)
+                if match:
+                    name = match
             raw = json.dumps(args, ensure_ascii=False)
             if workspace:
                 raw = raw.replace("{ws}", workspace)

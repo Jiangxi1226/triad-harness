@@ -93,13 +93,23 @@ jobs:
     name: single-ubuntu
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # single 档默认不启动 mock-llm；CI 需要确定性模型，显式启用 mock profile
+      COMPOSE_PROFILES: mock
     steps:
       - uses: actions/checkout@v4
       - name: Build images and start the Compose stack
         working-directory: deploy
         run: |
           cp .env.example .env
-          sed -i 's#^PLATFORM_WORKSPACE_DIR=.*#PLATFORM_WORKSPACE_DIR=/tmp/agent-platform/workspaces#' .env
+          sed -i \
+            -e 's#^PLATFORM_WORKSPACE_DIR=.*#PLATFORM_WORKSPACE_DIR=/tmp/agent-platform/workspaces#' \
+            -e 's#^LLM_MODEL=.*#LLM_MODEL=mock-oh#' \
+            -e 's#^PLATFORM_LITELLM_BASE_URL=.*#PLATFORM_LITELLM_BASE_URL=http://mock-llm:8899/v1#' \
+            -e 's#^PLATFORM_LITELLM_API_KEY=.*#PLATFORM_LITELLM_API_KEY=mock-key#' \
+            -e 's#^PLATFORM_PRICE_INPUT_PER_1M=.*#PLATFORM_PRICE_INPUT_PER_1M=0#' \
+            -e 's#^PLATFORM_PRICE_OUTPUT_PER_1M=.*#PLATFORM_PRICE_OUTPUT_PER_1M=0#' \
+            .env
           ./compose-up.sh
       - name: End-to-end tests inside the stack
         working-directory: deploy

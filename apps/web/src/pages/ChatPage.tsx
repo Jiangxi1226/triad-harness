@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { Button, Dropdown, Input, Tooltip } from "antd";
 import {
-  ApartmentOutlined,
   ArrowDownOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
@@ -27,8 +26,6 @@ import {
   PushpinOutlined,
   RightOutlined,
   RobotOutlined,
-  SaveOutlined,
-  TableOutlined,
   ThunderboltOutlined,
   ToolOutlined,
   UndoOutlined,
@@ -54,7 +51,6 @@ import type { Approval, Artifact, EventsResponse, Run, RunEvent, RunStatus, Sess
 import { ApprovalCard } from "../components/ApprovalCard";
 import { useArtifactPreview } from "../components/ArtifactPreview";
 import { BrandMark } from "../components/BrandMark";
-import { ClarifyCard } from "../components/ClarifyCard";
 import { AskCard, type AskQuestion } from "../components/AskCard";
 import { DEFAULT_RUNTIME, Composer } from "../components/Composer";
 import { divider, useContextMenu } from "../components/ContextMenu";
@@ -69,7 +65,6 @@ import { useSessionActions } from "../hooks/useSessionActions";
 import { useRunEvents } from "../hooks/useRunEvents";
 import { useCan } from "../lib/can";
 import { isDeliverableArtifact } from "../lib/artifacts";
-import { shouldClarify } from "../lib/clarify";
 import { copyText } from "../lib/clipboard";
 import { explainError } from "../lib/errors";
 import { formatBytes, formatDurationSeconds, formatMoney, formatTokens, truncate } from "../lib/format";
@@ -410,14 +405,14 @@ function Workspace() {
   const messageMenu = useContextMenu();
 
   const [input, setInput] = useState("");
-  const [presetMode] = useState<"chat" | "task">(() => (searchParams.get("kind") === "task" ? "task" : "chat"));
+  // 直接由查询参数派生，保证「新对话 / 新建任务」来回点击时模式即时切换
+  const presetMode: "chat" | "task" = searchParams.get("kind") === "task" ? "task" : "chat";
   const [scenario, setScenario] = useState("main");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [dragging, setDragging] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
-  const [clarify, setClarify] = useState<{ text: string } | null>(null);
   const [stoppingRunId, setStoppingRunId] = useState<string | null>(null);
   const [queue, setQueue] = useState<QueuedMessage[]>([]);
   const [pendingSend, setPendingSend] = useState<QueuedMessage | null>(null);
@@ -473,11 +468,10 @@ function Workspace() {
   }, [running]);
   useEffect(() => {
     setStoppingRunId(null);
-    setClarify(null);
     setQueue([]);
     setPendingSend(null);
     lastTerminalRef.current = null;
-  }, [sessionId]);
+  }, [sessionId, presetMode]);
 
   const items = useMemo<RunItem[]>(() => {
     const result: RunItem[] = [];
@@ -566,8 +560,8 @@ function Workspace() {
     }
   };
 
-  const send = async (textOverride?: string) => {
-    const text = (textOverride ?? input).trim();
+  const send = async () => {
+    const text = input.trim();
     if (!text) return;
     if (running) {
       // 运行中发送不打断：先入队，本轮结束后按顺序自动继续
@@ -579,13 +573,6 @@ function Workspace() {
       return;
     }
     if (createRun.isPending || createSession.isPending) return;
-    if (!textOverride) {
-      setClarify(null);
-      if (shouldClarify(text, { hasFiles: pendingFiles.length > 0, isFirstRun: !session || runs.length === 0 })) {
-        setClarify({ text });
-        return;
-      }
-    }
     await dispatch(text);
   };
 
@@ -630,19 +617,6 @@ function Workspace() {
   const executePlan = (plan: string) => {
     if (!plan.trim()) return;
     void dispatch(`请按以下已确认的计划执行，完成后给出结果与产出文件：\n\n${plan}`, { planMode: false });
-  };
-
-  const submitClarify = async (extra: string) => {
-    const original = clarify?.text ?? input.trim();
-    setClarify(null);
-    const combined = extra ? `${original}\n\n【补充说明】\n${extra}` : original;
-    if (combined) await dispatch(combined);
-  };
-
-  const skipClarify = async () => {
-    const original = clarify?.text ?? input.trim();
-    setClarify(null);
-    if (original) await dispatch(original);
   };
 
   // 导入文件：选择、拖放、粘贴都走这里。文件在下一轮运行开始时导入工作区，发出前可以移除
@@ -790,8 +764,13 @@ function Workspace() {
     >
       <div className="chat-workspace">
         {session ? (
-          <header className="chat-header">
-            <span className="session-item-icon">{session.kind === "chat" ? <MessageOutlined /> : <CodeOutlined />}</span>
+          <header className={`chat-header ${session.kind === "chat" ? "" : "is-task"}`}>
+            <span className={`session-item-icon ${session.kind === "chat" ? "" : "is-task"}`}>{session.kind === "chat" ? <MessageOutlined /> : <CodeOutlined />}</span>
+            {session.kind !== "chat" && (
+              <span className="task-kind-chip" title="任务会话：自主规划并完成目标，不中途提问">
+                <ThunderboltOutlined /> 任务会话
+              </span>
+            )}
             {renaming ? (
               <Input
                 autoFocus
@@ -982,15 +961,6 @@ function Workspace() {
                 </button>
               )}
             </div>
-            {clarify && (
-              <ClarifyCard
-                original={clarify.text}
-                busy={createRun.isPending || createSession.isPending}
-                onSubmit={(extra) => void submitClarify(extra)}
-                onSkip={() => void skipClarify()}
-                onCancel={() => setClarify(null)}
-              />
-            )}
             {queue.length > 0 && (
               <div className="queue-panel">
                 <div className="queue-panel-head">
@@ -1031,22 +1001,6 @@ function Workspace() {
         ) : (
           <Welcome
             mode={presetMode}
-            catalog={catalog.data}
-            onPick={(text) => {
-              setInput(text);
-              document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus();
-            }}
-            preComposer={
-              clarify ? (
-                <ClarifyCard
-                  original={clarify.text}
-                  busy={createRun.isPending || createSession.isPending}
-                  onSubmit={(extra) => void submitClarify(extra)}
-                  onSkip={() => void skipClarify()}
-                  onCancel={() => setClarify(null)}
-                />
-              ) : null
-            }
             composer={
               <Composer
                 {...composerProps}
@@ -1312,43 +1266,32 @@ function RunFooter({ item, onPreview, onOpenRun, onExecutePlan }: {
   );
 }
 
-function Welcome({ mode, catalog, onPick, preComposer, composer }: { mode: "chat" | "task"; catalog: Parameters<typeof Composer>[0]["catalog"]; onPick: (text: string) => void; preComposer?: ReactNode; composer: ReactNode }) {
-  const suggestions = mode === "task" && catalog
-    ? catalog.scenarios
-        .slice(0, 6)
-        .map((item, index) => ({
-          icon: [<TableOutlined />, <FileTextOutlined />, <CodeOutlined />, <ApartmentOutlined />, <ToolOutlined />, <SaveOutlined />][index % 6],
-          title: item.title,
-          desc: item.prompt ?? item.seed ?? "",
-          prompt: item.prompt ?? `${item.title}：请按场景要求完成`,
-        }))
-    : [];
+function Welcome({ mode, composer }: { mode: "chat" | "task"; composer: ReactNode }) {
+  const isTask = mode === "task";
   return (
-    <div className="welcome">
+    <div className={`welcome ${isTask ? "is-task" : "is-chat"}`}>
       <div className="welcome-scroll">
         <div className="welcome-inner">
           <div className="welcome-hero">
-            <div className="welcome-mark brand-gradient">
-              <BrandMark size={34} />
+            <div className={`welcome-mark ${isTask ? "is-task" : "brand-gradient"}`}>
+              {isTask ? <CodeOutlined /> : <BrandMark size={34} />}
             </div>
-            <h1>
-              今天要完成什么？<span>说清楚目标就能开始</span>
-            </h1>
+            <div className={`welcome-mode-badge ${isTask ? "is-task" : "is-chat"}`}>
+              {isTask ? <><ThunderboltOutlined /> 任务会话</> : <><MessageOutlined /> 普通对话</>}
+            </div>
+            {isTask ? (
+              <>
+                <h1>
+                  新建任务会话<span>描述目标后自主完成</span>
+                </h1>
+                <p className="welcome-desc">写清交付目标与约束，助手会自主规划、调用已启用的技能与 MCP 工具，不中途提问。</p>
+              </>
+            ) : (
+              <h1>
+                今天要完成什么？<span>说清楚目标就能开始</span>
+              </h1>
+            )}
           </div>
-          {suggestions.length > 0 && (
-            <div className="suggestion-grid">
-              {suggestions.map((item, index) => (
-                <button key={item.title} type="button" className="suggestion-card" style={{ animationDelay: `${index * 40}ms` }} onClick={() => onPick(item.prompt)}>
-                  <span className="suggestion-icon">{item.icon}</span>
-                  <span style={{ minWidth: 0 }}>
-                    <div className="suggestion-title">{item.title}</div>
-                    <div className="suggestion-desc">{item.desc}</div>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          {preComposer}
         </div>
       </div>
       {composer}
@@ -1357,10 +1300,11 @@ function Welcome({ mode, catalog, onPick, preComposer, composer }: { mode: "chat
 }
 
 function EmptyConversation({ kind }: { kind: string }) {
+  const isTask = kind !== "chat";
   return (
-    <div className="empty-state">
-      <div className="empty-state-icon">{kind === "chat" ? <MessageOutlined /> : <CodeOutlined />}</div>
-      <div className="empty-state-title">这个会话还没有运行记录</div>
+    <div className={`empty-state ${isTask ? "is-task" : ""}`}>
+      <div className="empty-state-icon">{isTask ? <CodeOutlined /> : <MessageOutlined />}</div>
+      <div className="empty-state-title">{isTask ? "任务会话还没有运行记录，描述目标即可开始" : "这个会话还没有运行记录"}</div>
     </div>
   );
 }

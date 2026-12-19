@@ -945,8 +945,23 @@ body {
   font-weight: 600;
 }
 
+/* 切换动画期间由滑块承接选中态：必须正常渲染，隐藏会导致动画无法结束、选中高亮永久消失 */
 .sidebar-filters .ant-segmented-thumb {
-  display: none;
+  display: block;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 7px;
+  background: var(--bg-3);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.1),
+    0 0 0 1px var(--line-1);
+  pointer-events: none;
+}
+
+/* 直接跟随单选 input 的选中态，避免切换动画期间文字样式闪动 */
+.sidebar-filters .ant-segmented-item-input:checked + .ant-segmented-item-label {
+  font-weight: 600;
+  color: var(--text-highlight);
 }
 
 .sidebar-filters .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
@@ -1080,14 +1095,10 @@ body {
 }
 
 .session-item-actions {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
+  flex-shrink: 0;
   display: none;
   align-items: center;
   gap: 0;
-  background: inherit;
 }
 
 .session-item-actions .ant-btn {
@@ -1813,116 +1824,6 @@ body {
 
 .thinking-segment .md-body {
   font-size: 13px;
-}
-
-/* 方向模糊时的追问卡片 */
-.clarify-card {
-  margin: 8px 16px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--accent-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-2);
-  box-shadow: var(--shadow-1);
-  animation: fade-up var(--motion-slow) var(--ease-out) both;
-}
-
-.clarify-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.clarify-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.clarify-head-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.clarify-title {
-  font-weight: 600;
-  color: var(--text-highlight);
-}
-
-.clarify-desc {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.clarify-original {
-  margin: 10px 0;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-3);
-  border-left: 3px solid var(--line-2);
-  color: var(--text-2);
-  font-size: 12.5px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.clarify-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.clarify-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.clarify-label {
-  font-size: 12px;
-  color: var(--text-2);
-}
-
-.clarify-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.clarify-chip {
-  padding: 3px 10px;
-  border: 1px solid var(--line-1);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 12px;
-  cursor: pointer;
-  transition: all var(--motion-fast) var(--ease-out);
-}
-
-.clarify-chip:hover {
-  border-color: var(--accent);
-  color: var(--text-1);
-}
-
-.clarify-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.clarify-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  flex-wrap: wrap;
 }
 
 /* AI 结构化追问：单选/多选卡片 */
@@ -4869,8 +4770,7 @@ html[data-theme="light"] .row-list {
 .login-foot,
 .composer-hint,
 .model-picker-foot,
-.sidebar-view-hint,
-.clarify-desc {
+.sidebar-view-hint {
   display: none;
 }
 
@@ -5394,7 +5294,8 @@ body.is-resizing .sidebar {
   border-radius: 11px;
 }
 
-.sidebar-filters .ant-segmented-item {
+.sidebar-filters .ant-segmented-item,
+.sidebar-filters .ant-segmented-thumb {
   border-radius: 8px;
 }
 
@@ -5638,4 +5539,117 @@ body.is-resizing .sidebar {
   .shell.is-narrow .composer-toggle {
     padding: 0 10px;
   }
+}
+
+/* ---------------------------------------------------------------- 任务会话差异化展示 */
+.session-item.is-task::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--purple);
+  opacity: 0.75;
+}
+
+.session-item.is-task:hover::after {
+  opacity: 1;
+}
+
+.session-item-icon.is-task {
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--purple);
+  background: var(--purple-soft, rgba(139, 92, 246, 0.12));
+}
+
+.session-item-kind {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.session-item-kind.is-task {
+  color: var(--purple);
+  background: var(--purple-soft, rgba(139, 92, 246, 0.12));
+  border: 1px solid var(--purple-soft, rgba(139, 92, 246, 0.18));
+}
+
+.chat-header.is-task {
+  background: linear-gradient(90deg, var(--purple-soft, rgba(139, 92, 246, 0.08)), transparent 55%), var(--bg-1);
+}
+
+.task-kind-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--purple);
+  background: var(--purple-soft, rgba(139, 92, 246, 0.12));
+}
+
+.welcome.is-task .welcome-mark.is-task {
+  background: linear-gradient(135deg, var(--purple), var(--accent));
+  box-shadow: 0 8px 24px var(--purple-soft, rgba(139, 92, 246, 0.25));
+}
+
+.welcome-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  margin-top: 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.welcome-mode-badge.is-chat {
+  color: var(--text-2);
+  background: var(--hover-2);
+}
+
+.welcome-mode-badge.is-task {
+  color: var(--purple);
+  background: var(--purple-soft, rgba(139, 92, 246, 0.12));
+}
+
+.welcome.is-task .welcome-hero p.welcome-desc {
+  margin: 0 auto;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.empty-state.is-task .empty-state-icon {
+  color: var(--purple);
+  background: var(--purple-soft, rgba(139, 92, 246, 0.12));
+}
+
+.row-item.is-task {
+  box-shadow: inset 2px 0 0 var(--purple);
+}
+
+.row-item-title .session-item-kind.is-task {
+  margin-left: 6px;
+  vertical-align: middle;
 }

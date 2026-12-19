@@ -1,0 +1,9 @@
+name: verify
+
+# 手动触发完整验证时复用 product 工作流。
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    uses: ./.github/workflows/product.yml

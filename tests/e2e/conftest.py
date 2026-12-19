@@ -85,6 +85,13 @@ def admin() -> Any:
     api.close()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def allow_subagent_writes(admin: Api) -> None:
+    """验收流程包含子代理写文件；测试租户显式关闭子代理只读约束。"""
+    resp = admin.put("/v1/harness/swarm", json={"read_only_subagents": False})
+    assert resp.status_code == 200, resp.text
+
+
 @pytest.fixture(scope="session")
 def approver() -> Any:
     api = Api()

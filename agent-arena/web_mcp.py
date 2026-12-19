@@ -153,21 +153,36 @@ def _search_searxng(query: str, count: int, base_url: str, engines: str) -> list
 
 
 def _validate_url(url: str) -> str | None:
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return "URL 格式非法"
     if parsed.scheme not in ("http", "https"):
         return "只支持 http/https 地址"
-    host = parsed.hostname
+    if parsed.username or parsed.password:
+        return "URL 不允许携带用户名或密码"
+    host = (parsed.hostname or "").strip().rstrip(".")
     if not host:
         return "URL 缺少主机名"
+    lowered = host.lower()
+    if lowered == "localhost" or lowered.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa")):
+        return "拒绝访问本地或内网域名"
     try:
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80),
-                                   proto=socket.IPPROTO_TCP)
-    except socket.gaierror as exc:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except (socket.gaierror, ValueError) as exc:
         return f"域名解析失败：{exc}"
+    if not infos:
+        return "域名解析失败"
     for info in infos:
-        address = ipaddress.ip_address(info[4][0])
-        if (address.is_private or address.is_loopback or address.is_link_local
-                or address.is_reserved or address.is_multicast or address.is_unspecified):
+        raw_ip = str(info[4][0]).split("%", 1)[0]
+        try:
+            address = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            return "域名解析到非法地址"
+        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
+        if not address.is_global:
             return "拒绝访问内网或本机地址"
     return None
 
@@ -180,14 +195,27 @@ def _fetch(url: str) -> tuple[str, httpx.Response]:
             error = _validate_url(current)
             if error:
                 raise ValueError(error)
-            response = client.get(current)
-            if response.is_redirect:
-                location = response.headers.get("location")
-                if not location:
-                    break
-                current = urljoin(current, location)
-                continue
-            return current, response
+            with client.stream("GET", current) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        return current, httpx.Response(response.status_code, headers=response.headers,
+                                                       content=b"", request=response.request)
+                    current = urljoin(current, location)
+                    continue
+                chunks: list[bytes] = []
+                total = 0
+                for chunk in response.iter_bytes():
+                    remaining = MAX_BODY - total
+                    if remaining <= 0:
+                        break
+                    if len(chunk) > remaining:
+                        chunk = chunk[:remaining]
+                    chunks.append(chunk)
+                    total += len(chunk)
+                rebuilt = httpx.Response(response.status_code, headers=response.headers,
+                                         content=b"".join(chunks), request=response.request)
+                return current, rebuilt
     raise ValueError("重定向次数过多")
 
 
@@ -258,7 +286,11 @@ def web_fetch(url: str, max_chars: int = 8000) -> dict:
     if content_type and not any(token in content_type.lower() for token in ("html", "text")):
         return {"ok": False, "url": final, "status": response.status_code,
                 "error": f"不支持的内容类型：{content_type}"}
-    text = _html_to_text(response.text[:MAX_BODY])
+    try:
+        raw_text = response.text
+    except Exception:  # noqa: BLE001 - 异常编码按 UTF-8 容错读取
+        raw_text = response.content.decode("utf-8", errors="replace")
+    text = _html_to_text(raw_text[:MAX_BODY])
     return {"ok": True, "url": final, "status": response.status_code,
             "content": text[:limit], "truncated": len(text) > limit}
 

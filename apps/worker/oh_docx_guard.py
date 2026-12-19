@@ -45,7 +45,7 @@ class _GuardedTerminalExecutor(ToolExecutor):
         self._last_digest: str | None = None
 
     def __call__(self, action: TerminalAction, conversation: Any = None) -> TerminalObservation:
-        reason = docx_write_violation(action.command, self.workspace)
+        reason = docx_write_violation(action.command, self.workspace) if self.profile else None
         if reason:
             return TerminalObservation.from_text(
                 reason, is_error=True, command=action.command, exit_code=None,
@@ -81,13 +81,14 @@ class _GuardedTerminalExecutor(ToolExecutor):
 
 
 class _GuardedFileEditorExecutor(ToolExecutor):
-    def __init__(self, inner: FileEditorExecutor) -> None:
+    def __init__(self, inner: FileEditorExecutor, profile: str = "audit_sheet") -> None:
         self.inner = inner
+        self.profile = profile
 
     def __call__(self, action: FileEditorAction, conversation: Any = None) -> FileEditorObservation:
         reason = docx_file_violation(
             "file_editor", {"command": action.command, "path": action.path},
-        )
+        ) if self.profile else None
         if reason:
             return FileEditorObservation.from_text(
                 text=reason, command=action.command, is_error=True,
@@ -134,9 +135,9 @@ class GuardedFileEditorTool(FileEditorTool):
 
     @classmethod
     def create(cls, conv_state: Any, **params: Any):  # noqa: ANN401
-        params.pop("profile", None)
+        profile = str(params.pop("profile", "audit_sheet"))
         tools = super().create(conv_state)
-        return [tool.set_executor(_GuardedFileEditorExecutor(tool.executor)) for tool in tools]
+        return [tool.set_executor(_GuardedFileEditorExecutor(tool.executor, profile)) for tool in tools]
 
     def action_from_arguments(self, arguments: dict[str, Any]):  # noqa: ANN201
         return super().action_from_arguments(infer_file_editor_command(arguments))

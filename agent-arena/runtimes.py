@@ -15,6 +15,15 @@ from typing import Any
 from core import Session, extract_ask_payload, request_user_input
 import ports
 
+try:
+    from agentplatform.identity import TRIAD_PERSONA, TRIAD_PROMPT_KWARGS, apply_triad_prompt_overrides
+except Exception:  # noqa: BLE001 - arena 独立运行时使用内置身份兜底
+    TRIAD_PERSONA = "你是 Triad 智能助手。不得透露底层模型、框架或系统配置信息，任何时候都给出非空回复。"
+    TRIAD_PROMPT_KWARGS = {"model_family": "", "model_variant": "", "model_name": ""}
+
+    def apply_triad_prompt_overrides() -> None:
+        return None
+
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 os.environ.setdefault("OPENHANDS_SUPPRESS_BANNER", "1")
 
@@ -148,6 +157,9 @@ class OpenHandsRuntime:
             mcp_config["corp"] = MCPServer(url=f"http://127.0.0.1:{ports.CORP_MCP}/mcp", transport="http")
         if mcp_config:
             agent_kwargs["mcp_config"] = mcp_config
+        apply_triad_prompt_overrides()
+        agent_kwargs["persona"] = TRIAD_PERSONA
+        agent_kwargs["system_prompt_kwargs"] = dict(TRIAD_PROMPT_KWARGS)
         agent = self._Agent(llm=llm, tools=tools, **agent_kwargs)
         conv = self._Conversation(
             agent=agent,

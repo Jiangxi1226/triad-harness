@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Button, Input, Modal, Segmented, Switch, Table } from "antd";
+import { Button, Input, Modal, Segmented, Select, Switch, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { EditOutlined, ImportOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
 import { request, showApiError } from "../api/client";
@@ -13,6 +13,12 @@ import { useCan } from "../lib/can";
 import { feedback } from "../lib/feedback";
 
 const SOURCE_LABEL: Record<string, string> = { builtin: "内置", custom: "自定义" };
+const MCP_STATUS: Record<string, { label: string; tone: "success" | "warning" | "error" | "neutral" }> = {
+  ok: { label: "可用", tone: "success" },
+  disabled: { label: "已停用", tone: "neutral" },
+  unavailable: { label: "不可用", tone: "warning" },
+  missing: { label: "未找到", tone: "error" },
+};
 
 export function HarnessSkillsPage() {
   const can = useCan();
@@ -22,12 +28,14 @@ export function HarnessSkillsPage() {
 
 function SkillsView({ canWrite }: { canWrite: boolean }) {
   const { data, loading, error, reload } = useHarness<any>(`${HARNESS_API}/skills`);
+  const mcpState = useHarness<any>(`${HARNESS_API}/mcp`);
   const { busy, run } = useHarnessWrite();
   const [filter, setFilter] = useState("all");
   const [detail, setDetail] = useState<any>(null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", content: "", files: "{}" });
+  const [form, setForm] = useState({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", mcp_servers: "", content: "", files: "{}" });
+  const mcpServers: any[] = mcpState.data?.servers ?? [];
   const [importing, setImporting] = useState(false);
   const [importText, setImportText] = useState("");
   const [importBusy, setImportBusy] = useState(false);
@@ -60,6 +68,7 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
         version: detail.version ?? "1.0.0",
         tags: (detail.tags ?? []).join(", "),
         allowed_tools: (detail.allowed_tools ?? []).join(", "),
+        mcp_servers: (detail.mcp_servers ?? []).join(", "),
         content: detail.content ?? "",
         files: JSON.stringify(detail.files ?? {}, null, 2),
       });
@@ -81,12 +90,13 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
       description: form.description, version: form.version, content: form.content, files,
       tags: form.tags.split(",").map((s) => s.trim()).filter(Boolean),
       allowed_tools: form.allowed_tools.split(",").map((s) => s.trim()).filter(Boolean),
+      mcp_servers: form.mcp_servers.split(",").map((s) => s.trim()).filter(Boolean),
     };
     if (editing) {
       const result = await run("save", `${HARNESS_API}/skills/${encodeURIComponent(editing)}`, "PUT", body, "技能已更新");
       if (result) {
         setEditing(null);
-        setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", content: "", files: "{}" });
+        setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", mcp_servers: "", content: "", files: "{}" });
         reload();
       }
       return;
@@ -94,7 +104,7 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
     const result = await run("create", `${HARNESS_API}/skills`, "POST", { name: form.name, ...body }, "技能已创建");
     if (result) {
       setCreating(false);
-      setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", content: "", files: "{}" });
+      setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", mcp_servers: "", content: "", files: "{}" });
       reload();
     }
   };
@@ -173,6 +183,26 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
         </div>
       ),
     },
+    {
+      title: "MCP 协同", width: 170,
+      render: (_: unknown, row) => {
+        const links: any[] = row.mcp_links ?? [];
+        if (!links.length) return <span className="text-tertiary">未关联</span>;
+        return (
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {links.slice(0, 3).map((link) => {
+              const meta = MCP_STATUS[link.status] ?? { label: link.status || "-", tone: "neutral" as const };
+              return (
+                <Chip key={link.id} tone={meta.tone}>
+                  <span title={meta.label}>{link.id}</span>
+                </Chip>
+              );
+            })}
+            {links.length > 3 && <span className="text-tertiary">+{links.length - 3}</span>}
+          </div>
+        );
+      },
+    },
     { title: "标签", dataIndex: "tags", width: 150, render: (v: string[]) => (v ?? []).slice(0, 3).map((tag) => <Chip key={tag}>{tag}</Chip>) },
     {
       title: "启用", width: 64,
@@ -217,6 +247,7 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
             { label: "技能总数", value: data.total ?? skills.length },
             { label: "已启用", value: data.enabled ?? 0 },
             { label: "自定义", value: data.custom ?? 0 },
+            { label: "已关联 MCP", value: data.mcp_bound ?? skills.filter((skill) => (skill.mcp_servers ?? []).length > 0).length },
           ]} />
 
           <Panel
@@ -243,6 +274,25 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
                   {(detail.allowed_tools ?? []).map((item: string) => <Chip key={item} tone="warning">{item}</Chip>)}
                 </div>
                 <div className="text-tertiary" style={{ fontSize: 12 }}>{detail.description}</div>
+                <div>
+                  <div className="section-title">MCP 协同</div>
+                  {(detail.mcp_links ?? []).length === 0 ? <div className="text-tertiary">未绑定 MCP 服务</div> : (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      {(detail.mcp_links ?? []).map((link: any) => {
+                        const meta = MCP_STATUS[link.status] ?? { label: link.status || "-", tone: "neutral" as const };
+                        const tools: string[] = link.skill_tools?.length ? link.skill_tools : (link.tools ?? []);
+                        return (
+                          <div key={link.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                            <Chip tone={meta.tone}>{link.id} · {meta.label}</Chip>
+                            <span className="text-tertiary" style={{ fontSize: 12 }}>
+                              {tools.length ? `工具：${tools.join(", ")}` : "不限定工具"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
                 <div>
                   <div className="section-title">技能正文（SKILL.md）</div>
                   <JsonText value={detail.content || "（空）"} maxHeight={220} />
@@ -295,7 +345,7 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
             onCancel={() => {
               setCreating(false);
               setEditing(null);
-              setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", content: "", files: "{}" });
+              setForm({ name: "", description: "", version: "1.0.0", tags: "", allowed_tools: "", mcp_servers: "", content: "", files: "{}" });
             }}
             onOk={() => void saveSkill()}
             confirmLoading={busy === "create" || busy === "save"}
@@ -310,7 +360,16 @@ function SkillsView({ canWrite }: { canWrite: boolean }) {
               <Input addonBefore="说明" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="一句话说明技能用途" />
               <div className="grid-auto-2" style={{ gap: 8 }}>
                 <Input addonBefore="标签" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="逗号分隔" />
-                <Input addonBefore="工具" value={form.allowed_tools} onChange={(e) => setForm({ ...form, allowed_tools: e.target.value })} placeholder="可选，逗号分隔" />
+                <Input addonBefore="工具" value={form.allowed_tools} onChange={(e) => setForm({ ...form, allowed_tools: e.target.value })} placeholder="可选，逗号分隔，如 office.read_sheet" />
+              </div>
+              <div>
+                <div className="text-tertiary" style={{ fontSize: 12, marginBottom: 4 }}>关联 MCP 服务（可多选；工具列中写 office.xxx 等限定名可收窄该服务的允许工具）</div>
+                <Select
+                  mode="tags" style={{ width: "100%" }} placeholder="选择或输入 MCP 服务 id，如 office、corp、filesystem"
+                  value={form.mcp_servers.split(",").map((s) => s.trim()).filter(Boolean)}
+                  onChange={(values) => setForm({ ...form, mcp_servers: values.join(", ") })}
+                  options={mcpServers.map((server) => ({ value: server.id, label: `${server.id} · ${server.name ?? ""}` }))}
+                />
               </div>
               <Input.TextArea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} autoSize={{ minRows: 5 }} placeholder="技能正文（SKILL.md）" />
               <Input.TextArea value={form.files} onChange={(e) => setForm({ ...form, files: e.target.value })} autoSize={{ minRows: 2 }} placeholder='附加文件 JSON，如 {"references/guide.md": "..."}' />

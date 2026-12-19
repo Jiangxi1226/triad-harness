@@ -6,6 +6,8 @@ interface JsonEditorProps {
   language?: string;
   height?: number | string;
   lineNumbers?: boolean;
+  readOnly?: boolean;
+  onChange?: (value: string) => void;
 }
 
 // Monaco 体积较大，只在打开预览时才需要：按需加载，不进首屏
@@ -42,7 +44,7 @@ class LazyBoundary extends Component<LazyBoundaryProps, { failed: boolean }> {
   }
 }
 
-export function JsonEditor({ value, language = "plaintext", height = 260, lineNumbers = false }: JsonEditorProps) {
+export function JsonEditor({ value, language = "plaintext", height = 260, lineNumbers = false, readOnly = true, onChange }: JsonEditorProps) {
   const [attempt, setAttempt] = useState(0);
   const plain = (
     <div style={{ height, overflow: "auto", border: "1px solid #d9d9d9", borderRadius: 6 }}>
@@ -58,7 +60,7 @@ export function JsonEditor({ value, language = "plaintext", height = 260, lineNu
   return (
     <LazyBoundary key={attempt} resetKey={value} fallback={plain}>
       <Suspense fallback={<Spin style={{ display: "block", padding: 24 }} />}>
-        <MonacoViewer value={value} language={language} height={height} lineNumbers={lineNumbers} />
+        <MonacoViewer value={value} language={language} height={height} lineNumbers={lineNumbers} readOnly={readOnly} onChange={onChange} />
       </Suspense>
     </LazyBoundary>
   );

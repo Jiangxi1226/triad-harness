@@ -47,7 +47,6 @@ export function DetailPanel({ sessionId, runId, events, connection, liveStatus, 
   const files = filesQuery.data?.files ?? [];
   const status = liveStatus ?? run?.status ?? null;
   const scenarioTitle = catalog.data?.scenarios.find((item) => item.id === run?.scenario)?.title ?? run?.scenario ?? "运行";
-  const sandboxLabel = catalog.data && run && catalog.data.sandbox.backend === run.sandbox ? catalog.data.sandbox.label : run?.sandbox;
   const canControl = !!run && can("runs", "cancel") && (run.owner_id === userId || isAdmin);
   const duration =
     run?.started_at && run?.finished_at
@@ -55,7 +54,6 @@ export function DetailPanel({ sessionId, runId, events, connection, liveStatus, 
       : typeof run?.meta.duration_s === "number"
         ? run.meta.duration_s
         : null;
-  const runModel = run?.meta?.model as { name?: string; model?: string } | undefined;
   const activeTab = runId || tab === "files" ? tab : "files";
 
   const items = [
@@ -122,10 +120,10 @@ export function DetailPanel({ sessionId, runId, events, connection, liveStatus, 
         )}
         {run && (
           <dl className="meta-grid">
-            <dt>模型</dt>
-            <dd title={runModel?.model}>{runModel?.name ?? "平台默认"}</dd>
-            <dt>沙箱</dt>
-            <dd>{sandboxLabel ?? "-"}</dd>
+            <dt>助手</dt>
+            <dd>Triad 智能助手</dd>
+            <dt>运行环境</dt>
+            <dd>Triad 托管环境</dd>
             <dt>开始</dt>
             <dd>{run.started_at ? dayjs(run.started_at).format("HH:mm:ss") : "未开始"}</dd>
             <dt>耗时</dt>

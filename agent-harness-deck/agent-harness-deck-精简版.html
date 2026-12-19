@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="kpmg-ledger">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-content-type" content="presentation" />
+<meta name="x-presentation-version" content="1.0" />
+<meta name="x-presentation-indicator" content="deck-stage .slide" />
+<title>Agent Harness 路线、选型与落地验证 · 调研汇报</title>
+<link rel="stylesheet" href="./_shared/fonts.css">
+<link rel="stylesheet" href="./_shared/base.css">
+<link id="theme-link" rel="stylesheet" href="./_shared/themes/kpmg-ledger.css">
+<link rel="stylesheet" href="./_shared/animations/animations.css">
+<link rel="stylesheet" href="./_shared/decorations.css">
+<script src="./_shared/echarts.min.js"></script>
+<script src="./_shared/echarts-theme-sync.js"></script>
+<style>
+/* ================= chrome ================= */
+.deck-header{left:96px;right:96px;top:30px;font-size:12px;letter-spacing:.06em;text-transform:none}
+.deck-header .wp{font-family:var(--font-mono);font-weight:600;color:var(--accent-2);letter-spacing:.1em}
+.deck-header .rt{color:var(--text-3)}
+.deck-footer{left:96px;right:96px;bottom:26px;letter-spacing:.04em;text-transform:none}
+.deck-footer .brand{display:flex;align-items:center;gap:12px}
+.kmark{display:inline-block;width:58px;height:22.5px;color:var(--accent)}
+.pg{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text-2)}
+.pg::before{content:attr(data-n)}
+.pg::after{content:" / " attr(data-total)}
+.dark .deck-header,.dark .deck-footer,.dark .deck-header .rt,.dark .pg{color:rgba(255,255,255,.72)}
+.dark .deck-header .wp{color:#4cc3ef}
+.dark .kmark{color:rgba(255,255,255,.88)}
+
+/* ================= sheet ================= */
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sheet.top{justify-content:flex-start;padding-top:16px}
+.sheet>*{margin:0}
+.sheet>*+*{margin-top:18px}
+.sheet.gap-s>*+*{margin-top:10px}
+.sheet.gap-l>*+*{margin-top:26px}
+.sheet .h2.sm{font-size:40px;line-height:1.15}
+.sheet .lede{font-size:21px;max-width:none;font-weight:400}
+.sheet .lede.sm{font-size:18px;line-height:1.6;color:var(--text-2)}
+.sheet .tag{display:inline-block;vertical-align:middle;margin-left:12px;font-size:13px;font-weight:600;color:#fff;background:var(--accent-2);border-radius:3px;padding:2px 9px;letter-spacing:.04em;position:relative;top:-4px}
+.foot{font-size:14px;color:var(--text-3);border-top:1px solid var(--border);padding-top:12px;line-height:1.6}
+
+/* ================= cards ================= */
+.grid{gap:22px}
+.card{padding:24px 26px}
+.card h4{font-size:21px;color:var(--accent);margin:0 0 8px}
+.card p{font-size:17px;line-height:1.6;color:var(--text-2)}
+.card p.lg{font-size:20px;line-height:1.6}
+.card p code,.alert-box code,.toc code{font-family:var(--font-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px}
+.card.top-rule{border:0;border-top:3px solid var(--accent);border-radius:0;background:var(--bg-soft);box-shadow:none}
+.card.top-rule.hot{border-top-color:var(--accent-2)}
+.find{display:grid;gap:14px}
+.find .card{padding:18px 22px}
+.find h4{font-size:19px;margin:0 0 6px}
+.find p{font-size:17px}
+.calls{display:grid;gap:14px}
+.alert-box{border-left:4px solid var(--accent-2);border-radius:var(--radius);padding:22px 28px;background:var(--surface);position:relative;box-shadow:var(--shadow)}
+.alert-box::before{content:'';position:absolute;top:22px;right:24px;width:12px;height:12px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent-2) 18%,transparent)}
+.alert-box h3{font-size:21px;font-weight:700;margin:0 0 6px}
+.alert-box p{font-size:17px;line-height:1.6;color:var(--text-2);margin:0}
+.alert-box.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 6%,var(--surface))}
+.alert-box.warn::before{background:var(--warn);box-shadow:0 0 0 5px color-mix(in srgb,var(--warn) 18%,transparent)}
+.alert-box.success{border-color:var(--good);background:color-mix(in srgb,var(--good) 6%,var(--surface))}
+.alert-box.success::before{background:var(--good);box-shadow:0 0 0 5px color-mix(in srgb,var(--good) 18%,transparent)}
+.alert-box.danger{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.alert-box.danger::before{background:var(--bad);box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 18%,transparent)}
+
+/* ================= KPI ================= */
+.kpi-grid{display:grid;gap:22px}
+.kpi{padding:26px 24px;border-top:3px solid var(--accent)}
+.kpi .v{font-size:62px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:24px;font-weight:600;margin-left:3px;letter-spacing:0}
+.kpi .l{font-size:15px;line-height:1.5;color:var(--text-2);margin-top:14px}
+.kpi.hot{border-top-color:var(--accent-2)}
+.kpi.hot .v{color:var(--accent-2)}
+.kpi.sm .v{font-size:50px}
+.chips.big{gap:12px}.chips.big .chip{font-size:20px;padding:10px 22px}
+.stackbar.tall{height:56px}.stacklegend.big{font-size:18px;gap:12px 28px}
+.tiles{display:grid;gap:14px}
+.tile{padding:18px 14px;background:var(--bg-soft);border-top:3px solid var(--accent-2);text-align:center}
+.tile .n{font-size:44px;font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tile .l{font-size:14px;color:var(--text-2);margin-top:8px;line-height:1.4}
+.ix{display:inline-block;font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--accent-2);width:34px}
+
+/* ================= chips / flow ================= */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips .chip{font-family:var(--font-mono);font-size:15px;color:var(--accent);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.flow{margin:0;gap:12px}
+.flow .node{padding:18px 10px;font-family:var(--font-mono);font-size:16px;font-weight:600;color:var(--accent)}
+.flow .arr{font-size:24px;color:var(--accent-2)}
+
+/* ================= table ================= */
+.t{table-layout:fixed;font-size:17px;line-height:1.55}
+.t th,.t td{padding:11px 15px;vertical-align:top;overflow-wrap:anywhere}
+.t thead th{background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:none;border-top:2px solid var(--accent);border-bottom:1px solid var(--border-strong);white-space:normal}
+.t tbody td{border-bottom:1px solid var(--border)}
+.t tbody tr:nth-child(even) td{background:var(--bg-soft)}
+.t tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.t td:first-child{font-weight:600;color:var(--accent)}
+.t code{font-family:var(--font-mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px;white-space:normal}
+.t.xl{font-size:20px;line-height:1.55}.t.xl th,.t.xl td{padding:15px 18px}
+.t.lg{font-size:18px}.t.lg th,.t.lg td{padding:13px 16px}
+.t.sm{font-size:16px;line-height:1.5}.t.sm th,.t.sm td{padding:10px 13px}
+.t.xs{font-size:15px;line-height:1.5}.t.xs th,.t.xs td{padding:9px 12px}
+.t tr.grp td{background:var(--accent)!important;color:#fff;font-weight:700;font-size:14px;letter-spacing:.12em;padding:8px 15px;border-bottom:1px solid var(--accent)}
+.t td.ok{color:var(--good);font-weight:600}
+.t td.warn{color:var(--warn);font-weight:600}
+.badge{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:3px;white-space:nowrap;line-height:1.6}
+.b-good{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.b-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.b-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.b-na{color:var(--text-2);background:var(--surface-2)}
+.slide.active .t tbody tr{animation:kf-fade-up .5s var(--anim-ease) both;animation-delay:calc(var(--i,0)*40ms)}
+
+/* ================= toc ================= */
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.toc .item{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.toc .n{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--accent-2)}
+.toc h4{font-size:19px;margin:0 0 2px;color:var(--text-1)}
+.toc p{font-size:14px;color:var(--text-3);margin:0}
+
+/* ================= charts / bars ================= */
+.split{display:grid;gap:28px;align-items:start}
+.chart{width:100%}
+.chart-card{padding:20px 22px}
+.chart-card .ct{font-size:16px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.stackbar{display:flex;height:30px;border-radius:4px;overflow:hidden;background:var(--surface-2);gap:2px}
+.stackbar .seg{height:100%;width:0;transition:width 1.1s var(--ease);transition-delay:calc(var(--i,0)*.1s)}
+.slide.active .stackbar .seg{width:var(--w)}
+.stacklegend{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px;color:var(--text-2)}
+.stacklegend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.side{display:grid;gap:12px}
+.side .row{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:14px 18px;background:var(--bg-soft);border-left:3px solid var(--accent-2)}
+.side .row .nm{font-size:17px;font-weight:600;color:var(--text-1)}
+.side .row .vl{font-family:var(--font-mono);font-size:24px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.side .row .rt{font-family:var(--font-mono);font-size:15px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* ================= divider ================= */
+.dwrap{display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0}
+.dwrap>*{margin:0}
+.dwrap .kicker{color:#4cc3ef;letter-spacing:.22em;font-size:15px}
+.chapter .dnum{font-family:var(--font-mono);font-size:300px;font-weight:800;line-height:.82;letter-spacing:-.04em;color:rgba(76,195,239,.13);-webkit-text-stroke:2px rgba(76,195,239,.72);margin:18px 0 10px}
+.chapter .h1{color:#fff;font-size:96px;line-height:1.08;margin:0}
+.chapter .divider-accent{background:#4cc3ef;height:4px;width:88px;margin:26px 0}
+.chapter .lede{color:rgba(255,255,255,.84);font-size:24px;max-width:60ch;font-weight:400}
+
+/* ================= cover ================= */
+.cover-kpmg .cover-bg .placeholder{background:radial-gradient(70% 90% at 88% 12%,rgba(0,145,218,.55),transparent 62%),radial-gradient(50% 60% at 8% 92%,rgba(0,94,184,.6),transparent 65%),linear-gradient(135deg,#001a4d 0%,#00338d 58%,#004a9f 100%)}
+.cover-kpmg .cover-scrim{background:linear-gradient(180deg,rgba(0,10,40,.18) 0%,rgba(0,10,40,.5) 100%)}
+.cover-kpmg .cover-content{padding:0 96px}
+.cover-kpmg .cover-content .h1{font-size:96px;font-weight:800;line-height:1.1}
+.cover-kpmg .gradient-text{--grad:linear-gradient(90deg,#4cc3ef 0%,#ffffff 100%)}
+.cover-kpmg .cover-content .lede{font-size:24px;font-weight:400;max-width:52ch;color:rgba(255,255,255,.86)}
+.cover-kpmg .cover-content .deck-header,.cover-kpmg .cover-content .deck-footer{color:rgba(255,255,255,.72)}
+.cover-kpmg .deck-header{left:96px;right:96px;top:40px}
+.cover-kpmg .deck-footer{left:96px;right:96px;bottom:40px}
+.cover-kpmg .kmark{color:#fff}
+.cover-kpmg .pg{color:rgba(255,255,255,.72)}
+.cover-kpmg .eyebrow{color:rgba(255,255,255,.78)}
+
+/* ================= closing ================= */
+.closing .h1{color:#fff;font-size:168px;line-height:1;margin:0}
+.closing .lede{font-size:24px;max-width:60ch;color:rgba(255,255,255,.86);font-weight:400}
+
+/* ================= v2 精简版 ================= */
+.card p.xl{font-size:23px;line-height:1.55}
+.card p strong{color:var(--text-1)}
+.card h3.sub{font-size:17px;color:var(--accent-2);margin:14px 0 4px;text-transform:none;letter-spacing:0;font-weight:700}
+.mark{display:inline-block;width:30px;font-weight:800;font-size:1.1em}
+.m-good{color:var(--good)}.m-warn{color:var(--warn)}.m-bad{color:var(--bad)}
+.headline{font-size:27px;font-weight:700;color:var(--accent);line-height:1.5}
+.headline small{display:block;font-size:18px;font-weight:400;color:var(--text-2);margin-top:8px;line-height:1.6}
+.num-list{display:grid;gap:14px}
+.num-list .card{display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:start;padding:20px 24px}
+.num-list .card .no{font-family:var(--font-mono);font-size:34px;font-weight:800;color:var(--accent-2);line-height:1.1}
+.t.two td:nth-child(2),.t.two td:nth-child(3){white-space:nowrap}
+
+/* ================= v2 字号放大（投影可读） ================= */
+.v2 .sheet .h2{font-size:56px}
+.v2 .sheet .h2.sm{font-size:42px}
+.v2 .kicker{font-size:16px}
+.v2 .card{padding:30px 32px}
+.v2 .card h4{font-size:26px;margin-bottom:12px}
+.v2 .card p{font-size:20px;line-height:1.6}
+.v2 .card p.lg{font-size:23px;line-height:1.55}
+.v2 .card p.xl{font-size:26px;line-height:1.5}
+.v2 .card h3.sub{font-size:19px;margin-top:16px}
+.v2 .alert-box{padding:26px 32px}
+.v2 .alert-box h3{font-size:24px}
+.v2 .alert-box p{font-size:21px;line-height:1.6}
+.v2 .headline{font-size:30px}
+.v2 .headline small{font-size:22px}
+.v2 .t{font-size:20px;line-height:1.5}
+.v2 .t th,.v2 .t td{padding:15px 18px}
+.v2 .t thead th{font-size:15px}
+.v2 .kpi{padding:28px 26px}
+.v2 .kpi .v{font-size:72px}
+.v2 .kpi.sm .v{font-size:54px}
+.v2 .kpi .l{font-size:18px}
+.v2 .flow .node{font-size:19px;padding:22px 12px}
+.v2 .num-list .card .no{font-size:40px}
+.v2 .chart-card .ct{font-size:19px}
+
+/* ================= fit to window（任意窗口尺寸按 1920×1080 等比缩放） ================= */
+html,body{height:100%;overflow:hidden;background:#0d1424}
+deck-stage{transform-origin:0 0}
+@media print{
+  html,body{overflow:visible;background:#fff}
+  deck-stage{transform:none!important;width:auto!important;height:auto!important;position:static!important;left:auto!important;top:auto!important}
+}
+
+/* ================= refs ================= */
+.refs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
+.refs li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:baseline;padding:11px 12px;border-bottom:1px solid var(--border);font-size:16px;line-height:1.5;color:var(--text-2)}
+.refs li:nth-child(even){background:var(--bg-soft)}
+.refs .rn{font-family:var(--font-mono);font-weight:700;color:var(--accent-2)}
+.refs a{color:var(--accent);font-weight:600}
+
+@media print{
+  .t tbody tr{animation:none!important}
+  .stackbar .seg{width:var(--w)!important}
+}
+</style>
+</head>
+<body data-themes="kpmg-ledger" data-theme-base="./_shared/themes/">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="kpmg-mark" viewBox="0 0 77 30"><path d="m59.4297.0894165v14.8992835l-.1935.157-.1935.157-.1855.1649-.1773.1648-.1693.1649-.1693.1727-.1613.1727-.1612.1727v-16.2259835h-16.9549v13.5647835h-1.4028v-13.5647835h-16.9549v13.5883835h-1.4028v-13.5883835h-16.95487v15.4880835l-4.329426 14.0436h3.805376l1.91075-6.2172h.54823l3.16039 6.2172h4.59545l-3.0636-6.2172h6.9496l-1.9269 6.2172h4.1521l1.9027-6.2015h.9191v-.0157h1.306.1049 7.8445l-1.8382 6.2015h4.1924l1.7817-6.2015h1.8866l.0483 6.2015h3.5152l4.0391-6.2015h2.6444l-1.3705 6.2015h4.1278l1.3464-6.2015h2.3864l-.0161.3533.0086.3611.0161.3453.0322.3455.0242.1648.0241.1649.0322.1648.0323.1649.0402.1648.0403.157.0484.157.0483.157.0565.157.0565.1492.0644.1491.0646.1413.0726.1492.0725.1413.0807.1334.0807.1413.0887.1335.0967.1256.0968.1334.1048.1178.1048.1256.1048.1177.1209.1178.121.1099.1531.1256.1532.1256.1613.1177.1693.1099.1693.1099.1693.1021.1774.0863.1854.0942.1774.0785.1854.0784.1854.0707.1935.0707.1935.0628.1935.055.1935.0549.1935.0471.387.0863.395.0629.387.0549.387.0471.3789.0314.3709.0157.3628.0158h.3466l.4677-.0075.4676-.0074.4756-.0236.4757-.0236.4757-.0392.4757-.0393.4756-.0471.4757-.055.4837-.0628.4838-.0707.4837-.0785.4837-.0785.4838-.0863.4837-.0942.4837-.0942.4918-.1099 1.4351-5.6284h4.7084v-23.3145573h-16.9549zm-53.50905 22.7335835.02417-.0863.05649.0863zm14.77005-8.3524-.2419.7929-2.2574 7.3005-.0887.259h-7.4173l-.5724-1.1932 7.9897-7.952h-5.1357l-6.2482 6.5547 2.02361-6.5547h-3.78924v-12.999627h15.73743v13.792427zm4.3777 6.1701-.1209.0075-.1129.0074-.1209.0075h-.129-.1693-.1451l-.1371.0074h-.129l-1.0077-.0074.4676-1.6799.2176-.8321.5322-1.9547h.1693.1773l.1693-.0074h.1613.782l.4757.0074.4353.0158.1935.0074.1855.0157.1773.0236.1613.0236.1451.0235.1371.0393.129.0393.1128.0471.0968.0471.0887.0629.0806.0628.0645.0785.0403.0629.0322.0628.0322.0707.0242.0785.0161.0863.0085.0863v.0942.102l-.0085.1099-.0076.1099-.0242.1256-.0241.1256-.0726.2669-.0887.2983-.0887.2512-.0968.2434-.1048.2276-.1129.212-.0565.0942-.0564.0942-.0646.0942-.0726.0863-.0726.0863-.0726.0785-.0806.0785-.0807.0706-.0887.0629-.0887.0707-.0967.0549-.1049.0628-.1048.055-.1128.0471-.1129.0471-.1209.0393-.129.0471-.1371.0314-.1451.0314-.1451.0313-.1613.0236-.1612.0236-.1693.0157-.1774.0157zm11.4645 2.1823 1.6528-5.7305.0645 5.7305h-1.7172zm2.5155-9.1688h-3.9344l-2.7089 9.1688h-4.1763l.1935-.0784.1935-.0785.1855-.0785.1854-.0863.1774-.0864.1693-.102.1693-.0942.1612-.1021.1613-.1099.1531-.1099.1452-.1098.1451-.1257.137-.1177.129-.1335.129-.1256.121-.1413.1209-.1334.1129-.1492.1048-.1413.1048-.157.0967-.157.0887-.1569.0888-.1649.0806-.1727.0807-.1727.0726-.1727.0644-.1806.0645-.1884.0484-.1884.0565-.1884.0402-.2041.0403-.1962.0565-.314.0483-.2983.0323-.2826.0241-.2669.0086-.2669-.0086-.2434-.0075-.2433-.0323-.2277-.0322-.2119-.0565-.212-.0565-.1962-.0806-.1884-.0887-.1806-.0968-.1805-.1128-.1649-.129-.157-.1049-.1099-.1048-.1099-.1128-.0942-.121-.0863-.129-.0863-.129-.0785-.137-.0706-.1371-.0629-.1451-.0628-.1451-.0471-.1532-.0472-.1532-.0471-.1612-.0393-.1613-.0313-.1612-.0314-.1693-.0236-.3467-.0471-.3467-.0235-.3547-.0236-.3628-.0074h-.7256-.7175-.2258-.4031-.4999-.5563-.5401-.4596-.3225-.1209v-12.976108h15.7375v12.976108zm9.5617 9.1688h-2.3622l3.5796-5.495zm8.7959-8.9097-.0085 3.1792-.2015.2748-.1855.2826-.1854.2826-.1693.2826-.1613.2826-.1612.2904-.1371.2826-.137.2826-.129.2748-.1129.2826-.1129.2747-.0967.2669-.0887.2669-.0807.2591-.0726.2512-.0645.2512-.0403.1648-.0403.1727-.0402.1649-.0323.1727-.0322.1648-.0242.1649-.0241.1648-.0161.1727h-2.3139l1.9753-9.1452-6.6594-.0075-5.958 9.1531h-.4354v-22.144827h15.7455v13.235127zm9.0781 12.6542-.3305.0549-.3387.0471-.3386.0471-.3305.0393-.3306.0314-.3305.0236-.3225.0157h-.3225-.2096l-.2096-.0074-.2016-.0158-.2015-.0235-.1935-.0314-.1855-.0314-.1854-.0393-.1774-.0471-.1693-.0549-.1693-.055-.1612-.0706-.1532-.0707-.1532-.0863-.1451-.0863-.1371-.0942-.129-.0942-.129-.1099-.1128-.1178-.1129-.1177-.1048-.1335-.0968-.1334-.0887-.1492-.0806-.1491-.0807-.157-.0645-.1649-.0565-.1805-.0483-.1806-.0484-.1884-.0322-.1962-.0242-.2041-.0161-.212-.0085-.2198h7.3366l-.8062 3.1636zm9.3038-3.7445h-3.9666l.653-2.5591h-7.9493l-.6531 2.5591h-3.8456v-.5259l.0483-.2198.0403-.2198.0483-.2355.0483-.2355.0726-.2591.0726-.259.0807-.2591.0887-.2512.0967-.2512.1049-.2512.1128-.2433.1129-.2434.129-.2433.129-.2277.1371-.2355.1531-.2198.1532-.2198.1532-.2119.1693-.2041.1774-.1963.1854-.1884.1854-.1727.2016-.1727.2015-.1648.2097-.1492.2257-.1413.2258-.1256.2338-.1177.2418-.1099.2499-.0942.258-.0785.2661-.0629.2741-.0549.2822-.0393.2902-.0235.2983-.0075.2338.0075.2338.0157.2338.0314.2258.0471.1129.0314.1048.0313.1048.0314.0967.0471.0968.0393.0967.055.0887.0549.0887.0549.0807.0707.0806.0707.0726.0706.0726.0863.0646.0785.0565.0942.0483.1021.0483.102.0403.1099.0322.1178.0242.1177.0242.1335.0085.1334v.1413.1492l-.0161.157h4.7406l.0726-.3219.0645-.3689.0322-.1963.0162-.2119.0161-.212v-.2198l-.0076-.2276-.0242-.2355-.0241-.1099-.0162-.1178-.0322-.1177-.0322-.1178-.0403-.1256-.0403-.1177-.0483-.1178-.0565-.1177-.0565-.1178-.0726-.1177-.0726-.1178-.0806-.1177-.0968-.1256-.1048-.1178-.1048-.1177-.1129-.1099-.1209-.1099-.129-.1021-.129-.0942-.137-.0942-.1452-.0942-.1451-.0785-.1532-.0784-.1612-.0785-.1612-.0707-.1694-.0707-.1773-.0628-.1774-.0629-.1774-.0549-.1935-.0471-.1854-.0471-.2015-.0471-.2016-.0393-.2016-.0393-.2096-.0314-.2177-.0236-.4434-.0471-.4515-.0393-.4756-.0157-.4838-.0074-.3628.0074-.3789.0075-.395.0235-.4112.0314-.4273.0471-.4354.0549-.4434.0707-.4515.0942-.2257.0471-.2338.0549-.2258.0629-.2338.0628-.2338.0707-.2338.0785-.2338.0785-.2257.0863-.2338.0942-.2338.102-.2258.1021-.2338.1099-.2257.1177-.2258.1256-.2257.1256-.2258.1413v-13.894463h15.7617v22.144863z" fill="currentColor"/></symbol></svg>
+<deck-stage width="1920" height="1080">
+
+<section class="slide active cover-kpmg deco-grid v2" data-deck-label="封面" style="padding:0">
+<div class="cover-bg"><div class="placeholder"></div></div><div class="cover-scrim"></div><div class="cover-content"><div class="deck-header"><span class="eyebrow">KPMG · 技术调研汇报</span><span class="eyebrow">2026-12-01</span></div><div class="anim-stagger-list" data-anim="stagger-list" style="margin:auto 0;max-width:1400px"><h1 class="h1">Agent Harness<br>路线、选型<span class="gradient-text">与落地验证</span></h1><p class="lede">自己写还是用开源 SDK？三家 SDK 各适合什么？基于 SDK 能不能做出 Web 产品？</p></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" role="img" aria-label="KPMG"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研</span></span><span class="pg" data-n="1" data-total="24"></span></div></div>
+<div class="notes"><p>开场：这次汇报回答老师最初提的三个问题：<strong>自己写还是用开源 SDK</strong>、<strong>三家 SDK 各适合什么</strong>、<strong>基于 SDK 能不能做出 Web 产品</strong>。</p><p><em>先说结论</em>：建议基于开源 SDK 自建，首选 Deep Agents 或 OpenHands，pi 作为补充。</p><p>整场二十来页，只讲结论和依据，细节都在调研报告里。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="结论先行">
+<div class="deck-header"><span class="wp">核心结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">一页看懂</p><h2 class="h2">结论先行</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>路线：不建议从零手搓</h4><p class="lg">基于开源 SDK 自建，首版更快、默认能力更完整。手搓方案只作为机制参考，不进入测试范围。</p></div><div class="card "><h4>选型：三家各有所长</h4><p class="lg">pi 最轻最省；Deep Agents 开箱即用、接入最快；OpenHands 每一步可追溯，最适合审计场景。</p></div><div class="card "><h4>验证：124 项任务全部通过</h4><p class="lg">文档、表格类办公任务都能完成；同一套用例在 5 类环境里复跑通过；Web 原型已跑通两家切换。</p></div><div class="card "><h4>建议：按场景选</h4><p class="lg">求快选 Deep Agents；重审计、重隔离选 OpenHands；pi 作为轻量补充或“零件库”。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="2" data-total="24"></span></div>
+<div class="notes"><p>四个结论。<strong>路线</strong>：不建议从零手搓，基于开源 SDK 自建更快，手搓只做参考。</p><p><strong>选型</strong>：三家各有长处，pi 最轻，Deep Agents 最省事，OpenHands 最适合审计。</p><p><strong>验证</strong>：124 项任务全部通过，办公任务都能做，Web 原型也跑通了。</p><p><strong>建议</strong>：求快选 Deep Agents，重审计、重隔离选 OpenHands。后面每一部分都是在支撑这四句话。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="汇报提纲：对应最初的三件事">
+<div class="deck-header"><span class="wp">核心结论</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Agenda</p><h2 class="h2">汇报提纲：对应最初的三件事</h2><div class="grid g2" data-anim="stagger-list"><div class="card"><h4>一、路线</h4><p>自己手搓一套（像 Claude Code、Codex 那样），还是站在开源 SDK 上做？</p><p class="dim2" style="font-size:15px;margin-top:10px">原始任务：手搓 agent（claude code / codex）vs 基于 SDK（pi / deepagents / openhands）</p></div><div class="card"><h4>二、框架选型</h4><p>pi、Deep Agents、OpenHands 三家各自是什么、强在哪、短板在哪，生态里有什么能直接用</p><p class="dim2" style="font-size:15px;margin-top:10px">原始任务：框架选型有哪些；灵活性、特点、拓展性、局限性</p></div><div class="card"><h4>三、基于 SDK 做 Web 产品</h4><p>Deep Agents vs OpenHands：任务验证结果，以及子 agent、记忆、压缩、长程、中断继续、agent swarm、沙箱能不能加进去</p><p class="dim2" style="font-size:15px;margin-top:10px">原始任务：基于 sdk 搓一个 web 产品；验证任务；高级特性能不能加进去</p></div><div class="card"><h4>四、结论与下一步</h4><p>怎么选、上线前要补什么、需要老师支持哪些资源</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="3" data-total="24"></span></div>
+<div class="notes"><p>汇报按老师最初列的三件事展开。<strong>第一，路线</strong>：手搓还是基于 SDK。</p><p><strong>第二，框架选型</strong>：三家 SDK 的对比和生态。</p><p><strong>第三，基于 SDK 做 Web 产品</strong>：Deep Agents 对 OpenHands，包括验证任务和高级特性能不能加。最后是结论和需要支持的事项。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid v2" data-deck-label="01 · 路线" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 01 · 路线</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 01</p><div class="dnum">01</div><h1 class="h1" data-anim="rise-in">路线</h1><div class="divider-accent"></div><p class="lede">自己从零写一套（像 Claude Code、Codex 那样），还是站在开源 SDK 上做？</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="4" data-total="24"></span></div>
+<div class="notes"><p>先看路线。问题是：自己从零写一套，像 Claude Code、Codex 那样，还是站在开源 SDK 上做？</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="两条路线：自己写，还是用开源 SDK">
+<div class="deck-header"><span class="wp">WP 01 · 路线</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">路线</p><h2 class="h2">两条路线：自己写，还是用开源 SDK</h2><div class="grid g2" data-anim="stagger-list"><div class="card"><h4>A · 自己手搓一套</h4><p><strong>怎么做：</strong>自己实现调度循环、工具、上下文、权限、会话、沙箱和日志。</p><p><strong>好处：</strong>每个机制都能改，可以精确对接内部治理要求。</p><p><strong>代价：</strong>首版慢；“压缩、停止、权限”这些隐性坑要自己踩；需要长期团队维护。</p></div><div class="card top-rule hot"><h4>B · 基于开源 SDK 自建</h4><p><strong>怎么做：</strong>以 pi、Deep Agents 或 OpenHands 为底座搭产品。</p><p><strong>好处：</strong>首版快，默认能力比较完整，组件可以按需替换。</p><p><strong>代价：</strong>受框架设计和升级节奏约束，升级可能改变上下文行为。</p></div></div><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>结论</h3><p>选 <strong>B</strong>：基于开源 SDK 自建。A 只作为机制参考，不进入测试范围。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="5" data-total="24"></span></div>
+<div class="notes"><p>两条路。<strong>A 自己手搓</strong>：调度、工具、上下文、权限、会话、沙箱、日志全自己写。好处是每个机制都能改，代价是首版慢，很多坑要自己踩，还得有长期团队。</p><p><strong>B 基于开源 SDK</strong>：拿 pi、Deep Agents 或 OpenHands 当底座，首版快，默认能力完整，代价是受框架约束。</p><p><em>我们的选择是 B</em>，A 只作为机制参考，不进测试范围。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid v2" data-deck-label="02 · 框架选型" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 02</p><div class="dnum">02</div><h1 class="h1" data-anim="rise-in">框架选型</h1><div class="divider-accent"></div><p class="lede">pi、Deep Agents、OpenHands：各自是什么、强在哪、短板在哪，生态里有什么能直接用。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="6" data-total="24"></span></div>
+<div class="notes"><p>第二部分，框架选型。三家 SDK：各自是什么，强在哪，短板在哪，生态里有什么能直接用。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="三家 SDK 各自是什么">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">框架选型</p><h2 class="h2">三家 SDK 各自是什么</h2><div class="grid g3" data-anim="stagger-list"><div class="card"><h4>pi</h4><p>极简内核。默认只有读、写、改、执行 4 个工具，轻、快、上下文最省；但没有现成的服务接口、权限和沙箱，要自己补。</p><p class="dim2" style="font-size:14px;margin-top:12px">版本 1.7.0</p></div><div class="card"><h4>Deep Agents</h4><p>开箱即用。规划、长期记忆、子 agent、人工审批默认就带，接入最快；和 LangGraph 生态绑定。</p><p class="dim2" style="font-size:14px;margin-top:12px">版本 0.7.42</p></div><div class="card"><h4>OpenHands</h4><p>可追溯的运行时。每一步都有记录、可回放，原生支持接外部工具（MCP）；比较重，单步开销高。</p><p class="dim2" style="font-size:14px;margin-top:12px">版本 1.64.1</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="7" data-total="24"></span></div>
+<div class="notes"><p>三家各自是什么。<strong>pi</strong> 是极简内核，默认只有读、写、改、执行四个工具，轻、快、省上下文，但服务接口、权限、沙箱都要自己补。</p><p><strong>Deep Agents</strong> 开箱即用，规划、记忆、子 agent、审批默认就带，接入最快，但绑着 LangGraph 生态。</p><p><strong>OpenHands</strong> 是可追溯的运行时，每一步都有记录能回放，原生支持接外部工具，就是比较重。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="三家横向对比">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">框架选型</p><h2 class="h2">三家横向对比</h2><table class="t lg">
+<colgroup><col style="width:18.00%"><col style="width:27.00%"><col style="width:27.00%"><col style="width:28.00%"></colgroup>
+<thead><tr><th>对比项</th><th>pi</th><th>Deep Agents</th><th>OpenHands</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>一句话定位</td><td>极简内核</td><td>开箱即用</td><td>可追溯的运行时</td></tr>
+<tr style="--i:1"><td>上手速度</td><td>快，但服务层要自己搭</td><td>最快，默认能力多</td><td>中等，依赖较重</td></tr>
+<tr style="--i:2"><td>默认自带</td><td>4 个工具</td><td>规划、记忆、子 agent、审批</td><td>事件记录、回放、工具外置</td></tr>
+<tr style="--i:3"><td>接外部工具（MCP）</td><td>原生支持</td><td>要加适配器，版本要固定</td><td>原生支持</td></tr>
+<tr style="--i:4"><td>断点续跑</td><td>树状会话记录</td><td>支持</td><td>支持（事件重放）</td></tr>
+<tr style="--i:5"><td>沙箱隔离</td><td>没有，靠系统或容器</td><td>可接本地 / 远程 / 容器</td><td>本地、远程、容器</td></tr>
+<tr style="--i:6"><td>网页服务接口</td><td>没有，要自建</td><td>要自建</td><td>要自建，事件可直接对外</td></tr>
+<tr style="--i:7"><td>主要短板</td><td>服务与安全全自建</td><td>绑定 LangGraph</td><td>依赖重、单步开销高</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="8" data-total="24"></span></div>
+<div class="notes"><p>横向比八项，重点看三行。<strong>接外部工具</strong>：pi 和 OpenHands 原生支持，Deep Agents 要加适配器，而且版本要固定。</p><p><strong>沙箱隔离</strong>：pi 没有，另外两家可以接容器。</p><p><strong>主要短板</strong>：pi 是服务和安全全自建，Deep Agents 是绑定 LangGraph，OpenHands 是依赖重、单步开销高。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="灵活性 · 特点 · 拓展性 · 局限性">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">框架选型</p><h2 class="h2">灵活性 · 特点 · 拓展性 · 局限性</h2><table class="t xl">
+<colgroup><col style="width:13.00%"><col style="width:29.00%"><col style="width:29.00%"><col style="width:29.00%"></colgroup>
+<thead><tr><th>维度</th><th>pi</th><th>Deep Agents</th><th>OpenHands</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>灵活性</td><td>内核很小，想怎么改都行，但都得自己写</td><td>中间件可换可叠，能改提示词、模型调用和工具路由</td><td>靠工具、MCP、策略和工作区来扩展</td></tr>
+<tr style="--i:1"><td>特点</td><td>轻、快、省 token</td><td>默认能力最全</td><td>状态可回放，执行边界清楚</td></tr>
+<tr style="--i:2"><td>拓展性</td><td>扩展包能把工具从 4 个加到 10–11 个</td><td>在 Python 里加工具最快</td><td>用 MCP 把工具放到外部，可跨进程、跨语言复用</td></tr>
+<tr style="--i:3"><td>局限性</td><td>没有服务层、沙箱和审批</td><td>没有原生 MCP，没有多租户和权限</td><td>依赖重、单步开销高，本地没有隔离</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="9" data-total="24"></span></div>
+<div class="notes"><p>老师提的四个维度。<strong>灵活性</strong>：pi 最自由但全靠自己写，Deep Agents 的中间件可换可叠。</p><p><strong>特点</strong>：pi 轻，Deep Agents 全，OpenHands 可回放。<strong>拓展性</strong>：Deep Agents 在 Python 里加工具最快，OpenHands 用 MCP 把工具放到外面，能跨语言复用。</p><p><strong>局限</strong>：pi 没有服务层和审批，Deep Agents 没有原生 MCP 和多租户，OpenHands 依赖重、本地没隔离。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="生态拓展：三家各有什么">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">框架选型</p><h2 class="h2">生态拓展：三家各有什么</h2><div class="grid g3" data-anim="stagger-list"><div class="card"><h4>pi 系</h4><h3 class="sub">方向</h3><p>把工具变多、换语言、做加固。</p><h3 class="sub">代表项目</h3><p>内核包 pi-ai、pi-agent-core（可单独拿来用）；扩展包 oh-my-pi、omp；Rust 版 pi-codes、pi_agent_rust；隐私加固版 jamwil。</p><h3 class="sub">要额外申请</h3><p>Slack 工作区、GPU、Hugging Face 账号。</p></div><div class="card"><h4>Deep Agents 系</h4><h3 class="sub">方向</h3><p>换语言、做平台化。</p><h3 class="sub">代表项目</h3><p>TypeScript 版 deepagentsjs（前端 / Node 团队可用）；官方终端助手 dcode；LangGraph Studio（调试图）；Agent Inbox（人工审批界面）；LangSmith 托管平台。</p><h3 class="sub">要额外申请</h3><p>LangSmith 账号或付费方案。</p></div><div class="card"><h4>OpenHands 系</h4><h3 class="sub">方向</h3><p>统一控制台、部署和评测。</p><h3 class="sub">代表项目</h3><p>Agent Canvas（一个界面管多家 agent）；Runtime API（容器隔离运行）；Automation（Slack / GitHub 触发）；Skills 市场；评测集与 32B 模型。</p><h3 class="sub">要额外申请</h3><p>Cloud / Enterprise 许可、GPU（跑 32B 模型）。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="10" data-total="24"></span></div>
+<div class="notes"><p>生态拓展，三家的方向不一样。<strong>pi 系</strong>是把工具变多、换语言、做加固，比如扩展包把工具从 4 个加到 10 到 11 个。</p><p><strong>Deep Agents 系</strong>是换语言和做平台，比如 TypeScript 版、调试工具和审批界面。<strong>OpenHands 系</strong>是统一控制台、部署和评测，比如 Agent Canvas 和容器隔离的运行时。</p><p>要注意哪些是要额外申请的：Slack、GPU、托管平台账号。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="生态拓展对比：同一层看三家">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">框架选型</p><h2 class="h2">生态拓展对比：同一层看三家</h2><table class="t lg">
+<colgroup><col style="width:16.00%"><col style="width:27.00%"><col style="width:28.00%"><col style="width:29.00%"></colgroup>
+<thead><tr><th>层</th><th>pi</th><th>Deep Agents</th><th>OpenHands</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>模型接入</td><td>pi-ai（30 多家模型）</td><td>LangChain 模型库</td><td>LiteLLM（100 多个模型）</td></tr>
+<tr style="--i:1"><td>运行内核</td><td>pi-agent-core</td><td>LangGraph</td><td>事件驱动的会话</td></tr>
+<tr style="--i:2"><td>使用入口</td><td>pi 命令行 / SDK</td><td>dcode</td><td>Agent Canvas</td></tr>
+<tr style="--i:3"><td>扩展方式</td><td>扩展包、Skills、原生 MCP</td><td>中间件、Skills、MCP 适配器</td><td>MCP、Skills、插件</td></tr>
+<tr style="--i:4"><td>界面</td><td>pi-tui / pi-web-ui</td><td>deepagents-ui / Studio</td><td>Agent Canvas</td></tr>
+<tr style="--i:5"><td>部署</td><td>自建 + 容器</td><td>LangSmith 部署平台</td><td>Cloud / Enterprise / Runtime API</td></tr>
+<tr style="--i:6"><td>人工审批</td><td>没有，要自建</td><td>interrupt + Agent Inbox</td><td>确认策略 + Agent Canvas</td></tr>
+<tr style="--i:7"><td>治理</td><td>基本没有，要自建</td><td>LangSmith 观测</td><td>Enterprise 权限</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="11" data-total="24"></span></div>
+<div class="notes"><p>把三家的生态按同一层对齐着看。<strong>模型接入</strong>三家都支持多模型。<strong>人工审批</strong> pi 没有，另外两家有。</p><p><strong>治理</strong>是 pi 的短板，基本没有；Deep Agents 靠 LangSmith，OpenHands 靠企业版。</p><p><em>结论</em>：pi 适合当零件，另外两家能直接当底座。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="生态验证：我们实际跑通了什么">
+<div class="deck-header"><span class="wp">WP 02 · 框架选型</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">框架选型</p><h2 class="h2">生态验证：我们实际跑通了什么</h2><div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)" data-anim="fade-up"><div class="kpi"><div class="v"><span class="counter" data-to="44">44</span></div><div class="l">项生态盘点（已剔除 3 项官方不推荐）</div></div><div class="kpi hot"><div class="v"><span class="counter" data-to="21">21</span></div><div class="l">项本机探针，全部通过</div></div><div class="kpi hot"><div class="v"><span class="counter" data-to="16">16</span></div><div class="l">项 Demo 实测，全部通过</div></div><div class="kpi"><div class="v"><span class="counter" data-to="12">12</span></div><div class="l">项需要额外资源</div></div></div><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>所有验证都用同一套模拟模型，<strong>可离线复现</strong>，证据文件可查。剔除的 3 项是一个非官方 fork、LangServe 和 OpenHands 旧版命令行——官方已不推荐或已被替代。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="12" data-total="24"></span></div>
+<div class="notes"><p>生态这块我们不是只看文档。<strong>44 项</strong>盘点，剔除了 3 项官方已不推荐的；<strong>21 项</strong>做了本机探针，全部通过。</p><p><strong>16 项</strong>Demo 实测全部通过，而且都能离线复现，证据文件可查。还有 <strong>12 项</strong>需要额外资源，单独列了清单，后面会提。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid v2" data-deck-label="03 · 基于 SDK 做 Web 产品" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 03</p><div class="dnum">03</div><h1 class="h1" data-anim="rise-in">基于 SDK 做 Web 产品</h1><div class="divider-accent"></div><p class="lede">Deep Agents vs OpenHands：灵活性、特点、拓展性、局限性；验证任务；高级特性能不能加进去。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="13" data-total="24"></span></div>
+<div class="notes"><p>第三部分，基于 SDK 做 Web 产品。这是老师最关心的：Deep Agents 对 OpenHands，产品能不能做出来，高级特性能不能加上。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="Web 原型：一个后端，接两家 SDK">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Web 产品</p><h2 class="h2">Web 原型：一个后端，接两家 SDK</h2><div class="flow" data-anim="stagger-list"><span class="node">网页界面</span><span class="arr">→</span><span class="node">创建任务</span><span class="arr">→</span><span class="node">适配层</span><span class="arr">→</span><span class="node">Deep Agents 或 OpenHands</span><span class="arr">→</span><span class="node">独立工作区（真实执行）</span><span class="arr">→</span><span class="node">过程实时推回网页</span></div><div class="grid g3" data-anim="stagger-list"><div class="card top-rule"><h4>切换 SDK 不改前端</h4><p>两家 SDK 的输出统一成同一种事件。</p></div><div class="card top-rule"><h4>暂停、续跑、人工审批</h4><p>高风险动作可以先停下等人确认。</p></div><div class="card top-rule"><h4>消息收件箱</h4><p>被打断的任务集中处理，可批准或拒绝。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="14" data-total="24"></span></div>
+<div class="notes"><p>Web 原型是这么搭的：网页创建任务，经过一个适配层，驱动 Deep Agents 或 OpenHands，在独立工作区里真实执行，过程实时推回网页。</p><p><strong>关键设计是适配层</strong>：两家 SDK 的输出被统一成同一种事件，所以切换 SDK 不用改前端。</p><p>暂停、续跑、人工审批都有，还有消息收件箱集中处理被打断的任务。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="Deep Agents vs OpenHands：四个侧面">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Web 产品</p><h2 class="h2">Deep Agents vs OpenHands：四个侧面</h2><div class="grid g2" data-anim="stagger-list"><div class="card "><h4>特点</h4><p class="lg">Deep Agents 靠中间件组合，默认能力多；OpenHands 靠事件记录和工作区，每一步可回放。</p></div><div class="card "><h4>灵活性</h4><p class="lg">Deep Agents 的中间件可换可叠；OpenHands 靠工具、MCP、策略和工作区扩展。</p></div><div class="card "><h4>拓展性</h4><p class="lg">Deep Agents 在 Python 里加工具最快；OpenHands 用 MCP 把工具放到外面，能跨进程、跨语言复用。</p></div><div class="card "><h4>局限性</h4><p class="lg">Deep Agents 没有原生 MCP、多租户和权限；OpenHands 依赖重、单步开销高，本地没有隔离。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="15" data-total="24"></span></div>
+<div class="notes"><p>Deep Agents 和 OpenHands 的四个侧面。<strong>特点</strong>：一个靠中间件组合，一个靠事件记录。</p><p><strong>灵活性</strong>：Deep Agents 改提示词和模型调用更方便。<strong>拓展性</strong>：OpenHands 的 MCP 能跨进程、跨语言复用工具。</p><p><strong>局限</strong>：Deep Agents 没有原生 MCP 和多租户，OpenHands 依赖重、本地没隔离。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="验证任务：怎么测的">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Web 产品</p><h2 class="h2">验证任务：怎么测的</h2><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)" data-anim="fade-up"><div class="kpi hot"><div class="v"><span class="counter" data-to="124">124</span>/124</div><div class="l">项用例通过（原 86 项 + 新增 38 项）</div></div><div class="kpi"><div class="v"><span class="counter" data-to="5">5</span><small> 类</small></div><div class="l">环境复跑通过：本机、容器、离线、K8s、CI</div></div><div class="kpi"><div class="v"><span class="counter" data-to="0">0</span></div><div class="l">失败、0 跳过</div></div></div><div class="grid g3" data-anim="stagger-list"><div class="card"><h4>同一套任务</h4><p>两家拿到完全相同的任务和指令，用脚本化的模拟模型保证可比。</p></div><div class="card"><h4>真执行</h4><p>工具调用、文件读写、文档处理都是真做，每个任务用独立工作区。</p></div><div class="card"><h4>两头都看</h4><p>既看过程记录，也看最终产出的文件。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="16" data-total="24"></span></div>
+<div class="notes"><p>验证怎么做的。一共 <strong>124 项用例</strong>，全部通过，在 5 类环境里复跑也全过，没有失败、没有跳过。</p><p>做法上三点：两家拿<strong>完全相同的任务</strong>，用脚本化的模拟模型保证可比；工具调用和文件读写是<strong>真执行</strong>；验收<strong>两头都看</strong>，既看过程记录，也看最终文件。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="办公任务：两家都能干成">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Web 产品</p><h2 class="h2">办公任务：两家都能干成</h2><table class="t xl">
+<colgroup><col style="width:18.00%"><col style="width:12.00%"><col style="width:16.00%"><col style="width:16.00%"><col style="width:38.00%"></colgroup>
+<thead><tr><th>任务</th><th>规模</th><th>Deep Agents</th><th>OpenHands</th><th>验收结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>销售数据清洗</td><td>500 行</td><td>1.8 秒</td><td>3.7 秒</td><td>0 空值、0 重复，出 3 张图，原表未改动</td></tr>
+<tr style="--i:1"><td>文件整理</td><td>20 个文件</td><td>0.2 秒</td><td>3.4 秒</td><td>文件不丢，索引 20 行，没有多余文件</td></tr>
+<tr style="--i:2"><td>预算偏差分析</td><td>72 行</td><td>0.5 秒</td><td>3.6 秒</td><td>偏差明细、部门图和 Word 报告</td></tr>
+<tr style="--i:3"><td>预算 PPT</td><td>6 页</td><td>通过</td><td>通过</td><td>1 张图表、6 页备注，文件能重新打开</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box "><p>接企业工具（CRM、工单、HR）：漏传参数、没权限、服务报错、超时、重复提交、超大结果，<strong>两家都能正确处理</strong>。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="17" data-total="24"></span></div>
+<div class="notes"><p>办公任务四项，两家都能干成。销售数据清洗 500 行，没有空值和重复，原始表没被改动；文件整理 20 个文件一个不丢；预算偏差分析和预算 PPT 都生成了可用的报告和文件。</p><p><strong>速度上 Deep Agents 更快</strong>。另外接了 CRM、工单、HR 这些企业工具，漏传参数、没权限、超时这些异常两家都能正确处理。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="速度与成本：Deep Agents 明显更省">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">Web 产品</p><h2 class="h2">速度与成本：Deep Agents 明显更省</h2><div class="headline">同一份任务，Deep Agents 快 2–41 倍，输入 token 约为 OpenHands 的 1/33<small>OpenHands 每次启动都带着更大的默认提示词和工具清单，所以任务越轻差距越大，任务越重差距越小。</small></div><div class="split" style="grid-template-columns:7fr 5fr"><div class="card chart-card"><div class="ct">单任务端到端耗时（秒）</div><div id="c-lat" class="chart" style="height:430px"></div></div><div class="card chart-card"><div class="ct">同一 6 文件任务的输入 token</div><div id="c-token" class="chart" style="height:430px"></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="18" data-total="24"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  if(!window.echarts)return;
+  function resize(chart){window.addEventListener('resize',function(){chart.resize();});document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});}
+  var a=document.getElementById('c-lat');
+  if(a){
+    var c1=echarts.init(a,null,{renderer:'svg'});
+    window.__deckECharts.register(c1,function(c){return {
+      color:[c['--accent-2'],c['--accent']],
+      tooltip:{trigger:'axis'},
+      legend:{data:['Deep Agents','OpenHands'],textStyle:{color:c['--text-2'],'fontSize':14},top:0,itemWidth:18,itemHeight:10},
+      grid:{left:56,right:16,top:52,bottom:36},
+      xAxis:{type:'category',data:["基础任务", "Memory", "人工审批", "跨实例续跑", "办公清洗", "文件整理", "预算分析"],axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':14},axisLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'value',name:'耗时（s）',nameTextStyle:{color:c['--text-3']},axisLabel:{color:c['--text-2']},splitLine:{lineStyle:{color:c['--border']}}},
+      series:[
+        {name:'Deep Agents',type:'bar',data:[1.21, 1.12, 0.71, 0.08, 1.8, 0.2, 0.5],barGap:'20%',itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}},
+        {name:'OpenHands',type:'bar',data:[9.95, 3.34, 7.27, 3.29, 3.7, 3.4, 3.6],itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}}
+      ]};});
+    resize(c1);
+  }
+  var b=document.getElementById('c-token');
+  if(b){
+    var c2=echarts.init(b,null,{renderer:'svg'});
+    window.__deckECharts.register(c2,function(c){return {
+      tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:function(ps){var p=ps[0];return p.name+'：<b>'+p.value.toLocaleString()+'</b> tokens';}},
+      grid:{left:118,right:96,top:16,bottom:36},
+      xAxis:{type:'value',axisLabel:{color:c['--text-2'],formatter:function(v){return v>=1000?(v/1000)+'k':v;}},splitLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'category',inverse:true,data:['Deep Agents','OpenHands','pi 1.7.0'],axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':15},axisLine:{lineStyle:{color:c['--border']}}},
+      series:[{type:'bar',barWidth:40,itemStyle:{borderRadius:[0,6,6,0]},
+        label:{show:true,position:'right',color:c['--text-1'],'fontSize':17,fontWeight:700,formatter:function(p){return p.value.toLocaleString();}},
+        data:[{value:872,itemStyle:{color:c['--accent-2']}},{value:29116,itemStyle:{color:c['--accent']}},{value:844,itemStyle:{color:c['--accent-3']}}]}]
+    };});
+    resize(c2);
+  }
+});
+</script>
+<div class="notes"><p>速度和成本。同一份任务，<strong>Deep Agents 快 2 到 41 倍</strong>；输入 token 方面，OpenHands 是 29,116，Deep Agents 是 872，差了 <strong>33 倍</strong>。</p><p>原因是 OpenHands 每次启动都带着更大的默认提示词和工具清单，所以小任务差距最大，重任务会收窄。</p><p>如果场景是大量小任务，这个固定开销要认真考虑。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="高级特性能不能加进去">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet"><p class="kicker">Web 产品</p><h2 class="h2 sm">高级特性能不能加进去</h2><table class="t lg">
+<colgroup><col style="width:27.00%"><col style="width:15.00%"><col style="width:15.00%"><col style="width:43.00%"></colgroup>
+<thead><tr><th>高级特性</th><th>Deep Agents</th><th>OpenHands</th><th>实测结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>子 agent（派“分身”做子任务）</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>子任务只把结果交回主线，不干扰主上下文</td></tr>
+<tr style="--i:1"><td>长期记忆（memory）</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>项目约定和记忆会进入发给模型的系统提示</td></tr>
+<tr style="--i:2"><td>上下文压缩</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>长对话自动缩成摘要，压缩后关键约束仍然保留</td></tr>
+<tr style="--i:3"><td>长程任务</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>6 步长任务全部完成，产物都落盘</td></tr>
+<tr style="--i:4"><td>中断继续</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>暂停或重启后接着做，不会重复执行</td></tr>
+<tr style="--i:5"><td>人工审批</td><td><span class="mark m-good">✓</span>能</td><td><span class="mark m-good">✓</span>能</td><td>批准前不落盘，批准后执行，拒绝则不执行</td></tr>
+<tr style="--i:6"><td>接企业工具（MCP）</td><td><span class="mark m-warn">△</span>需适配器</td><td><span class="mark m-good">✓</span>原生</td><td>4 个企业工具都能发现和调用，异常都能正确处理</td></tr>
+<tr style="--i:7"><td>agent swarm（多 agent 协同）</td><td><span class="mark m-warn">△</span>要自己编排</td><td><span class="mark m-warn">△</span>要自己编排</td><td>两家都没有现成机制；4 路并行靠上层编排跑通</td></tr>
+<tr style="--i:8"><td>沙箱</td><td><span class="mark m-warn">△</span>要配容器</td><td><span class="mark m-warn">△</span>要配容器</td><td>本地执行都能写到工作区外；隔离要靠容器或远程工作区</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="19" data-total="24"></span></div>
+<div class="notes"><p>这是老师最关心的：高级特性能不能加进去。子 agent、长期记忆、上下文压缩、长程任务、中断继续、人工审批，<strong>两家都能加，而且都实测通过了</strong>。</p><p>有三项要注意：接企业工具，Deep Agents 要加适配器；<em>agent swarm 两家都没有现成机制</em>，要自己在上层编排；沙箱两家本地都没有，要配容器。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="要注意的三个坑">
+<div class="deck-header"><span class="wp">WP 03 · 基于 SDK 做 Web 产品</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">Web 产品</p><h2 class="h2">要注意的三个坑</h2><div class="calls" data-anim="stagger-list"><div class="alert-box warn"><h3>1 · 模型报错时</h3><p>Deep Agents 会自动重试一次；OpenHands 默认不重试，直接失败。</p></div><div class="alert-box warn"><h3>2 · 工具参数传错时</h3><p>Deep Agents 静默忽略，不报错；OpenHands 会明确报错。无论选哪家，<strong>重试和报错都要自己配置好</strong>。</p></div><div class="alert-box danger"><h3>3 · 审计与安全</h3><p>两家的数据都是<strong>明文存在本地</strong>；审批记录里没有“谁批的”；本地执行没有沙箱。上线前必须补：磁盘加密、审批人身份、容器隔离。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="20" data-total="24"></span></div>
+<div class="notes"><p>三个坑要提前知道。<strong>第一</strong>，模型报错时 Deep Agents 会自动重试一次，OpenHands 默认不重试。</p><p><strong>第二</strong>，工具参数传错时 Deep Agents 静默忽略，OpenHands 会报错。所以不管选哪家，重试和报错都要自己配好。</p><p><strong>第三</strong>最关键：两家数据都是明文存在本地，审批记录没有操作人，本地没有沙箱，上线前必须补磁盘加密、审批人身份和容器隔离。</p></div>
+</section>
+
+<section class="slide chapter dark deco-grid v2" data-deck-label="04 · 结论与下一步" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 88% 18%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 04 · 结论与下一步</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="dwrap"><p class="kicker" data-anim="fade-down">Section · 04</p><div class="dnum">04</div><h1 class="h1" data-anim="rise-in">结论与下一步</h1><div class="divider-accent"></div><p class="lede">怎么选、上线前要补什么、需要老师支持哪些资源。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="21" data-total="24"></span></div>
+<div class="notes"><p>最后一部分，结论和下一步。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="怎么选">
+<div class="deck-header"><span class="wp">WP 04 · 结论与下一步</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet top"><p class="kicker">结论</p><h2 class="h2">怎么选</h2><div class="grid g2" data-anim="stagger-list"><div class="card top-rule"><h4>选 Deep Agents，如果……</h4><p class="xl">想最快出第一版；工具以 Python 为主；需要开箱即用的子 agent 和人工审批；对速度和成本敏感。</p></div><div class="card top-rule"><h4>选 OpenHands，如果……</h4><p class="xl">需要每一步可审计、可回放；要原生接大量外部工具；将来要迁到容器隔离环境；能接受更高的固定开销。</p></div></div><div class="calls" data-anim="stagger-list"><div class="alert-box "><p><strong>pi 的定位：</strong>轻量嵌入，或只借它的内核零件，企业能力要自建。两家都不自带多租户、权限和强隔离，生产化要自己补。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="22" data-total="24"></span></div>
+<div class="notes"><p>怎么选。<strong>选 Deep Agents</strong>，如果想最快出第一版、工具以 Python 为主、要开箱即用的子 agent 和审批、对速度和成本敏感。</p><p><strong>选 OpenHands</strong>，如果需要每一步可审计、要原生接大量外部工具、将来要上容器隔离。</p><p>pi 的定位是轻量嵌入，或者借它的内核零件。还要提醒：两家都不自带多租户、权限和强隔离，生产化要自己补。</p></div>
+</section>
+
+<section class="slide v2" data-deck-label="下一步与需要支持的事项">
+<div class="deck-header"><span class="wp">WP 04 · 结论与下一步</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div>
+<div class="sheet gap-l"><p class="kicker">结论与下一步</p><h2 class="h2">下一步与需要支持的事项</h2><div class="num-list" style="grid-template-columns:1fr 1fr" data-anim="stagger-list"><div class="card"><div class="no">01</div><div><h4>明确使用者与任务</h4><p>第一批使用者是谁、覆盖哪些典型任务（审计 / 税务 / 咨询 / 内部职能），据此定下产品第一版范围。</p></div></div><div class="card"><div class="no">02</div><div><h4>用真实模型复测质量</h4><p>在更大的任务集上评估真实效果；本轮真实模型只做了基础连通测试。</p></div></div><div class="card"><div class="no">03</div><div><h4>申请资源（共 12 项）</h4><p>托管平台账号（LangSmith、OpenHands Cloud / Enterprise）、GPU（本地 32B 模型）、Slack 与 Hugging Face 账号等。</p></div></div><div class="card"><div class="no">04</div><div><h4>上线前必须自建</h4><p>容器沙箱、磁盘加密、审批人身份、权限与配额、成本与停止条件。</p></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="23" data-total="24"></span></div>
+<div class="notes"><p>下一步四件事。第一，请老师帮忙<strong>明确第一批使用者和典型任务</strong>，我们据此定第一版范围。</p><p>第二，用真实模型在更大任务集上复测质量，这次真实模型只做了基础连通测试。</p><p>第三，<strong>需要申请的资源</strong>一共 12 项，主要是托管平台账号、GPU 和一些外部账号。第四，上线前必须自建的：容器沙箱、磁盘加密、审批人身份、权限配额和成本停止条件。</p></div>
+</section>
+
+<section class="slide closing dark deco-grid v2" data-deck-label="谢谢" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 50% 30%,rgba(0,145,218,.42),transparent 62%)">
+<div class="deck-header"><span class="wp">WP 04 · 结论与下一步</span><span class="rt">Agent Harness 路线、选型与能力评测</span></div><div class="dwrap" style="align-items:center;text-align:center"><h1 class="h1" data-anim="rise-in">谢谢</h1><div class="divider-accent" style="margin:26px auto"></div><p class="lede" data-anim="fade-up">建议：基于开源 SDK 自建，首选 Deep Agents 或 OpenHands。</p></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>调研汇报 · 2026-12-01</span></span><span class="pg" data-n="24" data-total="24"></span></div>
+<div class="notes"><p>收尾：<strong>建议基于开源 SDK 自建</strong>，首选 Deep Agents 或 OpenHands。请老师看看资源清单里哪些可以申请，也欢迎提问。</p></div>
+</section>
+
+</deck-stage>
+<script src="./_shared/runtime.js"></script>
+<script>
+(function(){
+  function fit(){
+    var stage=document.querySelector('deck-stage'); if(!stage) return;
+    var vw=document.documentElement.clientWidth||window.innerWidth;
+    var vh=document.documentElement.clientHeight||window.innerHeight;
+    var s=Math.min(vw/1920,vh/1080); if(!isFinite(s)||s<=0) return;
+    stage.style.width='1920px'; stage.style.height='1080px'; stage.style.position='absolute';
+    stage.style.transform='scale('+s+')';
+    stage.style.left=Math.round((vw-1920*s)/2)+'px';
+    stage.style.top=Math.round((vh-1080*s)/2)+'px';
+  }
+  window.addEventListener('resize',fit);
+  document.addEventListener('fullscreenchange',function(){setTimeout(fit,80);});
+  fit();
+})();
+</script>
+</body></html>

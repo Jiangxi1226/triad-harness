@@ -55,7 +55,6 @@ function RunDetail({ runId }: { runId: string }) {
   const run = detail.run;
   const liveStatus = status ?? run.status;
   const scenarioTitle = catalog.data?.scenarios.find((item) => item.id === run.scenario)?.title ?? run.scenario;
-  const sandboxLabel = catalog.data && catalog.data.sandbox.backend === run.sandbox ? catalog.data.sandbox.label : run.sandbox;
   const canControl = can("runs", "cancel") && (run.owner_id === user?.user_id || user?.role === "admin");
   const duration =
     run.started_at && run.finished_at
@@ -103,8 +102,8 @@ function RunDetail({ runId }: { runId: string }) {
       />
       {run.error && <ErrorNotice error={run.error} />}
       <dl className="meta-grid anim-fade-up">
-        <dt>沙箱</dt>
-        <dd>{sandboxLabel}</dd>
+        <dt>助手</dt>
+        <dd>Triad 智能助手</dd>
         <dt>场景</dt>
         <dd>{scenarioTitle}</dd>
         <dt>运行 ID</dt>

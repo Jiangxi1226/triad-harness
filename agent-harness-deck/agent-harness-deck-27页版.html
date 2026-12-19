@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="kpmg-ledger">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-content-type" content="presentation" />
+<meta name="x-presentation-version" content="1.0" />
+<meta name="x-presentation-indicator" content="deck-stage .slide" />
+<title>Agent Harness 路线、选型与落地验证</title>
+<link rel="stylesheet" href="./_shared/fonts.css">
+<link rel="stylesheet" href="./_shared/base.css">
+<link id="theme-link" rel="stylesheet" href="./_shared/themes/kpmg-ledger.css">
+<link rel="stylesheet" href="./_shared/animations/animations.css">
+<link rel="stylesheet" href="./_shared/decorations.css">
+<script src="./_shared/echarts.min.js"></script>
+<script src="./_shared/echarts-theme-sync.js"></script>
+<style>
+/* ================= chrome ================= */
+.deck-header{left:96px;right:96px;top:30px;font-size:12px;letter-spacing:.06em;text-transform:none}
+.deck-header .wp{font-family:var(--font-mono);font-weight:600;color:var(--accent-2);letter-spacing:.1em}
+.deck-header .rt{color:var(--text-3)}
+.deck-footer{left:96px;right:96px;bottom:26px;letter-spacing:.04em;text-transform:none}
+.deck-footer .brand{display:flex;align-items:center;gap:12px}
+.kmark{display:inline-block;width:58px;height:22.5px;color:var(--accent)}
+.pg{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text-2)}
+.pg::before{content:attr(data-n)}
+.pg::after{content:" / " attr(data-total)}
+.dark .deck-header,.dark .deck-footer,.dark .deck-header .rt,.dark .pg{color:rgba(255,255,255,.72)}
+.dark .deck-header .wp{color:#4cc3ef}
+.dark .kmark{color:rgba(255,255,255,.88)}
+
+/* ================= sheet ================= */
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sheet.top{justify-content:flex-start;padding-top:16px}
+.sheet>*{margin:0}
+.sheet>*+*{margin-top:18px}
+.sheet.gap-s>*+*{margin-top:10px}
+.sheet.gap-l>*+*{margin-top:26px}
+.sheet .h2.sm{font-size:40px;line-height:1.15}
+.sheet .lede{font-size:21px;max-width:none;font-weight:400}
+.sheet .lede.sm{font-size:18px;line-height:1.6;color:var(--text-2)}
+.sheet .tag{display:inline-block;vertical-align:middle;margin-left:12px;font-size:13px;font-weight:600;color:#fff;background:var(--accent-2);border-radius:3px;padding:2px 9px;letter-spacing:.04em;position:relative;top:-4px}
+.foot{font-size:14px;color:var(--text-3);border-top:1px solid var(--border);padding-top:12px;line-height:1.6}
+
+/* ================= cards ================= */
+.grid{gap:22px}
+.card{padding:24px 26px}
+.card h4{font-size:21px;color:var(--accent);margin:0 0 8px}
+.card p{font-size:17px;line-height:1.6;color:var(--text-2)}
+.card p.lg{font-size:20px;line-height:1.6}
+.card p code,.alert-box code,.toc code{font-family:var(--font-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px}
+.card.top-rule{border:0;border-top:3px solid var(--accent);border-radius:0;background:var(--bg-soft);box-shadow:none}
+.card.top-rule.hot{border-top-color:var(--accent-2)}
+.find{display:grid;gap:14px}
+.find .card{padding:18px 22px}
+.find h4{font-size:19px;margin:0 0 6px}
+.find p{font-size:17px}
+.calls{display:grid;gap:14px}
+.alert-box{border-left:4px solid var(--accent-2);border-radius:var(--radius);padding:22px 28px;background:var(--surface);position:relative;box-shadow:var(--shadow)}
+.alert-box::before{content:'';position:absolute;top:22px;right:24px;width:12px;height:12px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent-2) 18%,transparent)}
+.alert-box h3{font-size:21px;font-weight:700;margin:0 0 6px}
+.alert-box p{font-size:17px;line-height:1.6;color:var(--text-2);margin:0}
+.alert-box.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 6%,var(--surface))}
+.alert-box.warn::before{background:var(--warn);box-shadow:0 0 0 5px color-mix(in srgb,var(--warn) 18%,transparent)}
+.alert-box.success{border-color:var(--good);background:color-mix(in srgb,var(--good) 6%,var(--surface))}
+.alert-box.success::before{background:var(--good);box-shadow:0 0 0 5px color-mix(in srgb,var(--good) 18%,transparent)}
+.alert-box.danger{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.alert-box.danger::before{background:var(--bad);box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 18%,transparent)}
+
+/* ================= KPI ================= */
+.kpi-grid{display:grid;gap:22px}
+.kpi{padding:26px 24px;border-top:3px solid var(--accent)}
+.kpi .v{font-size:62px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:24px;font-weight:600;margin-left:3px;letter-spacing:0}
+.kpi .l{font-size:15px;line-height:1.5;color:var(--text-2);margin-top:14px}
+.kpi.hot{border-top-color:var(--accent-2)}
+.kpi.hot .v{color:var(--accent-2)}
+.kpi.sm .v{font-size:50px}
+.chips.big{gap:12px}.chips.big .chip{font-size:20px;padding:10px 22px}
+.stackbar.tall{height:56px}.stacklegend.big{font-size:18px;gap:12px 28px}
+.tiles{display:grid;gap:14px}
+.tile{padding:18px 14px;background:var(--bg-soft);border-top:3px solid var(--accent-2);text-align:center}
+.tile .n{font-size:44px;font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tile .l{font-size:14px;color:var(--text-2);margin-top:8px;line-height:1.4}
+.ix{display:inline-block;font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--accent-2);width:34px}
+
+/* ================= chips / flow ================= */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips .chip{font-family:var(--font-mono);font-size:15px;color:var(--accent);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.flow{margin:0;gap:12px}
+.flow .node{padding:18px 10px;font-family:var(--font-mono);font-size:16px;font-weight:600;color:var(--accent)}
+.flow .arr{font-size:24px;color:var(--accent-2)}
+
+/* ================= table ================= */
+.t{table-layout:fixed;font-size:17px;line-height:1.55}
+.t th,.t td{padding:11px 15px;vertical-align:top;overflow-wrap:anywhere}
+.t thead th{background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:none;border-top:2px solid var(--accent);border-bottom:1px solid var(--border-strong);white-space:normal}
+.t tbody td{border-bottom:1px solid var(--border)}
+.t tbody tr:nth-child(even) td{background:var(--bg-soft)}
+.t tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.t td:first-child{font-weight:600;color:var(--accent)}
+.t code{font-family:var(--font-mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;padding:0 5px;white-space:normal}
+.t.xl{font-size:20px;line-height:1.55}.t.xl th,.t.xl td{padding:15px 18px}
+.t.lg{font-size:18px}.t.lg th,.t.lg td{padding:13px 16px}
+.t.sm{font-size:16px;line-height:1.5}.t.sm th,.t.sm td{padding:10px 13px}
+.t.xs{font-size:15px;line-height:1.5}.t.xs th,.t.xs td{padding:9px 12px}
+.t tr.grp td{background:var(--accent)!important;color:#fff;font-weight:700;font-size:14px;letter-spacing:.12em;padding:8px 15px;border-bottom:1px solid var(--accent)}
+.t td.ok{color:var(--good);font-weight:600}
+.t td.warn{color:var(--warn);font-weight:600}
+.badge{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:3px;white-space:nowrap;line-height:1.6}
+.b-good{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.b-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.b-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.b-na{color:var(--text-2);background:var(--surface-2)}
+.slide.active .t tbody tr{animation:kf-fade-up .5s var(--anim-ease) both;animation-delay:calc(var(--i,0)*40ms)}
+
+/* ================= toc ================= */
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.toc .item{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.toc .n{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--accent-2)}
+.toc h4{font-size:19px;margin:0 0 2px;color:var(--text-1)}
+.toc p{font-size:14px;color:var(--text-3);margin:0}
+
+/* ================= charts / bars ================= */
+.split{display:grid;gap:28px;align-items:start}
+.chart{width:100%}
+.chart-card{padding:20px 22px}
+.chart-card .ct{font-size:16px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.stackbar{display:flex;height:30px;border-radius:4px;overflow:hidden;background:var(--surface-2);gap:2px}
+.stackbar .seg{height:100%;width:0;transition:width 1.1s var(--ease);transition-delay:calc(var(--i,0)*.1s)}
+.slide.active .stackbar .seg{width:var(--w)}
+.stacklegend{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px;color:var(--text-2)}
+.stacklegend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.side{display:grid;gap:12px}
+.side .row{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:14px 18px;background:var(--bg-soft);border-left:3px solid var(--accent-2)}
+.side .row .nm{font-size:17px;font-weight:600;color:var(--text-1)}
+.side .row .vl{font-family:var(--font-mono);font-size:24px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.side .row .rt{font-family:var(--font-mono);font-size:15px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* ================= divider ================= */
+.dwrap{display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0}
+.dwrap>*{margin:0}
+.dwrap .kicker{color:#4cc3ef;letter-spacing:.22em;font-size:15px}
+.chapter .dnum{font-family:var(--font-mono);font-size:300px;font-weight:800;line-height:.82;letter-spacing:-.04em;color:rgba(76,195,239,.13);-webkit-text-stroke:2px rgba(76,195,239,.72);margin:18px 0 10px}
+.chapter .h1{color:#fff;font-size:96px;line-height:1.08;margin:0}
+.chapter .divider-accent{background:#4cc3ef;height:4px;width:88px;margin:26px 0}
+.chapter .lede{color:rgba(255,255,255,.84);font-size:24px;max-width:60ch;font-weight:400}
+
+/* ================= cover ================= */
+.cover-kpmg .cover-bg .placeholder{background:radial-gradient(70% 90% at 88% 12%,rgba(0,145,218,.55),transparent 62%),radial-gradient(50% 60% at 8% 92%,rgba(0,94,184,.6),transparent 65%),linear-gradient(135deg,#001a4d 0%,#00338d 58%,#004a9f 100%)}
+.cover-kpmg .cover-scrim{background:linear-gradient(180deg,rgba(0,10,40,.18) 0%,rgba(0,10,40,.5) 100%)}
+.cover-kpmg .cover-content{padding:0 96px}
+.cover-kpmg .cover-content .h1{font-size:96px;font-weight:800;line-height:1.1}
+.cover-kpmg .gradient-text{--grad:linear-gradient(90deg,#4cc3ef 0%,#ffffff 100%)}
+.cover-kpmg .cover-content .lede{font-size:24px;font-weight:400;max-width:52ch;color:rgba(255,255,255,.86)}
+.cover-kpmg .cover-content .deck-header,.cover-kpmg .cover-content .deck-footer{color:rgba(255,255,255,.72)}
+.cover-kpmg .deck-header{left:96px;right:96px;top:40px}
+.cover-kpmg .deck-footer{left:96px;right:96px;bottom:40px}
+.cover-kpmg .kmark{color:#fff}
+.cover-kpmg .pg{color:rgba(255,255,255,.72)}
+.cover-kpmg .eyebrow{color:rgba(255,255,255,.78)}
+
+/* ================= closing ================= */
+.closing .h1{color:#fff;font-size:168px;line-height:1;margin:0}
+.closing .lede{font-size:24px;max-width:60ch;color:rgba(255,255,255,.86);font-weight:400}
+
+/* ================= v2 精简版 ================= */
+.card p.xl{font-size:23px;line-height:1.55}
+.card p strong{color:var(--text-1)}
+.card h3.sub{font-size:17px;color:var(--accent-2);margin:14px 0 4px;text-transform:none;letter-spacing:0;font-weight:700}
+.mark{display:inline-block;width:30px;font-weight:800;font-size:1.1em}
+.m-good{color:var(--good)}.m-warn{color:var(--warn)}.m-bad{color:var(--bad)}
+.headline{font-size:27px;font-weight:700;color:var(--accent);line-height:1.5}
+.headline small{display:block;font-size:18px;font-weight:400;color:var(--text-2);margin-top:8px;line-height:1.6}
+.num-list{display:grid;gap:14px}
+.num-list .card{display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:start;padding:20px 24px}
+.num-list .card .no{font-family:var(--font-mono);font-size:34px;font-weight:800;color:var(--accent-2);line-height:1.1}
+.t.two td:nth-child(2),.t.two td:nth-child(3){white-space:nowrap}
+
+/* ================= v2 字号放大（投影可读） ================= */
+.v2 .sheet .h2{font-size:56px}
+.v2 .sheet .h2.sm{font-size:42px}
+.v2 .kicker{font-size:16px}
+.v2 .card{padding:30px 32px}
+.v2 .card h4{font-size:26px;margin-bottom:12px}
+.v2 .card p{font-size:20px;line-height:1.6}
+.v2 .card p.lg{font-size:23px;line-height:1.55}
+.v2 .card p.xl{font-size:26px;line-height:1.5}
+.v2 .card h3.sub{font-size:19px;margin-top:16px}
+.v2 .alert-box{padding:26px 32px}
+.v2 .alert-box h3{font-size:24px}
+.v2 .alert-box p{font-size:21px;line-height:1.6}
+.v2 .headline{font-size:30px}
+.v2 .headline small{font-size:22px}
+.v2 .t{font-size:20px;line-height:1.5}
+.v2 .t th,.v2 .t td{padding:15px 18px}
+.v2 .t thead th{font-size:15px}
+.v2 .kpi{padding:28px 26px}
+.v2 .kpi .v{font-size:72px}
+.v2 .kpi.sm .v{font-size:54px}
+.v2 .kpi .l{font-size:18px}
+.v2 .flow .node{font-size:19px;padding:22px 12px}
+.v2 .num-list .card .no{font-size:40px}
+.v2 .chart-card .ct{font-size:19px}
+
+/* ================= fit to window（任意窗口尺寸按 1920×1080 等比缩放） ================= */
+html,body{height:100%;overflow:hidden;background:#0d1424}
+deck-stage{transform-origin:0 0}
+@media print{
+  html,body{overflow:visible;background:#fff}
+  deck-stage{transform:none!important;width:auto!important;height:auto!important;position:static!important;left:auto!important;top:auto!important}
+}
+
+/* ================= refs ================= */
+.refs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
+.refs li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:baseline;padding:11px 12px;border-bottom:1px solid var(--border);font-size:16px;line-height:1.5;color:var(--text-2)}
+.refs li:nth-child(even){background:var(--bg-soft)}
+.refs .rn{font-family:var(--font-mono);font-weight:700;color:var(--accent-2)}
+.refs a{color:var(--accent);font-weight:600}
+
+@media print{
+  .t tbody tr{animation:none!important}
+  .stackbar .seg{width:var(--w)!important}
+}
+
+/* ================= v3 折中版 ================= */
+.v3{padding:60px 96px 66px}
+.v3 .sheet .h2{font-size:46px}
+.v3 .sheet .h2.sm{font-size:38px}
+.v3 .kicker{font-size:15px;letter-spacing:.06em}
+.v3 .sheet .lede{font-size:20px}
+.v3 .sheet .lede.sm{font-size:17px;line-height:1.6}
+.v3 .card{padding:22px 26px}
+.v3 .card h4{font-size:21px;margin-bottom:8px}
+.v3 .card p{font-size:18px;line-height:1.6}
+.v3 .card p.lg{font-size:20px}
+.v3 .card h3.sub{font-size:17px;margin:10px 0 2px}
+.v3 .t{font-size:19px;line-height:1.5}
+.v3 .t th,.v3 .t td{padding:12px 15px}
+.v3 .t thead th{font-size:13.5px}
+.v3 .kpi{padding:22px 22px}
+.v3 .kpi .v{font-size:62px}
+.v3 .kpi.sm .v{font-size:48px}
+.v3 .kpi .l{font-size:17px;margin-top:12px}
+.v3 .kpi-grid{gap:18px}
+.v3 .grid{gap:18px}
+.v3 .deck-footer{bottom:22px}
+.v3 .deck-footer .brand span{font-size:13px;color:var(--text-3)}
+.v3.dark .deck-footer .brand span{color:rgba(255,255,255,.72)}
+.v3 .flow{margin:0}
+.v3 .flow .node{font-family:var(--font-sans);font-weight:600;font-size:17px;padding:15px 10px}
+.v3 .alert-box{padding:20px 28px}
+.v3 .alert-box p{font-size:18px}
+.v3 .alert-box h3{font-size:21px}
+.v3 .tile{padding:16px 14px}
+.v3 .tile .n{font-size:44px}
+.v3 .tile .l{font-size:15px}
+.v3 .headline{font-size:28px}
+.v3 .headline small{font-size:18px}
+.v3 .eyebrow{color:var(--text-2);font-weight:600;letter-spacing:.04em}
+.v3 .badge{font-size:13.5px}
+.arows{display:grid;gap:12px}
+.arow{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:center}
+.arow .alab{font-weight:700;color:var(--accent);font-size:19px}
+.evtiles{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+.evtiles .ev{background:var(--surface-2);border-top:3px solid var(--accent-2);padding:12px 10px;text-align:center}
+.evtiles .ev .n{font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--accent)}
+.evtiles .ev .l{font-size:14px;color:var(--text-2);margin-top:4px}
+.cover-tiles .tile{background:rgba(255,255,255,.94)}
+.cover-tiles .tile .t{font-size:26px;font-weight:800;color:var(--accent);line-height:1.2}
+.cover-tiles .tile .l{font-size:17px;margin-top:8px}
+/* 紧凑行距：行数多的对照表 */
+/* 优势方颜色标注：pi 青、Deep Agents 绿、OpenHands 紫 */
+:root{--c-pi:#0091DA;--c-da:#1f8a4c;--c-oh:#6633CC}
+.chip{display:inline-block;font-size:.86em;font-weight:700;padding:1px 9px;border-radius:3px;line-height:1.55;margin:0 2px;white-space:nowrap;vertical-align:middle}
+.chip-pi{color:#fff;background:var(--c-pi)}
+.chip-da{color:#fff;background:var(--c-da)}
+.chip-oh{color:#fff;background:var(--c-oh)}
+.chip-tie{color:var(--text-2);background:var(--surface-2);border:1px solid var(--border)}
+.chip-none{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.v3 .t tbody tr td.win{background:color-mix(in srgb,var(--wc) 14%,var(--surface))!important;font-weight:700;box-shadow:inset 3px 0 0 var(--wc)}
+.v3 .t tbody tr td.win-pi{--wc:var(--c-pi)}
+.v3 .t tbody tr td.win-da{--wc:var(--c-da)}
+.v3 .t tbody tr td.win-oh{--wc:var(--c-oh)}
+.v3 .t tbody tr td.lose{background:color-mix(in srgb,var(--bad) 9%,var(--surface))!important;color:var(--bad)}
+.v3 .t thead th.th-pi{color:var(--c-pi)}
+.v3 .t thead th.th-da{color:var(--c-da)}
+.v3 .t thead th.th-oh{color:var(--c-oh)}
+.v3 .card.v-pi{border-top-color:var(--c-pi)}
+.v3 .card.v-da{border-top-color:var(--c-da)}
+.v3 .card.v-oh{border-top-color:var(--c-oh)}
+.v3 .card.v-pi h4{color:var(--c-pi)}
+.v3 .card.v-da h4{color:var(--c-da)}
+.v3 .card.v-oh h4{color:var(--c-oh)}
+.v3.tight .t th,.v3.tight .t td{padding:8px 14px}
+.v3.tight .t.sm th,.v3.tight .t.sm td{padding:7px 13px}
+.v3.tight .t.lg th,.v3.tight .t.lg td{padding:9px 15px}
+/* 页面级放大档位：用于内容偏少的页面铺满版面 */
+.v3.x1 .t{font-size:20px}
+.v3.x2 .t{font-size:21px}
+.v3.x3 .t{font-size:22px}
+.v3.x3 .t th,.v3.x3 .t td{padding:15px 16px}
+.v3.x3 .chips .chip{font-size:16px;padding:8px 16px}
+/* 表格档位（置于最后，保证优先于页面级放大档位） */
+.v3 .t.xl{font-size:22px}
+.v3 .t.xx{font-size:24px}
+.v3 .t.xx th,.v3 .t.xx td{padding:14px 16px}
+.v3 .card.wide{grid-column:1 / -1}
+.v3 .t.lg{font-size:20px}
+.v3 .t.sm{font-size:18px;line-height:1.5}
+.v3 .t.sm th,.v3 .t.sm td{padding:11px 14px}
+.v3 .t.xs{font-size:16.5px}
+.v3.x1 .evtiles .ev{padding:16px 10px}
+.v3.x1 .evtiles .ev .n{font-size:17px}
+.v3.x1 .evtiles .ev .l{font-size:16px}
+.v3.x1 .lede.sm{font-size:18px}
+.v3.x2 .lede.sm{font-size:19px}
+.v3.x1 .headline{font-size:30px}
+.v3.x1 .headline small{font-size:19px}
+.v3.x1 .t.sm{font-size:19px}
+.v3.x1 .t.sm th,.v3.x1 .t.sm td{padding:13px 15px}
+.v3.x1 .card p{font-size:19px}
+.v3.x1 .card h4{font-size:22px}
+.v3.x2 .t.sm{font-size:20px}
+.v3.x2 .t.sm th,.v3.x2 .t.sm td{padding:14px 16px}
+.v3.x2 .card p{font-size:20px}
+.v3.x2 .card h4{font-size:23px}
+.v3.x2 .card{padding:24px 28px}
+.v3.x2 .alert-box p{font-size:19px}
+.v3.x2 .alert-box{padding:22px 30px}
+.v3.x3 .t.sm{font-size:21.5px}
+.v3.x3 .t.sm th,.v3.x3 .t.sm td{padding:16px 17px}
+.v3.x3 .card p{font-size:21px}
+.v3.x3 .card h4{font-size:24px}
+.v3.x3 .card{padding:26px 30px}
+.v3.x3 .alert-box p{font-size:20px}
+.v3.x3 .alert-box{padding:24px 32px}
+.v3.x3 .kpi .v{font-size:70px}
+.v3.x3 .kpi .l{font-size:18px}
+.v3.x3 .tile .n{font-size:52px}
+.v3.x3 .tile .l{font-size:17px}
+.v3.x3 .sheet .lede.sm{font-size:19px}
+.v3.x3 .badge{font-size:14.5px}
+</style>
+</head>
+<body data-themes="kpmg-ledger" data-theme-base="./_shared/themes/">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="kpmg-mark" viewBox="0 0 77 30"><path d="m59.4297.0894165v14.8992835l-.1935.157-.1935.157-.1855.1649-.1773.1648-.1693.1649-.1693.1727-.1613.1727-.1612.1727v-16.2259835h-16.9549v13.5647835h-1.4028v-13.5647835h-16.9549v13.5883835h-1.4028v-13.5883835h-16.95487v15.4880835l-4.329426 14.0436h3.805376l1.91075-6.2172h.54823l3.16039 6.2172h4.59545l-3.0636-6.2172h6.9496l-1.9269 6.2172h4.1521l1.9027-6.2015h.9191v-.0157h1.306.1049 7.8445l-1.8382 6.2015h4.1924l1.7817-6.2015h1.8866l.0483 6.2015h3.5152l4.0391-6.2015h2.6444l-1.3705 6.2015h4.1278l1.3464-6.2015h2.3864l-.0161.3533.0086.3611.0161.3453.0322.3455.0242.1648.0241.1649.0322.1648.0323.1649.0402.1648.0403.157.0484.157.0483.157.0565.157.0565.1492.0644.1491.0646.1413.0726.1492.0725.1413.0807.1334.0807.1413.0887.1335.0967.1256.0968.1334.1048.1178.1048.1256.1048.1177.1209.1178.121.1099.1531.1256.1532.1256.1613.1177.1693.1099.1693.1099.1693.1021.1774.0863.1854.0942.1774.0785.1854.0784.1854.0707.1935.0707.1935.0628.1935.055.1935.0549.1935.0471.387.0863.395.0629.387.0549.387.0471.3789.0314.3709.0157.3628.0158h.3466l.4677-.0075.4676-.0074.4756-.0236.4757-.0236.4757-.0392.4757-.0393.4756-.0471.4757-.055.4837-.0628.4838-.0707.4837-.0785.4837-.0785.4838-.0863.4837-.0942.4837-.0942.4918-.1099 1.4351-5.6284h4.7084v-23.3145573h-16.9549zm-53.50905 22.7335835.02417-.0863.05649.0863zm14.77005-8.3524-.2419.7929-2.2574 7.3005-.0887.259h-7.4173l-.5724-1.1932 7.9897-7.952h-5.1357l-6.2482 6.5547 2.02361-6.5547h-3.78924v-12.999627h15.73743v13.792427zm4.3777 6.1701-.1209.0075-.1129.0074-.1209.0075h-.129-.1693-.1451l-.1371.0074h-.129l-1.0077-.0074.4676-1.6799.2176-.8321.5322-1.9547h.1693.1773l.1693-.0074h.1613.782l.4757.0074.4353.0158.1935.0074.1855.0157.1773.0236.1613.0236.1451.0235.1371.0393.129.0393.1128.0471.0968.0471.0887.0629.0806.0628.0645.0785.0403.0629.0322.0628.0322.0707.0242.0785.0161.0863.0085.0863v.0942.102l-.0085.1099-.0076.1099-.0242.1256-.0241.1256-.0726.2669-.0887.2983-.0887.2512-.0968.2434-.1048.2276-.1129.212-.0565.0942-.0564.0942-.0646.0942-.0726.0863-.0726.0863-.0726.0785-.0806.0785-.0807.0706-.0887.0629-.0887.0707-.0967.0549-.1049.0628-.1048.055-.1128.0471-.1129.0471-.1209.0393-.129.0471-.1371.0314-.1451.0314-.1451.0313-.1613.0236-.1612.0236-.1693.0157-.1774.0157zm11.4645 2.1823 1.6528-5.7305.0645 5.7305h-1.7172zm2.5155-9.1688h-3.9344l-2.7089 9.1688h-4.1763l.1935-.0784.1935-.0785.1855-.0785.1854-.0863.1774-.0864.1693-.102.1693-.0942.1612-.1021.1613-.1099.1531-.1099.1452-.1098.1451-.1257.137-.1177.129-.1335.129-.1256.121-.1413.1209-.1334.1129-.1492.1048-.1413.1048-.157.0967-.157.0887-.1569.0888-.1649.0806-.1727.0807-.1727.0726-.1727.0644-.1806.0645-.1884.0484-.1884.0565-.1884.0402-.2041.0403-.1962.0565-.314.0483-.2983.0323-.2826.0241-.2669.0086-.2669-.0086-.2434-.0075-.2433-.0323-.2277-.0322-.2119-.0565-.212-.0565-.1962-.0806-.1884-.0887-.1806-.0968-.1805-.1128-.1649-.129-.157-.1049-.1099-.1048-.1099-.1128-.0942-.121-.0863-.129-.0863-.129-.0785-.137-.0706-.1371-.0629-.1451-.0628-.1451-.0471-.1532-.0472-.1532-.0471-.1612-.0393-.1613-.0313-.1612-.0314-.1693-.0236-.3467-.0471-.3467-.0235-.3547-.0236-.3628-.0074h-.7256-.7175-.2258-.4031-.4999-.5563-.5401-.4596-.3225-.1209v-12.976108h15.7375v12.976108zm9.5617 9.1688h-2.3622l3.5796-5.495zm8.7959-8.9097-.0085 3.1792-.2015.2748-.1855.2826-.1854.2826-.1693.2826-.1613.2826-.1612.2904-.1371.2826-.137.2826-.129.2748-.1129.2826-.1129.2747-.0967.2669-.0887.2669-.0807.2591-.0726.2512-.0645.2512-.0403.1648-.0403.1727-.0402.1649-.0323.1727-.0322.1648-.0242.1649-.0241.1648-.0161.1727h-2.3139l1.9753-9.1452-6.6594-.0075-5.958 9.1531h-.4354v-22.144827h15.7455v13.235127zm9.0781 12.6542-.3305.0549-.3387.0471-.3386.0471-.3305.0393-.3306.0314-.3305.0236-.3225.0157h-.3225-.2096l-.2096-.0074-.2016-.0158-.2015-.0235-.1935-.0314-.1855-.0314-.1854-.0393-.1774-.0471-.1693-.0549-.1693-.055-.1612-.0706-.1532-.0707-.1532-.0863-.1451-.0863-.1371-.0942-.129-.0942-.129-.1099-.1128-.1178-.1129-.1177-.1048-.1335-.0968-.1334-.0887-.1492-.0806-.1491-.0807-.157-.0645-.1649-.0565-.1805-.0483-.1806-.0484-.1884-.0322-.1962-.0242-.2041-.0161-.212-.0085-.2198h7.3366l-.8062 3.1636zm9.3038-3.7445h-3.9666l.653-2.5591h-7.9493l-.6531 2.5591h-3.8456v-.5259l.0483-.2198.0403-.2198.0483-.2355.0483-.2355.0726-.2591.0726-.259.0807-.2591.0887-.2512.0967-.2512.1049-.2512.1128-.2433.1129-.2434.129-.2433.129-.2277.1371-.2355.1531-.2198.1532-.2198.1532-.2119.1693-.2041.1774-.1963.1854-.1884.1854-.1727.2016-.1727.2015-.1648.2097-.1492.2257-.1413.2258-.1256.2338-.1177.2418-.1099.2499-.0942.258-.0785.2661-.0629.2741-.0549.2822-.0393.2902-.0235.2983-.0075.2338.0075.2338.0157.2338.0314.2258.0471.1129.0314.1048.0313.1048.0314.0967.0471.0968.0393.0967.055.0887.0549.0887.0549.0807.0707.0806.0707.0726.0706.0726.0863.0646.0785.0565.0942.0483.1021.0483.102.0403.1099.0322.1178.0242.1177.0242.1335.0085.1334v.1413.1492l-.0161.157h4.7406l.0726-.3219.0645-.3689.0322-.1963.0162-.2119.0161-.212v-.2198l-.0076-.2276-.0242-.2355-.0241-.1099-.0162-.1178-.0322-.1177-.0322-.1178-.0403-.1256-.0403-.1177-.0483-.1178-.0565-.1177-.0565-.1178-.0726-.1177-.0726-.1178-.0806-.1177-.0968-.1256-.1048-.1178-.1048-.1177-.1129-.1099-.1209-.1099-.129-.1021-.129-.0942-.137-.0942-.1452-.0942-.1451-.0785-.1532-.0784-.1612-.0785-.1612-.0707-.1694-.0707-.1773-.0628-.1774-.0629-.1774-.0549-.1935-.0471-.1854-.0471-.2015-.0471-.2016-.0393-.2016-.0393-.2096-.0314-.2177-.0236-.4434-.0471-.4515-.0393-.4756-.0157-.4838-.0074-.3628.0074-.3789.0075-.395.0235-.4112.0314-.4273.0471-.4354.0549-.4434.0707-.4515.0942-.2257.0471-.2338.0549-.2258.0629-.2338.0628-.2338.0707-.2338.0785-.2338.0785-.2257.0863-.2338.0942-.2338.102-.2258.1021-.2338.1099-.2257.1177-.2258.1256-.2257.1256-.2258.1413v-13.894463h15.7617v22.144863z" fill="currentColor"/></symbol></svg>
+<deck-stage width="1920" height="1080">
+
+<section class="slide active cover-kpmg deco-grid v3" data-deck-label="封面" style="padding:0">
+<div class="cover-bg"><div class="placeholder"></div></div><div class="cover-scrim"></div><div class="cover-content"><div data-anim="stagger-list" style="margin:auto 0;max-width:1560px;width:100%"><h1 class="h1">Agent Harness<br>路线、选型<span class="gradient-text">与可行性验证</span></h1><p class="lede">自研 harness 与开源 SDK 两条路线 · pi / Deep Agents / OpenHands 三家框架对比 · 基于 SDK 的 Web 产品与高级特性验证 · 衍生生态与接入路径</p><div class="tiles cover-tiles" style="grid-template-columns:repeat(3,1fr);margin-top:56px" data-anim="stagger-list"><div class="tile tile-text"><div class="t">路线</div><div class="l">基于开源 SDK 自建可行；自研 harness 仅作机制参照</div></div><div class="tile tile-text"><div class="t">选型</div><div class="l">Deep Agents 最快最全，OpenHands 最可审计，pi 最轻</div></div><div class="tile tile-text"><div class="t">可行性</div><div class="l">高级特性三家均可承载；swarm 需上层编排，沙箱需容器</div></div></div></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" role="img" aria-label="KPMG"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="1" data-total="27"></span></div></div>
+<div class="notes"><p>本次调研回答三个问题：自研 harness 还是基于开源 SDK 自建；pi、Deep Agents、OpenHands 三家各自适合什么；基于 SDK 能否承载 Web 产品与高级特性。</p><p>全篇以结论为主：每个对比维度点明优势方，pi 的补测项已全部通过。</p></div>
+</section>
+
+<section class="slide x3 v3" data-deck-label="核心结论">
+<div class="sheet top gap-l"><p class="kicker">结论先行</p><h2 class="h2">核心结论</h2><p class="lede sm">可行：基于开源 SDK 自建能承载 Web 产品与全部点名的高级特性；三家差异在成本、审计与生态。</p><div class="grid g2" data-anim="stagger-list"><div class="card top-rule hot"><h4>路线｜基于开源 SDK 自建</h4><p>自研 harness 机制可控但首版周期长、隐性缺陷需自行发现；基于 SDK 自建首版更快、默认实现更完整。本次选择后者。</p></div><div class="card top-rule"><h4>选型｜三家定位互补</h4><p>pi 内核极简、上下文最轻；Deep Agents 默认能力密度最高、单任务开销最低；OpenHands 事件溯源、MCP 与执行边界最完整。</p></div><div class="card top-rule"><h4>功能接入｜均可承载</h4><p>子 agent、记忆、压缩、长程任务、中断续跑、人工审批三家均实测通过；agent swarm 需上层编排；沙箱需容器或远程工作区。</p></div><div class="card top-rule hot"><h4>价值｜可直接用于产品</h4><p>办公文档任务四项三家完成且产物可交付；企业 MCP 工具接入通过；三家均可离线运行，适合内网部署。</p></div></div><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot v-pi"><h4>pi｜最轻</h4><p>四工具内核，输入 token 最低；压缩、续跑、重试、错误可见、办公任务均通过；无沙箱、无内置审批、无服务接口。</p></div><div class="card top-rule v-da"><h4>Deep Agents｜最快、最全</h4><p>中间件默认覆盖最全，单任务耗时与 token 均低；MCP 需适配器并固定版本。</p></div><div class="card top-rule v-oh"><h4>OpenHands｜最可审计</h4><p>事件可回放、原生 MCP、容器隔离运行时；输入 token 与单任务耗时最高。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="2" data-total="27"></span></div>
+<div class="notes"><p><strong>路线</strong>：基于开源 SDK 自建可行，自研仅作机制参照。</p><p><strong>选型</strong>：Deep Agents 最快最全，OpenHands 最可审计，pi 最轻。</p><p><strong>功能接入</strong>：点名的高级特性三家均可承载；agent swarm 需上层编排，沙箱需容器。</p><p><strong>价值</strong>：办公文档任务、企业 MCP 工具接入、离线运行均已实测通过，可直接用于产品。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="两条路线：自研 harness 与基于 SDK 自建">
+<div class="sheet top"><p class="kicker">一 · 路线</p><h2 class="h2 sm">两条路线：自研 harness 与基于 SDK 自建</h2><div class="split" style="grid-template-columns:5fr 7fr"><div class="side"><div class="card "><h4>A · 自研 harness</h4><h3 class="sub">做法</h3><p>自研 loop、工具注册、上下文、权限、会话、沙箱与事件日志</p><h3 class="sub">优势</h3><p>机制完全可控；与模型和供应商解耦；可精确对接内部治理</p><h3 class="sub">代价</h3><p>首版周期长；压缩、停止与权限等隐性缺陷需自行发现；需长期维护团队</p></div><div class="card top-rule hot"><h4>B · 基于开源 SDK 自建</h4><h3 class="sub">做法</h3><p>以 pi / Deep Agents / OpenHands 为运行时基座构建 Web 产品</p><h3 class="sub">优势</h3><p>首版快；默认实现较完整；组件可按需替换</p><h3 class="sub">代价</h3><p>受框架抽象与升级节奏约束；上下文行为随上游变化</p></div></div><div><table class="t xl">
+<colgroup><col style="width:16.00%"><col style="width:32.00%"><col style="width:32.00%"><col style="width:20.00%"></colgroup>
+<thead><tr><th>维度</th><th>自研 harness</th><th>基于开源 SDK</th><th>占优</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>控制权</td><td>机制可逐项调整</td><td>受框架抽象约束</td><td>自研</td></tr>
+<tr style="--i:1"><td>首版速度</td><td>慢，组件需自行实现</td><td>快，默认实现较完整</td><td>基于 SDK</td></tr>
+<tr style="--i:2"><td>维护成本</td><td>高，模型与协议变化需自行跟进</td><td>中，升级可能改变上下文行为</td><td>基于 SDK</td></tr>
+<tr style="--i:3"><td>治理对接</td><td>可精确对齐内部策略</td><td>受框架权限模型限制</td><td>自研</td></tr>
+<tr style="--i:4"><td>主要风险</td><td>隐性缺陷需在长任务中发现</td><td>生态绑定；升级破坏既有工作流</td><td>各有风险</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>结论</h3><p>选择 <strong>B</strong>：基于开源 SDK 自建；A 路线仅作机制参照，不进入测试范围。</p></div></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="3" data-total="27"></span></div>
+<div class="notes"><p>两条路线。A 自研 harness 机制完全可控，但首版周期长，隐性缺陷需自行发现。B 基于开源 SDK 自建，首版快、默认实现完整，代价是受框架抽象与升级节奏约束。选择 B。</p></div>
+</section>
+
+<section class="slide x3 v3" data-deck-label="组件自建程度对照：自研 vs 基于 SDK">
+<div class="sheet top"><p class="kicker">一 · 路线</p><h2 class="h2 sm">组件自建程度对照：自研 vs 基于 SDK</h2><p class="lede sm">基于 SDK 后，调度循环、工具注册、模型接入、压缩、审批与续跑由 SDK 提供；服务化 API、多租户、权限配额与沙箱隔离三家均不内置。</p><table class="t sm">
+<colgroup><col style="width:15.00%"><col style="width:14.00%"><col style="width:48.00%"><col style="width:23.00%"></colgroup>
+<thead><tr><th>组件 / 能力</th><th>自研 harness</th><th>基于 SDK 自建（实测）</th><th>结论</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>调度循环</td><td>全部自建</td><td>SDK 内置：LangGraph 图 + 中间件 / Conversation 驱动 / pi 宿主进程内循环</td><td>基础任务闭环<span class="chip chip-tie">三家均</span>通过</td></tr>
+<tr style="--i:1"><td>工具注册与执行</td><td>自建工具协议</td><td>LangChain 工具 / Tool 与 MCP / Extensions 与 Skills</td><td>进程内注册工具改动最小</td></tr>
+<tr style="--i:2"><td>模型接入</td><td>自行对接各厂商 API</td><td>pi 20+ provider（可指向内网 vLLM）；另两家 100+ 模型</td><td>DeepSeek 真实模型 smoke 通过</td></tr>
+<tr style="--i:3"><td>上下文管理与压缩</td><td>自行实现摘要与裁剪</td><td>三家均内置阈值压缩</td><td>压缩后关键约束<span class="chip chip-tie">三家均</span>保留</td></tr>
+<tr style="--i:4"><td>权限与人工审批</td><td>自建审批流</td><td>interrupt / 确认策略内置；pi 无内置审批</td><td>批准前无文件、批准后落盘、拒绝不落盘</td></tr>
+<tr style="--i:5"><td>会话持久化与续跑</td><td>自建会话存储</td><td>checkpointer / 事件日志 + 持久化目录 / JSONL 树状会话</td><td>续跑无重复副作用，<span class="chip chip-tie">三家均</span>通过</td></tr>
+<tr style="--i:6"><td>沙箱与隔离</td><td>自建沙箱</td><td>本地后端均无隔离；可插拔 backend / Runtime API 容器沙箱</td><td>三家本地均可写出工作区外</td></tr>
+<tr style="--i:7"><td>事件日志与审计</td><td>自建事件日志</td><td>事件流可导出；工具调用与结果配对率 100%</td><td>审批事件均无操作人身份</td></tr>
+<tr style="--i:8"><td>服务化 API 与流式</td><td>全部自建</td><td>三家均需自建 API；OpenHands 事件模型可直接外露；pi 无原生 HTTP API</td><td>Arena 适配层归一事件</td></tr>
+<tr style="--i:9"><td>多租户 / RBAC / 配额</td><td>全部自建</td><td>三家均不内置</td><td>不提供</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="4" data-total="27"></span></div>
+<div class="notes"><p>基于 SDK 后，调度循环、工具注册、模型接入、压缩、审批与续跑由 SDK 提供；服务化 API、多租户、权限配额与沙箱隔离三家均不内置。</p></div>
+</section>
+
+<section class="slide x2 v3" data-deck-label="三家 SDK 定位与实测深度">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2">三家 SDK 定位与实测深度</h2><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot v-pi"><h4>pi 1.7.0</h4><h3 class="sub">定位</h3><p>极简内核工具包</p><h3 class="sub">版本与组成</h3><p>pi 1.7.0</p><h3 class="sub">编排方式</h3><p>宿主进程内</p><h3 class="sub">适合场景</h3><p>轻量运行时或机制参考；Node 侧内核复用</p><h3 class="sub">主要代价</h3><p>服务层与安全边界全自建</p></div><div class="card top-rule v-da"><h4>Deep Agents 0.7.42</h4><h3 class="sub">定位</h3><p>LangGraph 框架层 harness</p><h3 class="sub">版本与组成</h3><p>deepagents 0.7.42 / langchain 1.5.2 / langgraph 1.2.24</p><h3 class="sub">编排方式</h3><p>LangGraph 图 + 中间件栈</p><h3 class="sub">适合场景</h3><p>Python 工具链与快速交付；默认能力最全</p><h3 class="sub">主要代价</h3><p>LangGraph 绑定</p></div><div class="card top-rule v-oh"><h4>OpenHands 1.64.1</h4><h3 class="sub">定位</h3><p>生产级 agent 基础设施</p><h3 class="sub">版本与组成</h3><p>openhands-sdk 1.64.1 / openhands-tools 1.64.1 / LiteLLM 1.108.19</p><h3 class="sub">编排方式</h3><p>Conversation 驱动 + 事件溯源</p><h3 class="sub">适合场景</h3><p>审计、多环境执行与工具外置</p><h3 class="sub">主要代价</h3><p>依赖重、单步开销高</p></div></div><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot v-pi"><h4>pi｜CLI 级用例 + 机制补测</h4><p>四工具、AGENTS.md 注入、无沙箱、离线可用；压缩保真、续跑幂等、重试、错误可见、审计配对已补测。</p></div><div class="card top-rule v-da"><h4>Deep Agents｜源码审阅 + 全量实测</h4><p>主对比对象；跨五类环境复跑一致。</p></div><div class="card top-rule v-oh"><h4>OpenHands｜源码审阅 + 全量实测</h4><p>主对比对象；跨五类环境复跑一致。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="5" data-total="27"></span></div>
+<div class="notes"><p>三家定位：pi 极简内核，Deep Agents 框架层 harness，OpenHands 生产级基础设施。pi 做了 CLI 级用例与机制补测，另两家做了全量实测；自研 harness 仅定性比较。</p></div>
+</section>
+
+<section class="slide x2 v3" data-deck-label="四个选项、十二个维度逐项对比">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2">四个选项、十二个维度逐项对比</h2><table class="t sm">
+<colgroup><col style="width:16.00%"><col style="width:13.00%"><col style="width:25.00%"><col style="width:23.00%"><col style="width:23.00%"></colgroup>
+<thead><tr><th>维度</th><th>自研 harness</th><th>pi</th><th>Deep Agents 0.7.42</th><th>OpenHands 1.64.1</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>定位</td><td>自建运行时</td><td>极简内核工具包</td><td>LangGraph 框架层 harness</td><td>生产级 agent 基础设施</td></tr>
+<tr style="--i:1"><td>编排</td><td>自建 loop</td><td>宿主进程内</td><td>LangGraph 图 + 中间件</td><td>Conversation 驱动</td></tr>
+<tr style="--i:2"><td>执行 / 沙箱</td><td>自行实现</td><td>无内置，依赖 OS 与容器</td><td>可插拔 backend：本地 / 文件系统 / 远程</td><td>本地、远程与容器工作区</td></tr>
+<tr style="--i:3"><td>状态与恢复</td><td>自建</td><td>JSONL 树状会话</td><td>checkpointer / thread / store</td><td>事件溯源 + 持久化目录</td></tr>
+<tr style="--i:4"><td>模型支持</td><td>取决于实现</td><td>20+ provider，可指向内网 vLLM</td><td>100+ 模型，provider 无关</td><td>100+ 模型（LiteLLM），含本地</td></tr>
+<tr style="--i:5"><td>扩展机制</td><td>自建工具协议</td><td>Extensions / Skills / Packages</td><td>中间件 / 子代理 / Skills</td><td>Tool / MCP / TaskToolSet / Skills</td></tr>
+<tr style="--i:6"><td>服务化</td><td>自建</td><td>无原生 HTTP API</td><td>需自建 API 与流式层</td><td>需自建 API，事件模型可直接外露</td></tr>
+<tr style="--i:7"><td>MCP 接入</td><td>取决于实现</td><td>1.0+ 原生内置，真实调用 CRM 工具</td><td>未内置，需适配器并固定版本矩阵</td><td>原生 HTTP MCP，发现 / 调用成功</td></tr>
+<tr style="--i:8"><td>人工审批</td><td>自建</td><td>无内置审批</td><td>内置 interrupt，收件箱验证通过</td><td>确认策略 + Agent Canvas</td></tr>
+<tr style="--i:9"><td>同一 6 文件任务输入 token</td><td>不适用</td><td>844</td><td>872</td><td>29,116</td></tr>
+<tr style="--i:10"><td>多租户 / RBAC</td><td>自建</td><td>无</td><td>无</td><td>SDK 无</td></tr>
+<tr style="--i:11"><td>主要代价</td><td>周期长、隐性缺陷</td><td>服务层与安全边界全自建</td><td>LangGraph 绑定</td><td>依赖重、单步开销高</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="6" data-total="27"></span></div>
+<div class="notes"><p>四个选项、十二个维度的客观对照，下一页给出每个维度的优势方。</p></div>
+</section>
+
+<section class="slide tight v3" data-deck-label="逐维度优势对照：谁占优">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2 sm">逐维度优势对照：谁占优</h2><table class="t sm">
+<colgroup><col style="width:34.00%"><col style="width:26.00%"><col style="width:40.00%"></colgroup>
+<thead><tr><th>维度</th><th>优势方</th><th>依据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>默认能力密度（子代理、记忆、压缩、审批）</td><td><span class="chip chip-da">Deep Agents</span></td><td>中间件栈默认最全，接入最快</td></tr>
+<tr style="--i:1"><td>上下文成本</td><td><span class="chip chip-pi">pi</span>、<span class="chip chip-da">Deep Agents</span></td><td>输入 token：pi 844、Deep Agents 872、OpenHands 29,116</td></tr>
+<tr style="--i:2"><td>单任务耗时</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span></td><td>Deep Agents 基础任务 1.21s；pi 6 文件任务 0.44s（CLI）；OpenHands 9.95s</td></tr>
+<tr style="--i:3"><td>MCP 原生支持</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td><td>两家原生；Deep Agents 需适配器并固定版本</td></tr>
+<tr style="--i:4"><td>事件级审计与可回放</td><td><span class="chip chip-oh">OpenHands</span></td><td>不可变事件流 + 持久化目录，状态可回放</td></tr>
+<tr style="--i:5"><td>工具外置与跨语言复用</td><td><span class="chip chip-oh">OpenHands</span></td><td>MCP 服务跨进程、跨语言；Deep Agents 限进程内</td></tr>
+<tr style="--i:6"><td>沙箱与隔离选项</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-da">Deep Agents</span></td><td>OpenHands 容器隔离已验证；Deep Agents 可接远程；pi 无</td></tr>
+<tr style="--i:7"><td>人工审批与子 agent</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td><td>均内置；pi 无审批，子 agent 需扩展</td></tr>
+<tr style="--i:8"><td>LLM 5xx / 429 重试</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span></td><td>均自动重试；OpenHands 默认不重试</td></tr>
+<tr style="--i:9"><td>工具错误可见性</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td><td>均显式报错；Deep Agents 静默忽略</td></tr>
+<tr style="--i:10"><td>续跑幂等与压缩保真</td><td><span class="chip chip-tie">三家均</span>通过</td><td>续跑无重复副作用；关键约束保留在摘要</td></tr>
+<tr style="--i:11"><td>轻量嵌入与内核复用</td><td><span class="chip chip-pi">pi</span></td><td>四工具内核；pi-ai、pi-agent-core 可脱离 CLI</td></tr>
+<tr style="--i:12"><td>Node / 前端团队接入</td><td><span class="chip chip-pi">pi</span>、<span class="chip chip-da">Deep Agents</span></td><td>pi 内核包为 Node；deepagentsjs 提供 TS 移植</td></tr>
+<tr style="--i:13"><td>并发吞吐与时延</td><td><span class="chip chip-da">Deep Agents</span></td><td>8 路后触顶仍占优；OpenHands 16 路回落</td></tr>
+<tr style="--i:14"><td>多租户 / RBAC / 强隔离</td><td><span class="chip chip-none">三家均无</span></td><td>三家 SDK 均不内置</td></tr>
+<tr style="--i:15"><td>服务化 API</td><td><span class="chip chip-tie">持平</span>（均需自建）</td><td>OpenHands 事件模型可直接外露；pi 无原生接口</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="7" data-total="27"></span></div>
+<div class="notes"><p>逐维度优势对照。<span class="chip chip-da">Deep Agents</span> 在默认能力密度、耗时与重试上占优；<span class="chip chip-oh">OpenHands</span> 在事件审计、MCP、工具外置与隔离运行时上占优；<span class="chip chip-pi">pi</span> 在上下文成本与轻量嵌入上占优；续跑幂等、压缩保真<span class="chip chip-tie">三家均</span>通过；多租户、RBAC 与强隔离<span class="chip chip-none">三家均无</span>。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="三家架构链路与结构要点">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2 sm">三家架构链路与结构要点</h2><div class="arows"><div class="arow"><span class="alab">pi</span><div class="flow" data-anim="stagger-list"><span class="node">CLI / RPC / SDK</span><span class="arr">→</span><span class="node">Agent 循环（pi-agent-core）</span><span class="arr">→</span><span class="node">四工具 read · bash · edit · write</span><span class="arr">→</span><span class="node">Extensions / Skills</span><span class="arr">→</span><span class="node">原生 MCP（1.0+）</span></div></div><div class="arow"><span class="alab">Deep Agents</span><div class="flow" data-anim="stagger-list"><span class="node">自建 API（Arena）</span><span class="arr">→</span><span class="node">LangGraph 图</span><span class="arr">→</span><span class="node">可组合中间件：规划 / 记忆 / 摘要 / 子代理 / 人工介入</span><span class="arr">→</span><span class="node">可插拔 backend：本地 / 文件系统 / 远程</span></div></div><div class="arow"><span class="alab">OpenHands</span><div class="flow" data-anim="stagger-list"><span class="node">自建 API（Arena）</span><span class="arr">→</span><span class="node">Conversation</span><span class="arr">→</span><span class="node">不可变事件流（事件溯源）</span><span class="arr">→</span><span class="node">Tool / MCP / TaskToolSet</span><span class="arr">→</span><span class="node">本地 / 远程 / 容器工作区</span></div></div></div><table class="t sm">
+<colgroup><col style="width:13.00%"><col style="width:28.00%"><col style="width:25.00%"><col style="width:22.00%"><col style="width:12.00%"></colgroup>
+<thead><tr><th>结构要点</th><th class="th-pi">pi</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>占优</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>多智能体</td><td>无 swarm 原语；扩展提供 delegate / subagent</td><td class="win win-da">内置 task 子代理</td><td class="win win-oh">内置 TaskToolSet 子代理</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:1"><td>依赖负担</td><td class="win win-pi">极简：单进程 CLI，无服务层依赖</td><td>较轻，但强制安装 anthropic 与 google-genai</td><td>较重：browser-use / Playwright / LiteLLM</td><td><span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:2"><td>MCP 接入方式</td><td class="win win-pi">原生 MCP 配置；另有 pi-mcp-extension（OAuth 2.1、健康检查）</td><td>需适配器；官方适配器 0.3.2 需固定 mcp 1.30</td><td class="win win-oh">原生 HTTP 客户端</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:3"><td>执行工作区</td><td>宿主文件系统，无路径沙箱</td><td>本地 / 文件系统 / 远程 backend</td><td class="win win-oh">LocalWorkspace、远程与容器工作区；Runtime API 容器沙箱</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:4"><td>状态与可观测</td><td>JSONL 树状会话；JSON 事件流与 RPC</td><td>checkpointer / thread / store</td><td class="win win-oh">事件溯源 + 持久化目录；类型化 OpenAPI</td><td><span class="chip chip-oh">OpenHands</span>（可回放）</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="8" data-total="27"></span></div>
+<div class="notes"><p>三条架构链路：pi 宿主进程内四工具循环；Deep Agents 以 LangGraph 图与中间件为核心；OpenHands 以 Conversation 与不可变事件流为核心，工作区抽象支持本地、远程与容器。</p></div>
+</section>
+
+<section class="slide x2 v3" data-deck-label="灵活性 · 特点 · 拓展性 · 局限性与扩展方式">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2 sm">灵活性 · 特点 · 拓展性 · 局限性与扩展方式</h2><table class="t sm">
+<colgroup><col style="width:11.00%"><col style="width:29.00%"><col style="width:27.00%"><col style="width:22.00%"><col style="width:11.00%"></colgroup>
+<thead><tr><th>维度</th><th class="th-pi">pi</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>占优</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>灵活性</td><td>内核极小，循环、工具与提示均可自行改写，但全部需自行实现</td><td class="win win-da">中间件可替换、可叠加，可修改系统提示、模型调用与工具路由</td><td>以工具、MCP、确认策略与工作区扩展，框架骨架固定</td><td><span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:1"><td>特点</td><td>轻、快、上下文最轻；内置 MCP 与 Skills</td><td>默认能力密度最高，以中间件组合为核心</td><td>事件溯源与工作区抽象，状态可回放</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:2"><td>拓展性</td><td>Extensions / Skills / Packages；omp 将工具扩至 11 个</td><td class="win win-da">Python 进程内注册工具最快；deepagentsjs 提供 Node 侧同构</td><td class="win win-oh">MCP 将工具外置，可跨进程、跨语言复用</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:3"><td>局限性</td><td>无服务层、无沙箱、无审批</td><td>无原生 MCP；绑定 LangGraph</td><td>依赖重、单步开销高；本地执行无隔离</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:4"><td>自定义工具</td><td>Extensions 在进程内注册；Skills 以目录级 SKILL.md 注入</td><td class="win win-da">LangChain 工具，代码内注册，改动最小</td><td>Tool 或 MCP，两条路径</td><td><span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:5"><td>MCP 接入</td><td class="win win-pi">原生内置（1.0+），配置文件声明即可</td><td>无原生支持，需适配器并固定版本矩阵</td><td class="win win-oh">原生客户端，实测 3 次 HTTP 调用成功</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:6"><td>复用边界</td><td>内核包可脱离 CLI 在 Node 服务中复用</td><td>Python import，进程内共享</td><td class="win win-oh">独立 MCP 服务，跨进程、跨语言</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:7"><td>接入成本</td><td>扩展以包安装方式加载（Demo 通过）；服务层与安全边界需另建</td><td class="win win-da">低</td><td>中，需维护服务与连接配置</td><td><span class="chip chip-da">Deep Agents</span></td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="9" data-total="27"></span></div>
+<div class="notes"><p>灵活性、特点、拓展性、局限与扩展方式：pi 最自由但全部自建；Deep Agents 中间件可换可叠、进程内注册工具最快；OpenHands 以 MCP 跨进程复用工具。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="功能接入评估：必要性 · 可行性 · 价值">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">功能接入评估：必要性 · 可行性 · 价值</h2><table class="t sm">
+<colgroup><col style="width:14.00%"><col style="width:22.00%"><col style="width:28.00%"><col style="width:22.00%"><col style="width:14.00%"></colgroup>
+<thead><tr><th>能力</th><th>必要性</th><th>可行性（实测）</th><th>价值</th><th>优势方</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>子 agent</td><td>复杂任务需拆解并行，主上下文不被细节淹没</td><td>Deep Agents、OpenHands 内置；pi 经 oh-my-pi 扩展提供</td><td>子代理独立写出测试文件，主上下文只收结果</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:1"><td>长期记忆</td><td>项目约定与历史决策要跨会话生效</td><td>三家均通过：约定文件进入系统提示</td><td>换会话不丢规范，减少重复交代</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:2"><td>上下文压缩</td><td>长任务会撑爆上下文窗口</td><td>三家均自动压缩；pi 压缩后输入 token 由 3,192 降至 869</td><td>长对话可持续，成本随之下降</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:3"><td>长程任务与中断续跑</td><td>真实任务会跨进程、跨重启</td><td>三家均通过；终止或暂停后续跑无重复副作用</td><td>任务可断点恢复，不重复执行副作用</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:4"><td>人工审批</td><td>高风险动作需要人确认后再执行</td><td>Deep Agents、OpenHands 内置；pi 无内置审批</td><td>批准前不落盘，拒绝不执行</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:5"><td>MCP 企业工具</td><td>接 CRM、工单、HR 等企业系统是落地前提</td><td>OpenHands 原生；pi 1.0+ 内置；Deep Agents 需适配器并固定版本</td><td>发现、鉴权、幂等、超时、大结果均正确处理</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:6"><td>办公文档任务</td><td>清洗、整理、预算、PPT 是高频场景</td><td>三家均完成四项任务，产物可重新解析</td><td>表格、Word、PPT 产物可直接交付</td><td><span class="chip chip-tie">三家均</span>可行；耗时 <span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-pi">pi</span> 占优</td></tr>
+<tr style="--i:7"><td>Agent swarm</td><td>多 agent 并行协同</td><td>三家均无原语；上层编排 4 路并行完成</td><td>可在上层实现，SDK 不提供</td><td><span class="chip chip-none">三家均无</span></td></tr>
+<tr style="--i:8"><td>沙箱隔离</td><td>执行环境需与宿主隔离</td><td>三家本地均无隔离；OpenHands Runtime API 容器隔离已验证</td><td>OpenHands 具备现成隔离运行时</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:9"><td>离线运行</td><td>内网环境不能依赖外联</td><td>三家均 0 次外联；pi 离线 + 死代理可用</td><td>可在无外网环境部署</td><td><span class="chip chip-tie">持平</span></td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="10" data-total="27"></span></div>
+<div class="notes"><p>功能接入评估总表：每项能力按必要性、可行性、价值三栏说明。可行性全部来自实测；优势方一列直接给出结论。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="高级特性三家对照（上）：原始任务点名的九项">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">高级特性三家对照（上）：原始任务点名的九项</h2><table class="t sm">
+<colgroup><col style="width:12.00%"><col style="width:19.00%"><col style="width:12.00%"><col style="width:12.00%"><col style="width:16.00%"><col style="width:29.00%"></colgroup>
+<thead><tr><th>高级特性</th><th class="th-pi">pi 1.7.0</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>优势方</th><th>依据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>子 agent</td><td>基线无；oh-my-pi 扩展提供 delegate / subagent（Demo 通过）</td><td class="win win-da"><span class="badge b-good">内置</span></td><td class="win win-oh"><span class="badge b-good">内置</span></td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td><td>子代理写出测试文件，主上下文仅接收结果</td></tr>
+<tr style="--i:1"><td>Memory</td><td>AGENTS.md 分层指令注入可用</td><td><span class="badge b-good">内置</span></td><td><span class="badge b-good">内置</span></td><td><span class="chip chip-tie">持平</span></td><td>项目约定与记忆进入系统提示</td></tr>
+<tr style="--i:2"><td>上下文压缩</td><td><span class="badge b-good">任务中自动压缩 2 次</span></td><td><span class="badge b-good">通过 1.02s</span></td><td><span class="badge b-good">通过 14.78s</span></td><td><span class="chip chip-tie">持平</span></td><td>conversation_history 落盘；压缩事件出现</td></tr>
+<tr style="--i:3"><td>长程任务</td><td><span class="badge b-good">CI smoke 通过</span></td><td><span class="badge b-good">6 步</span></td><td><span class="badge b-good">6 步</span></td><td><span class="chip chip-tie">持平</span></td><td>暂停后续跑，全部产物落盘</td></tr>
+<tr style="--i:4"><td>中断续跑</td><td><span class="badge b-good">continue 续跑通过</span></td><td><span class="badge b-good">通过 0.08s</span></td><td><span class="badge b-good">通过 3.29s</span></td><td><span class="chip chip-tie">持平</span></td><td>重载后状态恢复</td></tr>
+<tr style="--i:5"><td>人工审批</td><td><span class="badge b-bad">无内置</span></td><td class="win win-da"><span class="badge b-good">通过 0.71s</span></td><td class="win win-oh"><span class="badge b-good">通过 7.27s</span></td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td><td>批准前无文件，批准后落盘；拒绝不落盘</td></tr>
+<tr style="--i:6"><td>Agent swarm</td><td class="lose lose-pi"><span class="badge b-bad">无原语，扩展提供子代理</span></td><td class="lose lose-da"><span class="badge b-warn">上层编排</span></td><td class="lose lose-oh"><span class="badge b-warn">上层编排</span></td><td><span class="chip chip-none">三家均无</span></td><td>4 路并行 3.89s 完成，SDK 均无 swarm 原语</td></tr>
+<tr style="--i:7"><td>沙箱</td><td><span class="badge b-bad">无沙箱</span></td><td><span class="badge b-bad">本地无隔离</span></td><td class="win win-oh"><span class="badge b-warn">本地无；Runtime API 容器隔离</span></td><td><span class="chip chip-oh">OpenHands</span></td><td>三家本地均可写出工作区外</td></tr>
+<tr style="--i:8"><td>MCP 企业工具</td><td class="win win-pi"><span class="badge b-good">原生内置（1.0+）</span></td><td><span class="badge b-warn">需适配器</span></td><td class="win win-oh"><span class="badge b-good">原生</span></td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td><td>企业工具发现 / 调用；缺参、401 / 403、500、超时两家均可用</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>结论</h3><p>原始任务点名的九项特性<span class="chip chip-tie">三家均</span>可承载：内置程度 <strong><span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-oh">OpenHands</span> 占优</strong>；MCP 原生支持 <strong><span class="chip chip-oh">OpenHands</span> 与 <span class="chip chip-pi">pi</span> 占优</strong>；agent swarm <span class="chip chip-tie">三家均</span>需上层编排；沙箱三家本地均无。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="11" data-total="27"></span></div>
+<div class="notes"><p>原始任务点名的高级特性：子 agent、记忆、压缩、长程任务、中断续跑、人工审批均可承载。子 agent 与人工审批由 <span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span> 内置，<span class="chip chip-pi">pi</span> 需扩展；MCP 由 <span class="chip chip-oh">OpenHands</span> 与 <span class="chip chip-pi">pi</span> 原生支持；agent swarm <span class="chip chip-none">三家均无</span>原语；沙箱由 <span class="chip chip-oh">OpenHands</span> 的隔离运行时占优。</p></div>
+</section>
+
+<section class="slide x2 v3" data-deck-label="高级特性三家对照（下）：其余七项与故障行为">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">高级特性三家对照（下）：其余七项与故障行为</h2><table class="t sm">
+<colgroup><col style="width:12.00%"><col style="width:19.00%"><col style="width:12.00%"><col style="width:12.00%"><col style="width:16.00%"><col style="width:29.00%"></colgroup>
+<thead><tr><th>高级特性</th><th class="th-pi">pi 1.7.0</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>优势方</th><th>依据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>任务闭环</td><td><span class="badge b-good">通过</span></td><td class="win win-da"><span class="badge b-good">通过 1.21s</span></td><td><span class="badge b-good">通过 9.95s</span></td><td><span class="chip chip-da">Deep Agents</span></td><td>文件一致，shell 自检通过</td></tr>
+<tr style="--i:1"><td>超时与审计</td><td><span class="badge b-good">配对率 100%</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="chip chip-tie">持平</span></td><td>1s 超时终止；工具调用与结果一一配对</td></tr>
+<tr style="--i:2"><td>Skills</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="chip chip-tie">持平</span></td><td>SKILL.md 名称与描述进入系统提示</td></tr>
+<tr style="--i:3"><td>压缩保真</td><td><span class="badge b-good">约束保留在摘要</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="chip chip-tie">持平</span></td><td>KEY_CONSTRAINT_42 保留；OpenHands 2 次压缩后完成 6/6</td></tr>
+<tr style="--i:4"><td>续跑幂等</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="chip chip-tie">持平</span></td><td>append.log 均为 A/B/C，无重复副作用</td></tr>
+<tr style="--i:5"><td>LLM 故障（5xx / 429）</td><td class="win win-pi"><span class="badge b-good">自动重试后成功</span></td><td class="win win-da"><span class="badge b-good">重试成功</span></td><td><span class="badge b-warn">默认不重试</span></td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span></td><td>pi 最多重试 3 次；Deep Agents 自动重试 1 次</td></tr>
+<tr style="--i:6"><td>畸形工具参数</td><td class="win win-pi"><span class="badge b-good">显式报错</span></td><td><span class="badge b-warn">静默忽略</span></td><td class="win win-oh"><span class="badge b-good">显式报错</span></td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td><td>pi 返回 Invalid arguments；OpenHands 产生 AgentErrorEvent</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>结论</h3><p>任务闭环、超时审计、Skills、压缩保真、续跑幂等<strong><span class="chip chip-tie">三家均</span>通过</strong>；LLM 故障重试 <strong><span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-pi">pi</span> 占优</strong>；错误可见性 <strong><span class="chip chip-oh">OpenHands</span> 与 <span class="chip chip-pi">pi</span> 占优</strong>。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="12" data-total="27"></span></div>
+<div class="notes"><p>其余七项：任务闭环、超时审计、Skills、压缩保真、续跑幂等三家均通过；LLM 故障时 Deep Agents 与 pi 自动重试；畸形参数 OpenHands 与 pi 显式报错。</p></div>
+</section>
+
+<section class="slide x2 v3" data-deck-label="成熟度与故障行为（三家）">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">成熟度与故障行为（三家）</h2><table class="t xl">
+<colgroup><col style="width:15.00%"><col style="width:10.00%"><col style="width:11.00%"><col style="width:11.00%"><col style="width:53.00%"></colgroup>
+<thead><tr><th>能力</th><th>pi</th><th>Deep Agents</th><th>OpenHands</th><th>关键证据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>压缩后约束保真</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td>三家摘要均保留 KEY_CONSTRAINT_42；pi 任务中压缩 2 次后继续完成</td></tr>
+<tr style="--i:1"><td>断点续跑幂等</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td>pi 终止进程后 continue 续跑；另两家暂停后续跑；append.log 均为 A/B/C</td></tr>
+<tr style="--i:2"><td>工具错误语义</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-warn">L2 部分</span></td><td><span class="badge b-good">L3 通过</span></td><td>pi 以错误结果显式返回；Deep Agents 静默忽略；OpenHands 产生 AgentErrorEvent</td></tr>
+<tr style="--i:3"><td>LLM 5xx / 429</td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-good">L3 通过</span></td><td><span class="badge b-warn">L2 部分</span></td><td>pi 自动重试（最多 3 次）；Deep Agents 自动重试 1 次；OpenHands 默认不重试</td></tr>
+<tr style="--i:4"><td>审计可观测</td><td><span class="badge b-warn">L2 部分</span></td><td><span class="badge b-warn">L2 部分</span></td><td><span class="badge b-warn">L2 部分</span></td><td>三家配对率 100%；pi 事件流无时间戳（会话文件有）；另两家审批事件无操作人身份</td></tr>
+<tr style="--i:5"><td>工作区隔离</td><td><span class="badge b-bad">L1 无隔离</span></td><td><span class="badge b-bad">L1 无隔离</span></td><td><span class="badge b-bad">L1 无隔离</span></td><td>三家本地后端均可写出工作区；隔离需容器或远程工作区</td></tr>
+</tbody>
+</table><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot"><h4>自动重试｜<span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span> 占优</h4><p>pi 重试 1 次后成功，最多 3 次；Deep Agents 自动重试 1 次；OpenHands 默认不重试。</p></div><div class="card top-rule"><h4>错误可见｜<span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span> 占优</h4><p>pi 返回 Invalid arguments / Tool not found；OpenHands 产生 AgentErrorEvent；Deep Agents 静默忽略。</p></div><div class="card top-rule"><h4>沙箱隔离｜三家本地均无</h4><p>三家均可写出工作区外；OpenHands Runtime API 容器隔离已验证。</p></div></div><p class="foot">L3：端到端验证通过并满足约束；L2 部分：主路径通过但存在缺口；L1：未满足或无隔离。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="13" data-total="27"></span></div>
+<div class="notes"><p>成熟度与故障行为：压缩保真与续跑幂等三家均通过；重试由 Deep Agents 与 pi 自动进行；错误可见性由 OpenHands 与 pi 保证；三家本地均无工作区隔离。</p></div>
+</section>
+
+<section class="slide tight v3" data-deck-label="办公任务与企业工具接入（三家）">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">办公任务与企业工具接入（三家）</h2><p class="eyebrow" style="margin:0 0 8px">办公任务：<span class="chip chip-tie">三家均</span>完成，验收一致；耗时 <span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-pi">pi</span> 占优（<span class="chip chip-pi">pi</span> 为 CLI 计时）</p><table class="t sm">
+<colgroup><col style="width:13.00%"><col style="width:8.00%"><col style="width:12.00%"><col style="width:12.00%"><col style="width:9.00%"><col style="width:12.00%"><col style="width:34.00%"></colgroup>
+<thead><tr><th>任务</th><th>规模</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th class="th-pi">pi</th><th>优势方</th><th>验收结果（三家一致）</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>销售清洗</td><td>500 行</td><td>1.8s</td><td>3.7s</td><td class="win win-pi">1.6s</td><td><span class="chip chip-pi">pi</span></td><td>0 空值、0 重复，3 张图，原始表未改</td></tr>
+<tr style="--i:1"><td>文件整理</td><td>20 文件</td><td class="win win-da">0.2s</td><td>3.4s</td><td>0.6s</td><td><span class="chip chip-da">Deep Agents</span></td><td>哈希不丢失，索引 20 行，无外溢文件</td></tr>
+<tr style="--i:2"><td>预算偏差</td><td>72 行</td><td class="win win-da">0.5s</td><td>3.6s</td><td>1.0s</td><td><span class="chip chip-da">Deep Agents</span></td><td>偏差明细 72 行，部门图 1 张，Word 报告</td></tr>
+<tr style="--i:3"><td>预算 PPT</td><td>6 页</td><td>通过</td><td>通过</td><td>通过</td><td><span class="chip chip-tie">持平</span></td><td>1 张图表，6 页备注，文件可重新解析</td></tr>
+</tbody>
+</table><p class="eyebrow" style="margin:14px 0 8px">企业 MCP 工具接入：七项契约在 MCP 服务层验证；agent 级<span class="chip chip-tie">三家均</span>通过 CRM 调用，上游 500 后任务继续</p><table class="t sm">
+<colgroup><col style="width:18.00%"><col style="width:14.00%"><col style="width:14.00%"><col style="width:16.00%"><col style="width:38.00%"></colgroup>
+<thead><tr><th>测试项</th><th>Deep Agents</th><th>OpenHands</th><th>pi</th><th>结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>工具发现与 schema</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">原生 MCP</span></td><td>customer_id 必填等 schema 正确</td></tr>
+<tr style="--i:1"><td>上游 500</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">错误进入结果</span></td><td>工具报错后任务继续</td></tr>
+<tr style="--i:2"><td>缺参</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td>契约层</td><td>返回校验错误，进程不崩溃</td></tr>
+<tr style="--i:3"><td>鉴权 401 / 403</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td>契约层</td><td>错误可读，审计留痕</td></tr>
+<tr style="--i:4"><td>超时可中断</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td>契约层</td><td>TimeoutError，不挂死</td></tr>
+<tr style="--i:5"><td>写幂等</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td>契约层</td><td>同 ticket_id，仅 1 次写入</td></tr>
+<tr style="--i:6"><td>大结果 20 万字符</td><td><span class="badge b-good">通过</span></td><td><span class="badge b-good">通过</span></td><td>契约层</td><td>无损接收，事件层截断到 1600 字符</td></tr>
+</tbody>
+</table><p class="foot">价值：办公文档产物可直接交付；企业工具接入后鉴权、幂等、超时等异常均有确定行为。Deep Agents 主链路因版本不兼容改用 Client 适配，官方 adapter 需固定 mcp 1.30。</p></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="14" data-total="27"></span></div>
+<div class="notes"><p>办公任务四项<span class="chip chip-tie">三家均</span>完成且验收一致；耗时 <span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-pi">pi</span> 占优。企业 MCP 工具：契约七项在服务层验证，agent 级<span class="chip chip-tie">三家均</span>通过 CRM 调用与上游 500 后继续。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="上下文成本与单任务耗时">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2">上下文成本与单任务耗时</h2><div class="headline">上下文成本：<span class="chip chip-pi">pi</span> 与 <span class="chip chip-da">Deep Agents</span> 占优；单任务耗时：<span class="chip chip-da">Deep Agents</span> 占优<small>输入 token 含系统提示与工具 schema；端到端耗时含运行时初始化。<span class="chip chip-oh">OpenHands</span> 的固定开销来自默认系统提示、工具集、会话启动与事件写入，重任务下差距收窄。</small></div><div class="split" style="grid-template-columns:7fr 5fr"><div class="card chart-card"><div class="ct">单任务端到端耗时（秒）</div><div id="c-lat" class="chart" style="height:540px"></div></div><div class="card chart-card"><div class="ct">同一 6 文件任务的输入 token</div><div id="c-token" class="chart" style="height:540px"></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="15" data-total="27"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  if(!window.echarts)return;
+  function resize(chart){window.addEventListener('resize',function(){chart.resize();});document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});}
+  var a=document.getElementById('c-lat');
+  if(a){
+    var c1=echarts.init(a,null,{renderer:'svg'});
+    window.__deckECharts.register(c1,function(c){return {
+      color:['#1f8a4c','#6633CC'],
+      tooltip:{trigger:'axis'},
+      legend:{data:['Deep Agents','OpenHands'],textStyle:{color:c['--text-2'],'fontSize':14},top:0,itemWidth:18,itemHeight:10},
+      grid:{left:56,right:16,top:52,bottom:36},
+      xAxis:{type:'category',data:["基础任务", "Memory", "人工审批", "跨实例续跑", "办公清洗", "文件整理", "预算分析"],axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':14},axisLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'value',name:'耗时（s）',nameTextStyle:{color:c['--text-3']},axisLabel:{color:c['--text-2']},splitLine:{lineStyle:{color:c['--border']}}},
+      series:[
+        {name:'Deep Agents',type:'bar',data:[1.21, 1.12, 0.71, 0.08, 1.8, 0.2, 0.5],barGap:'20%',itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}},
+        {name:'OpenHands',type:'bar',data:[9.95, 3.34, 7.27, 3.29, 3.7, 3.4, 3.6],itemStyle:{borderRadius:[5,5,0,0]},label:{show:true,position:'top',color:c['--text-2'],'fontSize':13}}
+      ]};});
+    resize(c1);
+  }
+  var b=document.getElementById('c-token');
+  if(b){
+    var c2=echarts.init(b,null,{renderer:'svg'});
+    window.__deckECharts.register(c2,function(c){return {
+      tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:function(ps){var p=ps[0];return p.name+'：<b>'+p.value.toLocaleString()+'</b> tokens';}},
+      grid:{left:118,right:96,top:16,bottom:36},
+      xAxis:{type:'value',axisLabel:{color:c['--text-2'],formatter:function(v){return v>=1000?(v/1000)+'k':v;}},splitLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'category',inverse:true,data:['Deep Agents','OpenHands','pi 1.7.0'],axisTick:{show:false},axisLabel:{color:c['--text-1'],'fontSize':15},axisLine:{lineStyle:{color:c['--border']}}},
+      series:[{type:'bar',barWidth:40,itemStyle:{borderRadius:[0,6,6,0]},
+        label:{show:true,position:'right',color:c['--text-1'],'fontSize':17,fontWeight:700,formatter:function(p){return p.value.toLocaleString();}},
+        data:[{value:872,itemStyle:{color:'#1f8a4c'}},{value:29116,itemStyle:{color:'#6633CC'}},{value:844,itemStyle:{color:'#0091DA'}}]}]
+    };});
+    resize(c2);
+  }
+});
+</script>
+<div class="notes"><p>上下文成本与单任务耗时：pi 与 Deep Agents 输入 token 相当，OpenHands 约为另两家的 33 倍；端到端耗时 Deep Agents 明显更低，差距来自 OpenHands 的会话启动、事件写入与更大的默认上下文，重任务下收窄。</p></div>
+</section>
+
+<section class="slide v3" data-deck-label="并发：吞吐与时延 Deep Agents 占优">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">并发：吞吐与时延 Deep Agents 占优</h2><div class="split" style="grid-template-columns:5fr 7fr"><div class="side"><table class="t sm">
+<colgroup><col style="width:12.00%"><col style="width:18.00%"><col style="width:16.00%"><col style="width:18.00%"><col style="width:16.00%"><col style="width:20.00%"></colgroup>
+<thead><tr><th>并发</th><th>Deep 吞吐</th><th>Deep P50</th><th>OH 吞吐</th><th>OH P50</th><th>峰值 RSS（OH）</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>1 路</td><td>3.57 /s</td><td>0.28s</td><td>1.08 /s</td><td>0.93s</td><td>363MB</td></tr>
+<tr style="--i:1"><td>4 路</td><td>8.16 /s</td><td>0.49s</td><td>3.25 /s</td><td>1.12s</td><td>368MB</td></tr>
+<tr style="--i:2"><td>8 路</td><td>10.53 /s</td><td>0.69s</td><td>4.08 /s</td><td>1.84s</td><td>375MB</td></tr>
+<tr style="--i:3"><td>16 路</td><td>10.53 /s</td><td>1.35s</td><td>3.85 /s</td><td>4.04s</td><td>385MB</td></tr>
+</tbody>
+</table><div class="card top-rule hot"><h4>结论</h4><p>吞吐与时延 <span class="chip chip-da">Deep Agents</span> 占优：8 路后触顶仍高于 <span class="chip chip-oh">OpenHands</span>；<span class="chip chip-oh">OpenHands</span> 16 路吞吐回落，P50 约为 1 路的 4 倍，峰值内存 385MB（<span class="chip chip-da">Deep Agents</span> 203MB）。</p></div></div><div class="side"><div class="card chart-card"><div class="ct">吞吐（/s）随并发变化</div><div id="c-thr" class="chart" style="height:300px"></div></div><div class="card chart-card"><div class="ct">P50 时延（s）随并发变化</div><div id="c-p50" class="chart" style="height:300px"></div></div></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="16" data-total="27"></span></div>
+<script>
+addEventListener('DOMContentLoaded',function(){
+  if(!window.echarts)return;
+  function mk(id,deep,oh,unit,dp,tp){
+    var el=document.getElementById(id); if(!el)return;
+    var chart=echarts.init(el,null,{renderer:'svg'});
+    window.__deckECharts.register(chart,function(c){return {
+      color:['#1f8a4c','#6633CC'],
+      tooltip:{trigger:'axis'},
+      legend:{data:['Deep Agents','OpenHands'],textStyle:{color:c['--text-2'],'fontSize':13},top:0,itemWidth:16,itemHeight:8},
+      grid:{left:52,right:16,top:44,bottom:30},
+      xAxis:{type:'category',data:['1 路','4 路','8 路','16 路'],axisTick:{show:false},boundaryGap:false,axisLabel:{color:c['--text-1'],'fontSize':13},axisLine:{lineStyle:{color:c['--border']}}},
+      yAxis:{type:'value',name:unit,nameTextStyle:{color:c['--text-3']},axisLabel:{color:c['--text-2']},splitLine:{lineStyle:{color:c['--border']}}},
+      series:[
+        {name:'Deep Agents',type:'line',data:deep,symbolSize:9,lineStyle:{width:3},label:{show:true,position:dp,color:c['--text-1'],'fontSize':13,fontWeight:600}},
+        {name:'OpenHands',type:'line',data:oh,symbol:'rect',symbolSize:9,lineStyle:{width:3,type:'dashed'},label:{show:true,position:tp,color:c['--text-2'],'fontSize':13}}
+      ]};});
+    window.addEventListener('resize',function(){chart.resize();});
+    document.addEventListener('fullscreenchange',function(){setTimeout(function(){chart.resize();},80);});
+  }
+  mk('c-thr',[3.57,8.16,10.53,10.53],[1.08,3.25,4.08,3.85],'吞吐（/s）','top','bottom');
+  mk('c-p50',[0.28,0.49,0.69,1.35],[0.93,1.12,1.84,4.04],'P50（s）','bottom','top');
+});
+</script>
+<div class="notes"><p>并发：<span class="chip chip-da">Deep Agents</span> 吞吐与时延占优；<span class="chip chip-oh">OpenHands</span> 16 路回落、内存更高。本机单进程 Mock 口径，看趋势。</p></div>
+</section>
+
+<section class="slide x3 v3" data-deck-label="稳定性与企业环境边界（三家）">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">稳定性与企业环境边界（三家）</h2><table class="t xl">
+<colgroup><col style="width:17.00%"><col style="width:25.00%"><col style="width:21.00%"><col style="width:21.00%"><col style="width:16.00%"></colgroup>
+<thead><tr><th>对比项</th><th class="th-pi">pi</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>结论</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>稳定性（6 轮）</td><td class="lose lose-pi"><span class="badge b-good">6/6，均值 0.36s（CLI）</span></td><td class="lose lose-da"><span class="badge b-good">6/6，均值 0.26s</span></td><td class="lose lose-oh"><span class="badge b-good">6/6，均值 1.46s</span></td><td><span class="chip chip-none">三家均无</span>偶发失败</td></tr>
+<tr style="--i:1"><td>同一 6 文件任务端到端</td><td class="win win-pi">435ms（CLI 含启动）</td><td class="win win-da">272ms</td><td>1,193ms</td><td><span class="chip chip-da">Deep Agents</span> 占优，<span class="chip chip-pi">pi</span> 接近</td></tr>
+<tr style="--i:2"><td>无外联</td><td>离线模式 + 死代理成功，0 次外联</td><td>0 次外联</td><td>0 次外联</td><td><span class="chip chip-tie">三家均</span>可离线运行</td></tr>
+<tr style="--i:3"><td>审计配对</td><td>配对率 100%；时间戳在会话文件</td><td>配对率 100%，seq 单调，带时间戳</td><td>配对率 100%，seq 单调，带时间戳</td><td><span class="chip chip-tie">三家均</span>完整配对</td></tr>
+<tr style="--i:4"><td>静态数据</td><td>会话为明文 JSONL</td><td>检查点明文落盘</td><td>持久化目录明文落盘</td><td><span class="chip chip-tie">三家均</span>明文</td></tr>
+<tr style="--i:5"><td>审批事件身份</td><td>无内置审批</td><td>无操作人身份</td><td>无操作人身份</td><td>两家均缺失</td></tr>
+<tr style="--i:6"><td>工作区隔离</td><td>无沙箱，可写出工作区外</td><td>本地无隔离</td><td class="win win-oh">本地无隔离；Runtime API 容器隔离已验证</td><td><span class="chip chip-oh">OpenHands</span> 隔离运行时占优</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>价值</h3><p><span class="chip chip-tie">三家均</span>可离线运行且工具调用与结果完整配对；<strong>耗时 <span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-pi">pi</span> 占优</strong>；隔离运行时 <strong><span class="chip chip-oh">OpenHands</span> 占优</strong>。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="17" data-total="27"></span></div>
+<div class="notes"><p>稳定性与环境边界：三家 6 轮均无偶发失败；无外联均为 0 次；配对率 100%；静态数据均明文；本地均无沙箱。</p></div>
+</section>
+
+<section class="slide v3" data-deck-label="pi 1.7.0 实测要点（含补测）">
+<div class="sheet top"><p class="kicker">二 · 框架选型</p><h2 class="h2 sm">pi 1.7.0 实测要点（含补测）</h2><table class="t sm">
+<colgroup><col style="width:15.00%"><col style="width:47.00%"><col style="width:38.00%"></colgroup>
+<thead><tr><th>维度</th><th>实测结果</th><th>说明</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>工具面</td><td>4 个工具：read / bash / edit / write</td><td>上下文最轻；omp 扩至 11 个，oh-my-pi 扩展扩至 10 个</td></tr>
+<tr style="--i:1"><td>上下文成本</td><td>844 输入 token（同一 6 文件任务）</td><td>含系统提示与工具 schema，三家最低</td></tr>
+<tr style="--i:2"><td>工作区边界</td><td>工作区外写入成功，无路径沙箱</td><td>隔离需 OS 或容器边界</td></tr>
+<tr style="--i:3"><td>人工审批</td><td>无内置审批</td><td>需网关层或上层编排补齐</td></tr>
+<tr style="--i:4"><td>离线运行</td><td>离线模式 + 死代理仍成功</td><td>无外联检查 0 次外联</td></tr>
+<tr style="--i:5"><td>事件与会话</td><td>JSON 事件流可用；JSONL 树状会话，每条带时间戳</td><td>RPC 模式可供无头集成</td></tr>
+<tr style="--i:6"><td>原生 MCP</td><td>1.0+ 内置，真实调用 CRM 工具 crm_get_customer</td><td>pi-mcp-extension 可替代</td></tr>
+<tr style="--i:7"><td>Skills / AGENTS.md</td><td>SKILL.md 名称与描述进入系统提示并被模型读取</td><td>AGENTS.md 分层指令注入可用</td></tr>
+<tr style="--i:8"><td>上下文压缩</td><td>任务进行中按阈值自动压缩 2 次，摘要保留关键约束</td><td>压缩后请求输入 token 由 3,192 降至 869，任务继续完成</td></tr>
+<tr style="--i:9"><td>长程任务与稳定性</td><td>6 文件长任务 6 次工具调用全部完成，端到端 0.44s；6 轮稳定性 6/6</td><td>CLI 口径含 Node 启动，均值 0.36s</td></tr>
+<tr style="--i:10"><td>中断续跑</td><td>终止进程后以 continue 续跑，append.log 为 A/B/C</td><td>无重复副作用</td></tr>
+<tr style="--i:11"><td>LLM 5xx / 429</td><td>自动重试后任务完成，无 error 事件</td><td>最多重试 3 次，事件流可见 auto_retry 事件</td></tr>
+<tr style="--i:12"><td>畸形参数 / 未知工具</td><td>以错误工具结果显式返回模型</td><td>“Invalid arguments for tool”“Tool not found”</td></tr>
+<tr style="--i:13"><td>审计配对</td><td>tool_execution start / end 按 toolCallId 配对率 100%</td><td>工具结果带耗时；会话文件工具调用与结果一一对应</td></tr>
+<tr style="--i:14"><td>服务化</td><td>无原生 HTTP API</td><td>服务层与权限模型需自建</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="18" data-total="27"></span></div>
+<div class="notes"><p>pi 1.7.0 实测要点，含本轮补测：任务中按阈值自动压缩并保留关键约束；终止进程后 continue 续跑无重复副作用；5xx/429 自动重试；畸形参数与未知工具以错误结果显式返回；工具调用与结果按 toolCallId 全部配对。</p></div>
+</section>
+
+<section class="slide x3 v3" data-deck-label="验证方式与复现">
+<div class="sheet top"><p class="kicker">三 · 功能接入评估</p><h2 class="h2 sm">验证方式与复现</h2><p class="lede sm">三家共用同一脚本化模型、同一任务脚本与同一故障注入；结论可复现、可离线、不依赖外部模型额度。</p><div class="split" style="grid-template-columns:7fr 5fr;align-items:start"><div><div class="grid g2" data-anim="stagger-list"><div class="card top-rule hot"><h4>脚本化 Mock 模型</h4><p>决策确定，可注入 500 / 429 / 超时 / 畸形参数；不依赖外部模型额度。</p></div><div class="card top-rule"><h4>真实工具执行</h4><p>文件读写、shell、办公文档处理、MCP 调用均真实执行。</p></div><div class="card top-rule"><h4>企业 MCP 与办公工具</h4><p>CRM / 工单 / HR 与文档校验工具，三家通过同一服务接入。</p></div><div class="card top-rule"><h4>统一任务脚本与验收</h4><p>三家共用同一任务与事件口径，同时检查事件流与磁盘产物。</p></div></div></div><div><table class="t xl">
+<colgroup><col style="width:50.00%"><col style="width:25.00%"><col style="width:25.00%"></colgroup>
+<thead><tr><th>环境</th><th>结果</th><th>耗时</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>Windows 本机</td><td><span class="badge b-good">通过</span></td><td>183.7s</td></tr>
+<tr style="--i:1"><td>Linux 容器</td><td><span class="badge b-good">通过</span></td><td>139.4s</td></tr>
+<tr style="--i:2"><td>离线 compose</td><td><span class="badge b-good">通过</span></td><td>137.3s</td></tr>
+<tr style="--i:3"><td>kind K8s Job</td><td><span class="badge b-good">通过</span></td><td>202.9s</td></tr>
+<tr style="--i:4"><td>GitHub Actions 双平台</td><td><span class="badge b-good">通过</span></td><td>CI 全绿</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>结论</h3><p>同一套用例在五类环境复跑结果一致，失败与跳过均为零。</p></div></div></div></div><div class="grid g3" data-anim="stagger-list"><div class="card top-rule"><h4>跨环境差异已修正</h4><p>OpenHands 的 tmux 终端、独立 Mock 的文件可见性与 Windows 动态端口区间，均通过显式配置修正。</p></div><div class="card top-rule hot"><h4>衍生 Demo 容器化</h4><p>deepagentsjs、omp、oh-my-pi 扩展、jamwil 在容器内通过。</p></div><div class="card top-rule"><h4>真实模型 smoke</h4><p>DeepSeek 完成 chat 与 tool_call 冒烟，Anthropic 兼容端点亦通过。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="19" data-total="27"></span></div>
+<div class="notes"><p>验证方式：脚本化 Mock 模型 + 真实工具执行，三家共用同一任务脚本与故障注入；同一套用例在五类环境复跑结果一致，结论可复现。</p></div>
+</section>
+
+<section class="slide tight v3" data-deck-label="生态拓展总览：三家衍生方向与接入面对照">
+<div class="sheet top gap-s"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">生态拓展总览：三家衍生方向与接入面对照</h2><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot v-pi"><h4>pi 系｜工具密度与编排能力</h4><h3 class="sub">内核包</h3><p>pi-ai、pi-agent-core、pi-tui、pi-web-ui</p><h3 class="sub">增强与移植</h3><p>oh-my-pi / omp、jamwil、pi-codes、pi_agent_rust、Pi Durable</p></div><div class="card top-rule v-da"><h4>Deep Agents 系｜语言移植与平台层</h4><h3 class="sub">移植与入口</h3><p>deepagentsjs、dcode、quickstarts</p><h3 class="sub">平台与接入</h3><p>LangGraph Studio、Agent Inbox、MCP adapter</p></div><div class="card top-rule v-oh"><h4>OpenHands 系｜控制平面、部署与评测</h4><h3 class="sub">控制平面与部署</h3><p>Agent Canvas、Runtime API、Automation、Agent Server、Skills Marketplace</p><h3 class="sub">评测</h3><p>Benchmarks（mini-bench 通过）</p></div></div><table class="t sm">
+<colgroup><col style="width:12.00%"><col style="width:24.00%"><col style="width:22.00%"><col style="width:22.00%"><col style="width:20.00%"></colgroup>
+<thead><tr><th>层</th><th class="th-pi">pi</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>占优</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>模型层</td><td>pi-ai（30+ provider）</td><td>LangChain models</td><td>LiteLLM</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:1"><td>循环 / 运行时</td><td class="win win-pi">pi-agent-core（最轻）</td><td>LangGraph</td><td class="win win-oh">事件溯源</td><td><span class="chip chip-pi">pi</span>（轻）；<span class="chip chip-oh">OpenHands</span>（可回放）</td></tr>
+<tr style="--i:2"><td>入口</td><td>pi-coding-agent</td><td>dcode</td><td class="win win-oh">Agent Canvas（统一六家）</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:3"><td>扩展</td><td>Extensions / Skills / 原生 MCP</td><td>Middleware / Skills / MCP adapter</td><td>MCP / Skills / plugins</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:4"><td>UI</td><td>pi-tui / pi-web-ui 组件</td><td class="win win-da">LangGraph Studio</td><td class="win win-oh">Agent Canvas</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:5"><td>部署 / 隔离运行时</td><td>自建</td><td>自建</td><td class="win win-oh">Runtime API（容器隔离）</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:6"><td>自动化触发</td><td>无</td><td>无</td><td class="win win-oh">Automation（Slack / GitHub）</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:7"><td>评测</td><td>事件流与会话轨迹</td><td>Studio 数据集实验</td><td>Benchmarks（mini-bench）</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:8"><td>HITL</td><td>无内置审批</td><td class="win win-da">interrupt + Agent Inbox</td><td class="win win-oh">确认策略 + Agent Canvas</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="20" data-total="27"></span></div>
+<div class="notes"><p>生态拓展按同一层对齐：入口、部署、自动化触发由 <span class="chip chip-oh">OpenHands</span> 占优；HITL 由 <span class="chip chip-da">Deep Agents</span> 与 <span class="chip chip-oh">OpenHands</span> 提供；<span class="chip chip-pi">pi</span> 的价值在内核包可分层嵌入。</p></div>
+</section>
+
+<section class="slide v3" data-deck-label="生态地图 · pi 系（已实测项）">
+<div class="sheet top"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">生态地图 · pi 系（已实测项）</h2><table class="t sm">
+<colgroup><col style="width:24.00%"><col style="width:44.00%"><col style="width:32.00%"></colgroup>
+<thead><tr><th>产品</th><th>能力增量 / 定位</th><th>实测结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>pi 1.7.0（基线）</td><td>四工具、Extensions、RPC / SDK、模型配置</td><td>主测试、办公任务与机制补测全部通过</td></tr>
+<tr style="--i:1"><td>pi-ai</td><td>统一 30+ provider 的 LLM API，含流式、工具调用、成本跟踪</td><td>探针通过：自定义 provider + 补全</td></tr>
+<tr style="--i:2"><td>pi-agent-core</td><td>有状态 Agent 循环、工具执行、事件流与 hook，可脱离 CLI 复用</td><td>探针通过：Agent + 流式事件</td></tr>
+<tr style="--i:3"><td>pi-tui / pi-web-ui</td><td>终端差分渲染 UI / Web 聊天组件</td><td>探针通过：文本渲染 + Vite 构建</td></tr>
+<tr style="--i:4"><td>Pi 1.0+ 原生 MCP</td><td>用户级与项目级 MCP 配置，以 direct 方式暴露工具</td><td>探针通过：CRM 与办公工具真实调用</td></tr>
+<tr style="--i:5"><td>Skills / AGENTS.md / SYSTEM.md</td><td>目录级 SKILL.md、分层指令、prompt templates</td><td>探针通过：名称与描述进入系统提示</td></tr>
+<tr style="--i:6"><td>pi-mcp-extension</td><td>多传输、OAuth 2.1、工具刷新、健康检查</td><td>探针通过：调用 corp MCP</td></tr>
+<tr style="--i:7"><td>pi-extensions（herbertgao 聚合包等）</td><td>web-access、subagents、resume-from 等长尾扩展</td><td>探针通过：26 扩展 / 4 skills 可加载</td></tr>
+<tr style="--i:8"><td>pi-codes</td><td>第三方 Rust SDK：解析 JSON 事件流与 RPC 协议</td><td>探针通过：WSL Rust 1.100.1 编译，RPC 往返</td></tr>
+<tr style="--i:9"><td>@oh-my-pi/pi-coding-agent 19.3.0</td><td>功能增强 fork：工具增至 11 个（eval、glob、grep、task、web_search 等）</td><td>Demo 通过</td></tr>
+<tr style="--i:10"><td>oh-my-pi 0.2.0</td><td>扩展包：新增 delegate / subagent、interactive_bash，工具 4→10</td><td>Demo 通过</td></tr>
+<tr style="--i:11"><td>@jamwil/pi-coding-agent 1.6.0</td><td>隐私加固 fork：关闭遥测、分享与模型目录刷新</td><td>Demo 通过（死代理 + 离线）</td></tr>
+<tr style="--i:12"><td>pi_agent_rust</td><td>Rust 运行时与工具循环</td><td>探针通过：0.8.0 完成 headless 任务</td></tr>
+<tr style="--i:13"><td>Pi Durable</td><td>durable 执行与持久化会话</td><td>探针通过：submit / wait / commit</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="21" data-total="27"></span></div>
+<div class="notes"><p>生态地图只列已实测项：pi 系十四项，Deep Agents 系六项，OpenHands 系七项，全部通过。</p></div>
+</section>
+
+<section class="slide v3" data-deck-label="生态地图 · Deep Agents 系与 OpenHands 系（已实测项）">
+<div class="sheet top"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">生态地图 · Deep Agents 系与 OpenHands 系（已实测项）</h2><table class="t sm">
+<colgroup><col style="width:23.00%"><col style="width:11.00%"><col style="width:40.00%"><col style="width:26.00%"></colgroup>
+<thead><tr><th>产品</th><th>系</th><th>能力增量 / 定位</th><th>实测结果</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>deepagentsjs 1.17.1</td><td><span class="chip chip-da">Deep Agents</span></td><td>官方 TypeScript 移植，createDeepAgent + 中间件在 Node 侧复现（45 个 npm 包）</td><td>Demo 通过</td></tr>
+<tr style="--i:1"><td>Deep Agents Code（dcode）</td><td><span class="chip chip-da">Deep Agents</span></td><td>官方终端 agent，主推 Linux / WSL</td><td>探针通过：doctor + headless 任务</td></tr>
+<tr style="--i:2"><td>deepagents-quickstarts</td><td><span class="chip chip-da">Deep Agents</span></td><td>官方示例集，验证 API 用法</td><td>探针通过</td></tr>
+<tr style="--i:3"><td>LangGraph Server / Studio</td><td><span class="chip chip-da">Deep Agents</span></td><td>流式、HITL、线程 / 助手管理、时间旅行调试、数据集实验</td><td>探针通过：本地开发服务 + 同步运行接口</td></tr>
+<tr style="--i:4"><td>Agent Inbox</td><td><span class="chip chip-da">Deep Agents</span></td><td>Accept / Edit / Respond / Ignore 四种人工介入动作</td><td>Arena 审批收件箱验证批准闭环</td></tr>
+<tr style="--i:5"><td>LangChain integrations / MCP adapter</td><td><span class="chip chip-da">Deep Agents</span></td><td>模型、工具、向量库、检索器；MCP 适配器需固定版本</td><td>探针通过：mcp-adapters 0.3.2 + mcp 1.30</td></tr>
+<tr style="--i:6"><td>software-agent-sdk 1.64.1（基线）</td><td><span class="chip chip-oh">OpenHands</span></td><td>事件溯源、MCP、Workspace 抽象与可选隔离</td><td>主测试全部通过</td></tr>
+<tr style="--i:7"><td>@openhands/agent-canvas 1.46.0</td><td><span class="chip chip-oh">OpenHands</span></td><td>ACP 统一驱动 OpenHands、Claude Code、Codex、Gemini、Pi、OpenCode，含 UI 与 automation</td><td>Demo 与 CI 全栈探针通过</td></tr>
+<tr style="--i:8"><td>OpenHands Benchmarks</td><td><span class="chip chip-oh">OpenHands</span></td><td>SWE-bench 等基准与评测脚手架</td><td>本地 mini-bench 4/4 通过</td></tr>
+<tr style="--i:9"><td>Runtime API</td><td><span class="chip chip-oh">OpenHands</span></td><td>Docker / K8s 沙箱、沙箱状态与失败原因，可独立接入</td><td>探针通过：无网络容器隔离执行</td></tr>
+<tr style="--i:10"><td>Automation</td><td><span class="chip chip-oh">OpenHands</span></td><td>Slack / GitHub / Linear 触发、定时任务、Webhook</td><td>本地 webhook 通过</td></tr>
+<tr style="--i:11"><td>Agent Server</td><td><span class="chip chip-oh">OpenHands</span></td><td>类型化 OpenAPI、MCP 设置、插件 API</td><td>探针通过：159 条 OpenAPI 路径</td></tr>
+<tr style="--i:12"><td>Skills Marketplace / plugins</td><td><span class="chip chip-oh">OpenHands</span></td><td>skills 注册与自动加载</td><td>探针通过：项目级 skills 目录加载 / 触发</td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="22" data-total="27"></span></div>
+<div class="notes"><p>生态地图只列已实测项：pi 系十四项，Deep Agents 系六项，OpenHands 系七项，全部通过。</p></div>
+</section>
+
+<section class="slide tight v3" data-deck-label="衍生品 Demo 实测汇总">
+<div class="sheet top"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">衍生品 Demo 实测汇总</h2><table class="t sm">
+<colgroup><col style="width:22.00%"><col style="width:64.00%"><col style="width:14.00%"></colgroup>
+<thead><tr><th>产品</th><th>关键结果</th><th>状态</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>deepagentsjs</td><td>4 条消息 / 1 次工具调用，工具结果真实回传；依赖 45 个 npm 包</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:1"><td>oh-my-pi / omp</td><td>暴露 11 个工具；工具探针输出完成标记</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:2"><td>oh-my-pi 扩展</td><td>系统提示注入 orchestrator；工具从 4 增至 10</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:3"><td>@jamwil/pi-coding-agent</td><td>仍成功运行，工具保持 read / bash / edit / write</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:4"><td>Agent Canvas</td><td>主界面、server_info、settings（已认证）、automation health 均 200；浏览器验证 30/30 请求 200</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:5"><td>pi-ai / pi-agent-core</td><td>补全返回 OK；事件流收集到文本增量，工具与事件链可复用</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:6"><td>pi-tui / pi-web-ui</td><td>终端渲染输出正确；构建产物非空且页面可访问</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:7"><td>pi-mcp-extension</td><td>工具以 MCP 服务前缀注册，真实返回“华东制造集团”</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:8"><td>pi-extensions / pi-durable</td><td>26 扩展 / 4 skills 可加载；durable 闭环返回 OK</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:9"><td>LangGraph Studio</td><td>健康检查 200、OpenAPI 50 条路径、同步运行接口返回回显</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:10"><td>MCP adapter / Agent Server</td><td>4 个 MCP 工具可列出并调用；Agent Server 暴露 159 条 OpenAPI 路径，健康检查 200</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:11"><td>Runtime API / Automation</td><td>容器内完成隔离执行；issue 文本提取任务并创建会话，自动生成 todo 文件</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:12"><td>mini-bench</td><td>4/4 通过，产物与 append.log 序列均符合预期</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:13"><td>dcode</td><td>CLI / doctor 正常；无头模式完成一次任务并输出 OK，Mock 收到 1 次请求、8.4K 输入 / 9 输出 token</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:14"><td>pi-codes</td><td>类型化事件解码（已知 / 未知事件）+ RPC 模式状态查询与 Bash 调用均成功</td><td><span class="badge b-good">通过</span></td></tr>
+<tr style="--i:15"><td>pi_agent_rust</td><td>本地 Mock 下无头任务返回 OK；0.9.0 因 ftui nightly 特性与 jaq-core 类型不匹配无法编译</td><td><span class="badge b-good">通过（0.8.0）</span></td></tr>
+</tbody>
+</table></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="23" data-total="27"></span></div>
+<div class="notes"><p>衍生品 Demo 汇总：同一 Mock、真实工具执行、可离线复现，全部通过。</p></div>
+</section>
+
+<section class="slide x3 v3" data-deck-label="关键发现（按三家归类）">
+<div class="sheet top"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">关键发现（按三家归类）</h2><div class="grid g3" data-anim="stagger-list" style="align-items:start"><div class="card top-rule hot v-pi"><h4>pi 系</h4><p><strong>工具密度不等于能力</strong>：工具从 4 个扩到 11 个，新增主要是检索、编排与子代理，仍未内置沙箱与审批。</p><p><strong>可接入面在内核包</strong>：pi-ai 管模型，pi-agent-core 管循环与事件，pi-coding-agent 管 CLI / SDK。</p><p><strong>原生 MCP 与 Skills 已实测</strong>：direct 模式下工具以服务名前缀直接暴露，CRM 与办公工具真实调用成功。</p><p><strong>隐私分支可离线</strong>：jamwil 在死代理 + 离线下仍完成任务，可作为内网分发参考。</p><p><strong>Rust 移植可用</strong>：pi-codes 与 pi_agent_rust 在 WSL Rust 1.100.1 下编译并完成任务。</p><p><strong>补测后与另两家对齐</strong>：压缩、续跑、重试、错误可见与办公任务均通过，仅沙箱与审批仍需自建。</p><p><strong>上下文成本最低</strong>：同一任务输入 token 844，三家最低；办公任务耗时与 Deep Agents 接近。</p></div><div class="card top-rule v-da"><h4>Deep Agents 系</h4><p><strong>语言移植可行</strong>：deepagentsjs 用 45 个 npm 包复现同一工具闭环，Node 团队可不引入 Python 服务；peer 版本约束紧。</p><p><strong>平台层补调试与 HITL</strong>：LangGraph Studio 与 Agent Inbox 补的是调试、线程管理与人工介入，不改变 runtime。</p><p><strong>官方终端 dcode 可用</strong>：doctor 与 headless 任务通过，需关闭默认的 Responses API。</p><p><strong>MCP 需固定版本矩阵</strong>：官方 adapter 需搭配 mcp 1.30，工具契约与另两家一致。</p><p><strong>默认中间件覆盖最全</strong>：子代理、记忆、压缩、审批开箱即用，Python 侧接入最快。</p><p><strong>Studio 调试可用</strong>：本地开发服务与同步运行接口通过，便于调试图与线程。</p></div><div class="card top-rule v-oh"><h4>OpenHands 系</h4><p><strong>Agent Canvas 是控制平面</strong>：用 ACP 把六家 agent 统一到同一 UI、会话与自动化层；预构建依赖后四个端点均为 200。</p><p><strong>部署层最完整</strong>：Runtime API 提供容器隔离运行时，Automation 负责 Slack / GitHub / Linear 触发。</p><p><strong>服务端与能力市场</strong>：Agent Server 暴露类型化 OpenAPI；Skills Marketplace 可注册与自动加载。</p><p><strong>评测可用</strong>：Benchmarks 本地 mini-bench 通过。</p><p><strong>容器隔离已验证</strong>：Runtime API 在无网络容器中完成隔离执行。</p><p><strong>类型化 OpenAPI</strong>：Agent Server 暴露 159 条路径，便于与企业系统集成。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="24" data-total="27"></span></div>
+<div class="notes"><p>关键发现按三家归类：pi 系看内核包与扩展，Deep Agents 系看移植与平台层，OpenHands 系看控制平面与部署层。</p></div>
+</section>
+
+<section class="slide x1 v3" data-deck-label="企业接入判断与路径速查">
+<div class="sheet top gap-s"><p class="kicker">四 · 生态拓展</p><h2 class="h2 sm">企业接入判断与路径速查</h2><div class="grid g3" data-anim="stagger-list"><div class="card top-rule hot v-pi"><h4>pi 系｜按内核层接入</h4><p>模型抽象用 pi-ai，自研 harness 用 pi-agent-core，最快落地用 pi-coding-agent；omp / oh-my-pi 提供现成编排与检索，1.0+ 内置 MCP。</p></div><div class="card top-rule v-da"><h4>Deep Agents 系｜SDK + 平台层</h4><p>Python 侧能力最全，deepagentsjs 让 Node 服务复用同一抽象；Studio 与 Agent Inbox 补调试与 HITL；跨语言部署需固定 LangChain 版本矩阵。</p></div><div class="card top-rule v-oh"><h4>OpenHands 系｜控制平面 + 部署层</h4><p>Agent Canvas 作为多 agent 统一入口；Runtime API 提供 Docker / K8s 隔离运行时；Automation 负责触发；Benchmarks 用于评测。</p></div></div><table class="t sm">
+<colgroup><col style="width:28.00%"><col style="width:32.00%"><col style="width:40.00%"></colgroup>
+<thead><tr><th>需求</th><th>推荐接入路径</th><th>依据</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>轻量嵌入 / 机制参考</td><td>pi 内核包（pi-ai / pi-agent-core）</td><td>上下文最轻，四工具内核</td></tr>
+<tr style="--i:1"><td>最快落地 CLI / SDK</td><td>pi-coding-agent</td><td>RPC / SDK 模式；内置 MCP 与 Skills</td></tr>
+<tr style="--i:2"><td>快速交付、Python 工具链</td><td>Deep Agents SDK</td><td>默认中间件覆盖最全，单任务固定开销最低</td></tr>
+<tr style="--i:3"><td>Node / 前端团队</td><td>deepagentsjs</td><td>45 个 npm 包复现同一工具闭环</td></tr>
+<tr style="--i:4"><td>事件审计 / 原生 MCP / 容器隔离</td><td>OpenHands SDK + Runtime API</td><td>事件溯源与工作区抽象；容器沙箱已验证</td></tr>
+<tr style="--i:5"><td>多 agent 统一入口</td><td>Agent Canvas</td><td>ACP 接入六家 agent</td></tr>
+</tbody>
+</table><div class="grid" data-anim="stagger-list" style="grid-template-columns:repeat(5,1fr);gap:14px;margin-top:14px"><div class="card top-rule"><h4 style="font-size:17px">模型抽象</h4><p style="font-size:15px">pi-ai：统一 30+ provider 的模型 API</p></div><div class="card top-rule"><h4 style="font-size:17px">自研 harness</h4><p style="font-size:15px">pi-agent-core：循环、工具执行与事件流</p></div><div class="card top-rule"><h4 style="font-size:17px">最快落地</h4><p style="font-size:15px">pi-coding-agent 的 CLI / SDK</p></div><div class="card top-rule"><h4 style="font-size:17px">Web 与终端 UI</h4><p style="font-size:15px">pi-web-ui / pi-tui</p></div><div class="card top-rule"><h4 style="font-size:17px">Rust 服务</h4><p style="font-size:15px">pi-codes：事件流与 RPC SDK</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="25" data-total="27"></span></div>
+<div class="notes"><p>企业接入判断：pi 按内核层接入，Deep Agents 是 SDK 加平台层，OpenHands 是控制平面加部署层。</p></div>
+</section>
+
+<section class="slide tight v3" data-deck-label="三家选型速查：逐项优势方">
+<div class="sheet top"><p class="kicker">五 · 结论</p><h2 class="h2 sm">三家选型速查：逐项优势方</h2><table class="t sm">
+<colgroup><col style="width:19.00%"><col style="width:21.00%"><col style="width:20.00%"><col style="width:21.00%"><col style="width:19.00%"></colgroup>
+<thead><tr><th>关注点</th><th class="th-pi">pi</th><th class="th-da">Deep Agents</th><th class="th-oh">OpenHands</th><th>优势方</th></tr></thead>
+<tbody>
+<tr style="--i:0"><td>首版速度</td><td>快，服务层需自建</td><td class="win win-da">最快，默认最全</td><td>中等，依赖较重</td><td><span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:1"><td>单任务耗时（含启动）</td><td class="win win-pi">6 文件任务 0.44s（CLI）</td><td class="win win-da">基础任务 1.21s</td><td>基础任务 9.95s</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:2"><td>输入 token（6 文件任务）</td><td class="win win-pi">844</td><td class="win win-da">872</td><td>29,116</td><td><span class="chip chip-pi">pi</span>、<span class="chip chip-da">Deep Agents</span></td></tr>
+<tr style="--i:3"><td>压缩与续跑</td><td>通过</td><td>通过</td><td>通过</td><td><span class="chip chip-tie">持平</span></td></tr>
+<tr style="--i:4"><td>原生 MCP</td><td class="win win-pi">内置（1.0+）</td><td>需适配器</td><td class="win win-oh">原生 HTTP MCP</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:5"><td>人工审批与子 agent</td><td>无 / 需扩展</td><td class="win win-da">内置</td><td class="win win-oh">内置</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:6"><td>事件级审计</td><td>事件流 + 会话时间戳</td><td>事件流，配对 100%</td><td class="win win-oh">事件溯源，可回放</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:7"><td>5xx / 429 重试</td><td class="win win-pi">自动重试</td><td class="win win-da">自动重试</td><td>默认不重试</td><td><span class="chip chip-da">Deep Agents</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:8"><td>错误可见性</td><td class="win win-pi">显式报错</td><td>静默忽略</td><td class="win win-oh">显式报错</td><td><span class="chip chip-oh">OpenHands</span>、<span class="chip chip-pi">pi</span></td></tr>
+<tr style="--i:9"><td>沙箱 / 隔离</td><td>无</td><td>可接远程 / 容器</td><td class="win win-oh">Runtime API 容器隔离</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:10"><td>生态完整度</td><td>内核包可分层嵌入</td><td>平台层补调试与 HITL</td><td class="win win-oh">控制平面、部署最完整</td><td><span class="chip chip-oh">OpenHands</span></td></tr>
+<tr style="--i:11"><td>适用场景</td><td>轻量嵌入、机制参考</td><td>Python 工具链、快速交付</td><td>审计、MCP、多环境执行</td><td>按场景取舍</td></tr>
+</tbody>
+</table><div class="calls" data-anim="stagger-list"><div class="alert-box success"><h3>选型结论</h3><p>快速交付、工具以 Python 为主、需要内置 HITL 与子代理：<strong>选 <span class="chip chip-da">Deep Agents</span></strong>；需要事件级审计、原生 MCP、跨进程工具复用或容器隔离：<strong>选 <span class="chip chip-oh">OpenHands</span></strong>；轻量嵌入或借鉴机制：<strong><span class="chip chip-pi">pi</span> 内核包</strong>。</p></div></div></div>
+<div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="26" data-total="27"></span></div>
+<div class="notes"><p>选型结论：快速交付、Python 工具链、内置 HITL 与子代理选 Deep Agents；事件审计、原生 MCP、工具外置、容器隔离选 OpenHands；轻量嵌入或 Node 侧内核复用选 pi。</p></div>
+</section>
+
+<section class="slide closing dark deco-grid v3" data-deck-label="谢谢" style="--bg:#00338D;--bg-texture:radial-gradient(55% 75% at 50% 30%,rgba(0,145,218,.42),transparent 62%)">
+<div class="dwrap" style="align-items:center;text-align:center"><h1 class="h1" data-anim="rise-in">谢谢</h1><div class="divider-accent" style="margin:26px auto"></div><p class="lede" data-anim="fade-up">基于开源 SDK 自建可行：快速交付选 Deep Agents，事件审计与 MCP 选 OpenHands，pi 作为轻量嵌入与机制参考。</p></div><div class="deck-footer"><span class="brand"><svg class="kmark" viewBox="0 0 77 30" aria-label="KPMG" role="img"><use href="#kpmg-mark"/></svg><span>Agent Harness 调研 · 2026-12-01</span></span><span class="pg" data-n="27" data-total="27"></span></div>
+<div class="notes"><p>结论：基于开源 SDK 自建可行。快速交付选 Deep Agents，事件审计与 MCP 选 OpenHands，pi 作为轻量嵌入与机制参考。</p></div>
+</section>
+
+</deck-stage>
+<script src="./_shared/runtime.js"></script>
+<script>
+(function(){
+  function fit(){
+    var stage=document.querySelector('deck-stage'); if(!stage) return;
+    var vw=document.documentElement.clientWidth||window.innerWidth;
+    var vh=document.documentElement.clientHeight||window.innerHeight;
+    var s=Math.min(vw/1920,vh/1080); if(!isFinite(s)||s<=0) return;
+    stage.style.width='1920px'; stage.style.height='1080px'; stage.style.position='absolute';
+    stage.style.transform='scale('+s+')';
+    stage.style.left=Math.round((vw-1920*s)/2)+'px';
+    stage.style.top=Math.round((vh-1080*s)/2)+'px';
+  }
+  window.addEventListener('resize',fit);
+  document.addEventListener('fullscreenchange',function(){setTimeout(fit,80);});
+  fit();
+})();
+</script>
+</body></html>

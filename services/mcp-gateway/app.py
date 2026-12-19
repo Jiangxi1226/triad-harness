@@ -51,6 +51,7 @@ from agentplatform.db import db_session, tenant_scope  # noqa: E402
 from agentplatform.gwauth import verify_tool_token  # noqa: E402
 from agentplatform.models import HarnessLog, Run, ToolCall  # noqa: E402
 from agentplatform.redact import redact  # noqa: E402
+from agentplatform import path_safety  # noqa: E402
 
 logger = logging.getLogger("mcp-gateway")
 
@@ -409,9 +410,22 @@ class GatewayMiddleware(Middleware):
     async def on_call_tool(self, context: MiddlewareContext, call_next) -> ToolResult:  # noqa: ANN001
         traceparent = _extract_traceparent()
         token = _TRACEPARENT.set(traceparent)
+        roots_token = None
+        if self.group in ("office", "visual", "harness", "interaction"):
+            claims = _claims(self._secret)
+            if claims is not None:
+                try:
+                    roots = await asyncio.to_thread(
+                        blueprint.gateway_workspace_roots, str(claims.get("tid") or ""), str(claims.get("rid") or ""))
+                    if roots:
+                        roots_token = path_safety.set_allowed_roots(roots)
+                except Exception:  # noqa: BLE001 - 计算失败时走 path_safety 默认根目录
+                    logger.exception("计算工具工作区根目录失败：%s", self.group)
         try:
             return await self._call_tool(context, call_next, traceparent)
         finally:
+            if roots_token is not None:
+                path_safety.reset_allowed_roots(roots_token)
             _TRACEPARENT.reset(token)
 
     async def _call_tool(self, context: MiddlewareContext, call_next, traceparent: str) -> ToolResult:  # noqa: ANN001
@@ -678,11 +692,83 @@ def build_app() -> Starlette:
 
     async def index(_: Request) -> JSONResponse:
         return JSONResponse({"service": "mcp-gateway", "version": __version__, "labels": GROUP_LABELS,
-                             "endpoints": {group: f"/{group}/mcp" for group in GROUPS}, "groups": modes()})
+                             "endpoints": {group: f"/{group}/mcp" for group in GROUPS},
+                             "skills": {group: f"/{group}/skills" for group in GROUPS}, "groups": modes()})
+
+    def _skill_error(request: Request, group: str) -> JSONResponse | None:
+        """Skills over MCP 发现端点：沿用工具令牌鉴权与工具组授权范围校验。"""
+        header = request.headers.get("authorization", "")
+        if not header.lower().startswith("bearer "):
+            return JSONResponse({"error": {"code": "unauthorized", "message": "缺少工具令牌"}}, status_code=401)
+        claims = verify_tool_token(get_settings().resolve_secret_key(), header[7:])
+        if not claims:
+            return JSONResponse({"error": {"code": "unauthorized", "message": "工具令牌无效或已过期"}}, status_code=401)
+        if group and group not in (claims.get("scp") or []):
+            return JSONResponse({"error": {"code": "forbidden", "message": f"工具令牌不包含 {group} 授权范围"}},
+                                status_code=403)
+        return None
+
+    def _skill_meta(package: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "name": package.get("name", ""), "description": package.get("description", ""),
+            "version": package.get("version", "1.0.0"),
+            "sha256": package.get("sha256") or "", "mcp_servers": package.get("mcp_servers") or [],
+            "tags": package.get("tags") or [], "origin": package.get("origin", ""),
+        }
+
+    async def all_skills(request: Request) -> JSONResponse:
+        from agentplatform import skill_supply
+
+        denied = _skill_error(request, "")
+        if denied is not None:
+            return denied
+        claims = verify_tool_token(get_settings().resolve_secret_key(),
+                                   request.headers.get("authorization", "")[7:]) or {}
+        scopes = set(claims.get("scp") or [])
+        items: list[dict[str, Any]] = []
+        for group in GROUPS:
+            if group not in scopes:
+                continue
+            for package in await asyncio.to_thread(skill_supply.published_skills, group):
+                items.append({**_skill_meta(package), "server": group})
+        return JSONResponse({"protocol": "skills-over-mcp/1.0", "count": len(items), "skills": items})
+
+    async def group_skills(request: Request) -> JSONResponse:
+        from agentplatform import skill_supply
+
+        group = str(request.path_params.get("group") or "")
+        if group not in GROUPS:
+            return JSONResponse({"error": {"code": "not_found", "message": f"未知工具组：{group}"}}, status_code=404)
+        denied = _skill_error(request, group)
+        if denied is not None:
+            return denied
+        packages = await asyncio.to_thread(skill_supply.published_skills, group)
+        return JSONResponse({"group": group, "protocol": "skills-over-mcp/1.0", "count": len(packages),
+                             "skills": [_skill_meta(package) for package in packages]})
+
+    async def group_skill_detail(request: Request) -> JSONResponse:
+        from agentplatform import skill_supply
+
+        group = str(request.path_params.get("group") or "")
+        name = str(request.path_params.get("name") or "")
+        if group not in GROUPS:
+            return JSONResponse({"error": {"code": "not_found", "message": f"未知工具组：{group}"}}, status_code=404)
+        denied = _skill_error(request, group)
+        if denied is not None:
+            return denied
+        packages = await asyncio.to_thread(skill_supply.published_skills, group)
+        package = next((item for item in packages if item.get("name") == name), None)
+        if package is None:
+            return JSONResponse({"error": {"code": "not_found", "message": f"技能不存在：{group}/{name}"}},
+                                status_code=404)
+        return JSONResponse({"group": group, "skill": package})
 
     return Starlette(lifespan=lifespan, middleware=[StarletteMiddleware(RateLimitMiddleware)], routes=[
         Route("/", index, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),
+        Route("/skills", all_skills, methods=["GET"]),
+        Route("/{group}/skills", group_skills, methods=["GET"]),
+        Route("/{group}/skills/{name}", group_skill_detail, methods=["GET"]),
         *[Mount(f"/{group}", child) for group, child in children.items()],
     ])
 

@@ -251,7 +251,10 @@ export function SessionSidebar({ onResizeStart }: { onResizeStart?: (event: Reac
           <div className="sidebar-filters">
             <Segmented
               value={kind}
-              onChange={(value) => setKind(value as KindFilter)}
+              onChange={(value) => {
+                exitSelect();
+                setKind(value as KindFilter);
+              }}
               options={[
                 { value: "all", label: "全部" },
                 { value: "chat", label: "对话" },
@@ -308,7 +311,7 @@ export function SessionSidebar({ onResizeStart }: { onResizeStart?: (event: Reac
                 <div
                   key={session.id}
                   role="listitem"
-                  className={`session-item ${activeId === session.id ? "is-selected" : ""} ${checked ? "is-checked" : ""} ${archived ? "is-archived" : ""}`}
+                  className={`session-item ${session.kind === "chat" ? "" : "is-task"} ${activeId === session.id ? "is-selected" : ""} ${checked ? "is-checked" : ""} ${archived ? "is-archived" : ""}`}
                   onClick={(event) => {
                     if (selectMode) toggleSelect(session, event.shiftKey);
                     else if (event.ctrlKey || event.metaKey) toggleSelect(session);
@@ -341,7 +344,12 @@ export function SessionSidebar({ onResizeStart }: { onResizeStart?: (event: Reac
                 >
                   <Checkbox className="session-check" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelect(session)} aria-label="选择会话" />
                   <SessionStatus status={session.last_status} />
-                  <span className="session-item-icon">{session.kind === "chat" ? <MessageOutlined /> : <FileAddOutlined />}</span>
+                  <span className={`session-item-icon ${session.kind === "chat" ? "" : "is-task"}`}>{session.kind === "chat" ? <MessageOutlined /> : <FileAddOutlined />}</span>
+                  {session.kind !== "chat" && (
+                    <span className="session-item-kind is-task" title="任务会话">
+                      任务
+                    </span>
+                  )}
                   {renaming?.id === session.id ? (
                     <input
                       className="session-rename-input"

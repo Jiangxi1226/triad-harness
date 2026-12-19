@@ -45,7 +45,14 @@ def _norm_path(raw: str, ctx: dict[str, Any]) -> str:
 def normalize_tool(tool_name: str | None, tool_input: dict[str, Any] | None, ctx: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """把 OpenHands 原生工具 / MCP 工具映射到平台工具目录里的名字与参数。"""
     name = str(tool_name or "").strip()
-    raw = tool_input if isinstance(tool_input, dict) else {}
+    tool_input = tool_input if isinstance(tool_input, dict) else {}
+    # SDK 会把 Action 模型里未使用的可选字段序列化成 null；对 schema 校验等价于缺省
+    raw = {key: value for key, value in tool_input.items() if value is not None}
+    # 平台给原生 terminal/file_editor 套了代理壳：proxy_terminal / proxy_file_editor / guard_*
+    for prefix in ("proxy_", "guard_"):
+        if name.lower().startswith(prefix):
+            name = name[len(prefix):]
+            break
     lowered = name.lower()
     if lowered in ("terminal", "execute_bash", "bash", "shell", "run_shell"):
         return "terminal", {"command": str(raw.get("command") or raw.get("cmd") or "")}
@@ -79,7 +86,12 @@ def normalize_tool(tool_name: str | None, tool_input: dict[str, Any] | None, ctx
         if lowered.startswith(group + "_"):
             rest = name[len(group) + 1:]
             if rest:
-                return f"{group}.{rest}", dict(raw)
+                # MCPToolAction 的模型把真实参数包在 data 里，kind 是动作类型标记，均非业务入参
+                if isinstance(raw.get("data"), dict):
+                    mcp_args = dict(raw["data"])
+                else:
+                    mcp_args = {key: value for key, value in raw.items() if key not in ("data", "kind")}
+                return f"{group}.{rest}", mcp_args
     return name, dict(raw)
 
 
@@ -115,6 +127,26 @@ def _sandbox_decision(tool: str, args: dict[str, Any], ctx: dict[str, Any]) -> d
         )
         return {"decision": "deny", "reason": reason} if reason else None
     return None
+
+
+def _skill_mcp_decision(tool: str, ctx: dict[str, Any]) -> dict[str, Any] | None:
+    """技能↔MCP 协同约束：已启用技能绑定 MCP 服务并声明工具范围时，只放行范围内的工具。"""
+    if "." not in tool:
+        return None
+    policy = ctx.get("skill_mcp") if isinstance(ctx.get("skill_mcp"), dict) else {}
+    bindings = policy.get("bindings") if isinstance(policy.get("bindings"), dict) else {}
+    group, short = tool.split(".", 1)
+    entry = bindings.get(group)
+    if not isinstance(entry, dict):
+        return None
+    tools = entry.get("tools")
+    if tools is None:
+        return None
+    allowed = [str(item) for item in tools]
+    if short in allowed:
+        return None
+    suffix = "、".join(allowed) if allowed else "无"
+    return {"decision": "deny", "reason": f"MCP 工具 {tool} 不在已启用技能绑定的允许范围内（允许：{suffix}）"}
 
 
 def _swarm_decision(db: Any, ctx: dict[str, Any], tool: str) -> dict[str, Any] | None:
@@ -198,14 +230,15 @@ def handle(event: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
     role = ctx.get("role") or "member"
     approval_policy = ctx.get("approval_policy") or "on-request"
     event_type = str(event.get("event_type") or "")
-    hook_ctx = {"run_id": run_id, "session_id": session_id or None, "role": role, "source": "openhands"}
+    hook_ctx = dict(ctx)
+    hook_ctx.update({"run_id": run_id, "session_id": session_id or None, "role": role, "source": "openhands"})
     with tenant_scope(tenant_id), db_session() as db:
         blueprint.ensure_defaults(db, tenant_id)
         if event_type == "PreToolUse":
             tool, args = normalize_tool(event.get("tool_name"), event.get("tool_input"), ctx)
             ctx["_tenant_uuid"] = blueprint._uuid(tenant_id)
             ctx["_run_uuid"] = blueprint._uuid(run_id)
-            for guard in (_sandbox_decision(tool, args, ctx), _swarm_decision(db, ctx, tool)):
+            for guard in (_sandbox_decision(tool, args, ctx), _swarm_decision(db, ctx, tool), _skill_mcp_decision(tool, ctx)):
                 if guard and guard.get("decision") == "deny":
                     return guard
             payload: dict[str, Any] = {"tool": tool, "args": args}
@@ -234,7 +267,9 @@ def handle(event: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
             }, hook_ctx, impls=BRIDGE_HOOK_IMPLS)
             return _merge_decision(hooks)
         if event_type == "UserPromptSubmit":
-            message = str(event.get("message") or "")
+            # SDK 提交的是平台拼接后的完整任务文本（含技能/安全/技能-MCP 说明），
+            # 提示注入检测只应针对用户原始输入，避免平台自带说明触发误拦截。
+            message = str(ctx.get("user_input") or event.get("message") or "")
             hooks = blueprint.emit_hook(db, tenant_id, "user.prompt_submit", {"text": message},
                                         hook_ctx, impls=BRIDGE_HOOK_IMPLS)
             return _merge_decision(hooks)

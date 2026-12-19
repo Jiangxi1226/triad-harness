@@ -1,0 +1,813 @@
+# Agent Canvas 1.46.0 后端依赖锁（agent-server 1.64.1 + automation 1.36.0）。
+# 生成：uv pip compile（Python 3.13，Windows x64），用于绕过 uvx 首次在线解析。
+
+agent-client-protocol==1.0.0
+    # via openhands-sdk
+aiofile==3.12.3
+    # via py-key-value-aio
+aiofiles==25.1.0
+    # via bubus
+aiohappyeyeballs==2.7.1
+    # via aiohttp
+aiohttp==3.14.5
+    # via
+    #   browser-use
+    #   cloud-sql-python-connector
+    #   litellm
+    #   openhands-automation
+aiosignal==1.4.0
+    # via aiohttp
+aiosqlite==0.22.1
+    # via
+    #   openhands-agent-server
+    #   openhands-automation
+alembic==1.20.1
+    # via
+    #   openhands-agent-server
+    #   openhands-automation
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anthropic==0.125.0
+    # via browser-use
+anyio==4.16.0
+    # via
+    #   anthropic
+    #   browser-use
+    #   bubus
+    #   fastapi
+    #   google-genai
+    #   groq
+    #   httpx
+    #   httpx2
+    #   mcp
+    #   openai
+    #   py-key-value-aio
+    #   sse-starlette
+    #   starlette
+    #   watchfiles
+asn1crypto==1.5.1
+    # via scramp
+asyncpg==0.32.0
+    # via
+    #   cloud-sql-python-connector
+    #   openhands-automation
+attrs==26.1.0
+    # via
+    #   aiohttp
+    #   cyclopts
+    #   jsonschema
+    #   jsonschema-path
+    #   referencing
+authlib==1.9.10
+    # via
+    #   browser-use
+    #   openhands-sdk
+backoff==2.2.1
+    # via posthog
+beartype==0.23.1
+    # via py-key-value-aio
+beautifulsoup4==4.15.0
+    # via markdownify
+binaryornot==0.6.0
+    # via openhands-tools
+blake3==1.0.11
+    # via lmnr
+boto3==1.44.15
+    # via
+    #   litellm
+    #   openhands-automation
+botocore==1.44.15
+    # via
+    #   boto3
+    #   s3transfer
+browser-use==0.11.13
+    # via openhands-tools
+browser-use-sdk==3.12.1
+    # via browser-use
+bubus==1.5.6
+    # via browser-use
+cachetools==8.0.4
+    # via
+    #   openhands-automation
+    #   openhands-tools
+    #   py-key-value-aio
+caio==0.12.10
+    # via aiofile
+cdp-use==1.4.5
+    # via browser-use
+certifi==2026.11.20
+    # via
+    #   fastmcp-slim
+    #   httpcore
+    #   httpx
+    #   litellm
+    #   openhands-agent-server
+    #   openhands-automation
+    #   openhands-sdk
+    #   openhands-tools
+    #   openhands-workspace
+    #   requests
+cffi==2.1.1
+    # via cryptography
+charset-normalizer==3.5.3
+    # via
+    #   reportlab
+    #   requests
+click==8.5.1
+    # via
+    #   browser-use
+    #   huggingface-hub
+    #   litellm
+    #   uvicorn
+cloud-sql-python-connector==1.24.1
+    # via openhands-automation
+cloudpickle==3.1.3
+    # via browser-use
+colorama==0.4.6
+    # via tqdm
+croniter==7.0.0
+    # via openhands-automation
+cryptography==50.0.2
+    # via
+    #   authlib
+    #   cloud-sql-python-connector
+    #   google-auth
+    #   joserfc
+    #   pyjwt
+cyclopts==5.5.3
+    # via fastmcp-slim
+deprecation==2.1.0
+    # via openhands-sdk
+distro==1.9.0
+    # via
+    #   anthropic
+    #   google-genai
+    #   groq
+    #   openai
+    #   posthog
+dnspython==2.9.2
+    # via
+    #   cloud-sql-python-connector
+    #   email-validator
+docker==7.2.0
+    # via openhands-agent-server
+docstring-parser==0.18.0
+    # via
+    #   anthropic
+    #   cyclopts
+email-validator==2.4.0
+    # via pydantic
+exceptiongroup==1.3.2
+    # via fastmcp-slim
+fakeredis==2.41.0
+    # via openhands-sdk
+fastapi==0.165.0
+    # via
+    #   openhands-agent-server
+    #   openhands-automation
+fastmcp==4.2.6
+    # via openhands-sdk
+fastmcp-slim==4.2.6
+    # via fastmcp
+fastuuid==0.14.0
+    # via litellm
+filelock==4.3.2
+    # via
+    #   huggingface-hub
+    #   litellm
+    #   openhands-automation
+    #   openhands-sdk
+    #   openhands-tools
+frozenlist==1.8.0
+    # via
+    #   aiohttp
+    #   aiosignal
+fsspec==2026.9.0
+    # via huggingface-hub
+func-timeout==4.3.5
+    # via openhands-tools
+google-api-core==2.44.0
+    # via
+    #   browser-use
+    #   google-api-python-client
+    #   google-cloud-core
+    #   google-cloud-sql
+    #   google-cloud-storage
+google-api-python-client==2.202.0
+    # via browser-use
+google-auth==2.63.1
+    # via
+    #   browser-use
+    #   cloud-sql-python-connector
+    #   google-api-core
+    #   google-api-python-client
+    #   google-auth-httplib2
+    #   google-auth-oauthlib
+    #   google-cloud-core
+    #   google-cloud-sql
+    #   google-cloud-storage
+    #   google-genai
+google-auth-httplib2==0.4.4
+    # via google-api-python-client
+google-auth-oauthlib==1.5.0
+    # via browser-use
+google-cloud-core==2.8.0
+    # via google-cloud-storage
+google-cloud-sql==0.1.5
+    # via cloud-sql-python-connector
+google-cloud-storage==3.17.2
+    # via openhands-automation
+google-crc32c==1.9.0
+    # via
+    #   google-cloud-storage
+    #   google-resumable-media
+google-genai==1.75.0
+    # via browser-use
+google-resumable-media==2.11.0
+    # via google-cloud-storage
+googleapis-common-protos==1.76.0
+    # via
+    #   google-api-core
+    #   grpcio-status
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+greenlet==3.5.6
+    # via sqlalchemy
+griffelib==2.4.1
+    # via fastmcp-slim
+groq==1.7.0
+    # via browser-use
+grpcio==1.85.4
+    # via
+    #   google-api-core
+    #   google-cloud-sql
+    #   grpcio-status
+    #   lmnr
+    #   opentelemetry-exporter-otlp-proto-grpc
+grpcio-status==1.85.4
+    # via google-api-core
+h11==0.16.0
+    # via
+    #   httpcore
+    #   httpcore2
+    #   uvicorn
+    #   wsproto
+h2==4.4.1
+    # via httpx
+hf-xet==1.8.0
+    # via huggingface-hub
+hpack==4.2.0
+    # via h2
+httpcore==1.0.9
+    # via httpx
+httpcore2==2.16.2
+    # via httpx2
+httplib2==0.32.1
+    # via
+    #   google-api-python-client
+    #   google-auth-httplib2
+httptools==0.9.0
+    # via uvicorn
+httpx==0.29.0
+    # via
+    #   anthropic
+    #   browser-use
+    #   browser-use-sdk
+    #   cdp-use
+    #   google-genai
+    #   groq
+    #   huggingface-hub
+    #   litellm
+    #   lmnr
+    #   lmnr-claude-code-proxy
+    #   ollama
+    #   openai
+    #   openhands-automation
+    #   openhands-sdk
+httpx2==2.16.2
+    # via
+    #   fastmcp-slim
+    #   mcp
+huggingface-hub==1.33.0
+    # via
+    #   litellm
+    #   tokenizers
+hyperframe==6.1.0
+    # via h2
+idna==3.20
+    # via
+    #   anyio
+    #   browser-use-sdk
+    #   email-validator
+    #   httpx
+    #   httpx2
+    #   requests
+    #   yarl
+importlib-metadata==8.9.0
+    # via litellm
+inquirerpy==0.3.4
+    # via browser-use
+jinja2==3.1.6
+    # via
+    #   litellm
+    #   tom-swe
+jiter==0.19.0
+    # via
+    #   anthropic
+    #   openai
+jmespath==1.1.0
+    # via
+    #   boto3
+    #   botocore
+    #   openhands-automation
+joserfc==1.8.0
+    # via
+    #   authlib
+    #   fastmcp-slim
+    #   openhands-sdk
+json-repair==0.64.9
+    # via tom-swe
+jsonref==1.1.0
+    # via fastmcp-slim
+jsonschema==4.26.0
+    # via
+    #   fastmcp-slim
+    #   litellm
+    #   mcp
+    #   openhands-sdk
+jsonschema-path==0.5.0
+    # via fastmcp-slim
+jsonschema-specifications==2025.9.1
+    # via jsonschema
+libtmux==0.70.0
+    # via openhands-tools
+litellm==1.108.21
+    # via
+    #   openhands-automation
+    #   openhands-sdk
+    #   tom-swe
+lmnr==0.7.67
+    # via openhands-sdk
+lmnr-claude-code-proxy==0.2.0
+    # via lmnr
+lupa==2.8
+    # via fakeredis
+lxml==6.2.1
+    # via python-docx
+mako==1.4.3
+    # via alembic
+markdown-it-py==4.3.0
+    # via rich
+markdownify==1.2.4
+    # via browser-use
+markupsafe==3.0.4
+    # via
+    #   jinja2
+    #   mako
+mcp==2.3.0
+    # via
+    #   browser-use
+    #   fastmcp-slim
+mcp-types==2.3.0
+    # via
+    #   fastmcp-slim
+    #   mcp
+mdurl==0.1.2
+    # via markdown-it-py
+multidict==7.2.1
+    # via
+    #   aiohttp
+    #   yarl
+oauthlib==4.0.1
+    # via requests-oauthlib
+ollama==0.6.3
+    # via browser-use
+openai==2.54.0
+    # via
+    #   browser-use
+    #   litellm
+    #   openhands-agent-server
+openapi-pydantic==0.6.0
+    # via fastmcp-slim
+openhands-agent-server==1.64.1
+    # via
+    #   -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+    #   openhands-workspace
+openhands-automation==1.36.0
+    # via -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+openhands-sdk==1.64.1
+    # via
+    #   -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+    #   openhands-agent-server
+    #   openhands-automation
+    #   openhands-tools
+    #   openhands-workspace
+openhands-tools==1.64.1
+    # via
+    #   -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+    #   openhands-agent-server
+openhands-workspace==1.64.1
+    # via
+    #   -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+    #   openhands-automation
+opentelemetry-api==1.45.2
+    # via
+    #   fastapi
+    #   fastmcp-slim
+    #   google-api-core
+    #   lmnr
+    #   mcp
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-threading
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+opentelemetry-exporter-http-transport==0.66b2
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-common==0.66b2
+    # via
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-common==1.45.2
+    # via
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-grpc==1.45.2
+    # via lmnr
+opentelemetry-exporter-otlp-proto-http==1.45.2
+    # via lmnr
+opentelemetry-instrumentation==0.66b2
+    # via
+    #   lmnr
+    #   opentelemetry-instrumentation-threading
+opentelemetry-instrumentation-threading==0.66b2
+    # via lmnr
+opentelemetry-proto==1.45.2
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.45.2
+    # via
+    #   lmnr
+    #   opentelemetry-exporter-otlp-common
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-semantic-conventions==0.66b2
+    # via
+    #   lmnr
+    #   opentelemetry-instrumentation
+    #   opentelemetry-sdk
+opentelemetry-semantic-conventions-ai==0.4.13
+    # via lmnr
+orjson==3.13.0
+    # via lmnr
+packaging==26.4
+    # via
+    #   deprecation
+    #   fastmcp-slim
+    #   huggingface-hub
+    #   litellm
+    #   lmnr
+    #   opentelemetry-instrumentation
+pathable==0.6.0
+    # via jsonschema-path
+pfzy==0.3.4
+    # via inquirerpy
+pg8000==1.31.7
+    # via openhands-automation
+pillow==13.0.0
+    # via
+    #   browser-use
+    #   openhands-sdk
+    #   reportlab
+platformdirs==4.14.9
+    # via fastmcp-slim
+portalocker==2.10.1
+    # via
+    #   browser-use
+    #   bubus
+posthog==6.9.3
+    # via
+    #   -r C:/Users/ADMINI~1/AppData/Local/Temp/agentcanvas-req.txt
+    #   browser-use
+prometheus-client==0.26.0
+    # via openhands-automation
+prompt-toolkit==3.0.53
+    # via inquirerpy
+propcache==0.5.4
+    # via
+    #   aiohttp
+    #   yarl
+proto-plus==1.29.0
+    # via
+    #   google-api-core
+    #   google-cloud-sql
+protobuf==7.36.2
+    # via
+    #   google-api-core
+    #   google-cloud-sql
+    #   googleapis-common-protos
+    #   grpcio-status
+    #   opentelemetry-proto
+    #   proto-plus
+psutil==7.2.2
+    # via
+    #   browser-use
+    #   openhands-tools
+py-key-value-aio==0.5.0
+    # via fastmcp-slim
+pyasn1==0.6.5
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycparser==3.12
+    # via cffi
+pydantic==2.14.4
+    # via
+    #   agent-client-protocol
+    #   anthropic
+    #   browser-use
+    #   browser-use-sdk
+    #   bubus
+    #   fastapi
+    #   fastmcp-slim
+    #   google-genai
+    #   groq
+    #   litellm
+    #   lmnr
+    #   mcp
+    #   mcp-types
+    #   ollama
+    #   openai
+    #   openapi-pydantic
+    #   openhands-agent-server
+    #   openhands-automation
+    #   openhands-sdk
+    #   openhands-tools
+    #   openhands-workspace
+    #   pydantic-settings
+    #   tom-swe
+pydantic-core==2.50.5
+    # via
+    #   agent-client-protocol
+    #   pydantic
+pydantic-settings==2.16.3
+    # via
+    #   fastmcp-slim
+    #   litellm
+    #   openhands-automation
+pygments==2.21.0
+    # via
+    #   rich
+    #   rich-rst
+pyjwt==2.15.1
+    # via
+    #   mcp
+    #   openhands-automation
+pyotp==2.12.2
+    # via browser-use
+pyparsing==3.3.3
+    # via httplib2
+pypdf==7.2.0
+    # via browser-use
+pyperclip==1.11.0
+    # via fastmcp-slim
+python-dateutil==2.9.0.post0
+    # via
+    #   botocore
+    #   croniter
+    #   pg8000
+    #   posthog
+python-docx==1.2.0
+    # via browser-use
+python-dotenv==1.2.4
+    # via
+    #   browser-use
+    #   fastmcp-slim
+    #   litellm
+    #   lmnr
+    #   pydantic-settings
+    #   tom-swe
+    #   uvicorn
+python-frontmatter==1.3.0
+    # via openhands-sdk
+python-json-logger==4.2.0
+    # via
+    #   openhands-automation
+    #   openhands-sdk
+python-multipart==0.0.34
+    # via
+    #   fastmcp-slim
+    #   mcp
+pywin32==312
+    # via
+    #   docker
+    #   mcp
+    #   portalocker
+pyyaml==6.0.4
+    # via
+    #   fastmcp-slim
+    #   huggingface-hub
+    #   jsonschema-path
+    #   litellm
+    #   openhands-automation
+    #   python-frontmatter
+    #   uvicorn
+redis==8.2.0
+    # via fakeredis
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-path
+    #   jsonschema-specifications
+regex==2026.11.25
+    # via tiktoken
+reportlab==5.1.2
+    # via browser-use
+requests==2.34.2
+    # via
+    #   browser-use
+    #   cloud-sql-python-connector
+    #   docker
+    #   google-api-core
+    #   google-auth
+    #   google-cloud-storage
+    #   google-genai
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   posthog
+    #   requests-oauthlib
+    #   tiktoken
+requests-oauthlib==2.0.0
+    # via google-auth-oauthlib
+rich==15.0.0
+    # via
+    #   browser-use
+    #   cyclopts
+    #   fastmcp-slim
+    #   rich-rst
+rich-rst==2.2.0
+    # via cyclopts
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+s3transfer==0.19.3
+    # via boto3
+scramp==1.5.0
+    # via pg8000
+screeninfo==0.8.1
+    # via browser-use
+six==1.17.0
+    # via
+    #   posthog
+    #   python-dateutil
+slack-sdk==3.48.0
+    # via openhands-automation
+sniffio==1.3.1
+    # via
+    #   anthropic
+    #   google-genai
+    #   groq
+    #   openai
+socksio==1.0.0
+    # via httpx
+sortedcontainers==2.4.0
+    # via fakeredis
+soupsieve==4.1.3
+    # via beautifulsoup4
+sqlalchemy==2.1.9
+    # via
+    #   alembic
+    #   openhands-agent-server
+    #   openhands-automation
+sse-starlette==3.7.1
+    # via mcp
+starlette==1.10.0
+    # via
+    #   fastapi
+    #   fastmcp-slim
+    #   mcp
+    #   openhands-automation
+    #   sse-starlette
+tenacity==9.1.4
+    # via
+    #   google-genai
+    #   lmnr
+    #   openhands-automation
+    #   openhands-sdk
+tiktoken==0.14.0
+    # via
+    #   litellm
+    #   tom-swe
+tokenizers==0.23.3
+    # via litellm
+tom-swe==1.0.3
+    # via openhands-tools
+tqdm==4.70.1
+    # via
+    #   huggingface-hub
+    #   lmnr
+    #   openai
+    #   tom-swe
+tree-sitter==0.27.0
+    # via
+    #   openhands-sdk
+    #   openhands-tools
+tree-sitter-bash==0.25.1
+    # via
+    #   openhands-sdk
+    #   openhands-tools
+truststore==0.10.5
+    # via
+    #   httpcore2
+    #   httpx2
+typing-extensions==4.16.0
+    # via
+    #   alembic
+    #   anthropic
+    #   anyio
+    #   beautifulsoup4
+    #   browser-use
+    #   bubus
+    #   cdp-use
+    #   fastapi
+    #   fastmcp-slim
+    #   google-genai
+    #   groq
+    #   grpcio
+    #   huggingface-hub
+    #   litellm
+    #   mcp
+    #   mcp-types
+    #   openai
+    #   opentelemetry-api
+    #   opentelemetry-exporter-otlp-proto-grpc
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+    #   posthog
+    #   py-key-value-aio
+    #   pydantic
+    #   pydantic-core
+    #   pydantic-settings
+    #   python-docx
+    #   sqlalchemy
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   mcp
+    #   pydantic
+    #   pydantic-settings
+tzdata==2026.6
+    # via openhands-automation
+uncalled-for==0.6.3
+    # via fastmcp-slim
+uritemplate==4.2.0
+    # via google-api-python-client
+urllib3==2.8.0
+    # via
+    #   botocore
+    #   docker
+    #   requests
+uuid7==0.1.0
+    # via
+    #   browser-use
+    #   bubus
+uvicorn==0.55.0
+    # via
+    #   fastmcp-slim
+    #   mcp
+    #   openhands-agent-server
+    #   openhands-automation
+watchfiles==1.3.0
+    # via
+    #   fastmcp-slim
+    #   uvicorn
+wcwidth==0.9.5
+    # via prompt-toolkit
+websockets==16.1.1
+    # via
+    #   cdp-use
+    #   fastmcp-slim
+    #   google-genai
+    #   openhands-agent-server
+    #   openhands-sdk
+    #   uvicorn
+wrapt==1.17.3
+    # via
+    #   lmnr
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-threading
+wsproto==1.3.2
+    # via openhands-agent-server
+yarl==1.25.1
+    # via aiohttp
+zipp==4.1.2
+    # via importlib-metadata

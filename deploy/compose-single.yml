@@ -166,6 +166,19 @@ services:
       api: { condition: service_healthy }
     restart: unless-stopped
 
+  # 仅测试/演示用：OpenAI 兼容的 Mock 模型服务端，配合 agent-arena 场景脚本跑确定性端到端测试
+  mock-llm:
+    <<: *platform
+    profiles: [mock, tools]
+    command: ["python", "-m", "uvicorn", "mock_llm:app", "--app-dir", "/app/agent-arena", "--host", "0.0.0.0", "--port", "8899", "--log-level", "warning"]
+    environment:
+      <<: *platform-env
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8899/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   tests:
     <<: *platform
     profiles: [tools]
@@ -177,6 +190,7 @@ services:
     depends_on:
       api: { condition: service_healthy }
       mcp-gateway: { condition: service_healthy }
+      mock-llm: { condition: service_healthy }
     restart: "no"
 
 volumes:

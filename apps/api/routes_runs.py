@@ -379,10 +379,14 @@ def file_content(session_id: str, file_id: str, principal: Principal = Depends(r
         if row is None:
             raise ApiError(404, "not_found", "文件不存在")
         key, content_type, size = row.storage_key, row.content_type, row.size
-    if not str(content_type or "").startswith("image/") or size > 32 * 1024 * 1024:
+    # 仅允许常见位图预览，拒绝 SVG 等可携带脚本的“图片”类型，避免同一源下 XSS
+    safe_types = {"image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/bmp"}
+    ctype = str(content_type or "").lower()
+    if ctype not in safe_types or size > 32 * 1024 * 1024:
         raise ApiError(415, "validation_error", "只支持预览图片文件")
-    return Response(build_store().get_bytes(key), media_type=content_type,
-                    headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+    return Response(build_store().get_bytes(key), media_type=ctype,
+                    headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff",
+                             "Content-Security-Policy": "default-src 'none'; sandbox"})
 
 
 @router.delete("/sessions/{session_id}/files/{file_id}")
@@ -512,7 +516,7 @@ def create_run(body: dict[str, Any], request: Request, principal: Principal = De
                 raise ApiError(404, "not_found", "图片不存在")
             if row.consumed:
                 raise ApiError(409, "conflict", "图片已随之前的运行发出，不能重复使用")
-            if not str(row.content_type or "").startswith("image/"):
+            if str(row.content_type or "").lower() not in {"image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/bmp"}:
                 raise ApiError(400, "validation_error", f"{row.filename} 不是图片")
             if row.size > MAX_VISION_IMAGE_MB * 1024 * 1024:
                 raise ApiError(400, "validation_error",
@@ -737,3 +741,50 @@ def artifact_content(artifact_id: str, request: Request, principal: Principal = 
         raise ApiError(415, "validation_error", "二进制文件，请下载查看")
     return Response(text, media_type="text/plain; charset=utf-8",
                     headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'"})
+
+
+EDITABLE_ARTIFACT_EXT = {".txt", ".md", ".markdown", ".json", ".csv", ".tsv"}
+
+
+@router.put("/artifacts/{artifact_id}/content")
+async def update_artifact_content(artifact_id: str, request: Request,
+                                  principal: Principal = Depends(require_user)) -> dict[str, Any]:
+    """在线可编辑预览：编辑文本类产物（txt/md/json/csv/tsv）并回写对象存储与哈希。"""
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        raise ApiError(422, "validation_error", "请求体必须是 JSON") from None
+    content = body.get("content") if isinstance(body, dict) else None
+    if not isinstance(content, str):
+        raise ApiError(422, "validation_error", "content 必须是字符串")
+    data = content.encode("utf-8")
+    if len(data) > 512 * 1024:
+        raise ApiError(413, "validation_error", "文件超过 512KB，请下载后编辑")
+    if "\x00" in content:
+        raise ApiError(422, "validation_error", "文本不能包含 NUL 字符")
+    with db_session() as db:
+        row = load_artifact(db, principal, artifact_id)
+        authorize(principal, "artifacts", "upload", str(row.workspace_id))
+        suffix = Path(row.name).suffix.lower()
+        if suffix not in EDITABLE_ARTIFACT_EXT:
+            raise ApiError(415, "validation_error", "仅支持在线编辑 txt/md/json/csv/tsv；Office/PDF 请下载或由 Agent 修改")
+        if suffix == ".json":
+            try:
+                json.loads(content)
+            except json.JSONDecodeError as exc:
+                raise ApiError(422, "validation_error", f"JSON 格式无效：{exc.msg}") from None
+        store = build_store()
+        if not store.exists(row.storage_key):
+            raise ApiError(410, "not_found", "产物已过期或不存在")
+        digest = hashlib.sha256(data).hexdigest()
+        old_sha, old_size = row.sha256, row.size
+        store.put_bytes(row.storage_key, data, guess_type(row.name))
+        row.size = len(data)
+        row.sha256 = digest
+        db.flush()
+        audit(db, tenant_id=principal.tenant_id, action="artifact.edit", resource_type="artifact",
+              resource_id=str(row.id), actor_id=principal.user_id, actor_type="user", ip=client_ip(request),
+              detail={"run_id": str(row.run_id), "name": row.name, "old_sha256": old_sha, "sha256": digest,
+                      "old_size": old_size, "size": len(data)})
+        result = artifact_dict(row)
+    return {"artifact": result, "edited": True}
