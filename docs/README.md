@@ -1,6 +1,6 @@
 # Triad 开发文档
 
-Triad 是一个个人的 Web 端 Agent Harness 工作台，Windows、Linux 与 WSL 都能原生运行。本文档面向开发与实现，以代码为准；产品功能与快速开始见根目录 [README.md](../README.md)。
+Triad 是一个面向办公与审计优化的 Web 端办公 Harness，Windows、Linux 与 WSL 都能原生运行。本文档面向开发与实现，以代码为准；产品功能与快速开始见根目录 [README.md](../README.md)。
 
 ## 架构文档
 
@@ -107,7 +107,7 @@ chmod +x bootstrap.sh
 | 路径 | 内容 |
 |---|---|
 | `apps/api/` | 控制面：`main.py`（中间件）、`routes_*.py`、`cli.py`（db-setup / store-setup / seed / create-tenant / create-user / genkey / check） |
-| `apps/web/` | 前端：工作台与 Harness 各模块页面，见 [apps/web/README.md](../apps/web/README.md) |
+| `apps/web/` | 前端：办公 Harness 与各模块页面，见 [apps/web/README.md](../apps/web/README.md) |
 | `apps/worker/` | 执行面：`executor.py`（运行生命周期）、`sandbox.py`（两档后端）、`adapters.py`（OpenHands 运行时适配）、`tasks.py`（队列任务与巡检）、`tools.py`（工具审计、MCP 客户端） |
 | `packages/core/agentplatform/` | 共享核心：`config.py`、`contracts.py`、`models.py`、`db.py`（行级安全）、`audit.py`、`rbac.py`（静态角色表）、`security.py`、`secrets.py`（模型密钥加密）、`redact.py`（凭据遮蔽）、`gwauth.py`、`queue.py`、`storage.py`、`blueprint.py`、`harness.py`、`migrations/` |
 | `services/mcp-gateway/` | MCP 工具网关：工具注册、鉴权、授权范围、截断、审计 |

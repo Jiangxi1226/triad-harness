@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧭 Triad · Agent Harness 工作台
+# 🧭 Triad · 办公 Harness
 
 **会话、上下文、记忆、技能、工具与 MCP、Hook、权限审批、沙箱隔离与评测治理**
 
@@ -29,7 +29,7 @@
 
 ## 📖 项目简介
 
-Triad 是一个可以运行在自己电脑或服务器上的 Agent 工作台。登录后可以创建对话或定时任务，让智能体读写工作区文件、执行命令、处理办公文档、调用 MCP 工具。执行过程会被完整记录，高风险操作会先进入审批，运行记录、用量和审计都可以事后查看。
+Triad 是一个可以运行在自己电脑或服务器上的办公 Harness，面向办公与审计优化。登录后可以创建对话或定时任务，让智能体读写工作区文件、执行命令、处理办公文档、调用 MCP 工具。执行过程会被完整记录，高风险操作会先进入审批，运行记录、用量和审计都可以事后查看。
 
 底层执行使用 OpenHands，模型通过 OpenAI 或 Anthropic 兼容接口接入，业务数据保存在本机 PostgreSQL，产物和会话文件保存在本地目录或 S3 兼容对象存储。Windows、Linux、WSL 均可用原生进程运行；需要单机部署时也提供了 Docker Compose 配置。
 
@@ -283,7 +283,7 @@ single 档默认由 nginx 同源反代前端和 `/v1` 接口，Web 端口为 808
 .
 ├── apps/
 │   ├── api/                  # FastAPI 控制面：鉴权、会话、运行、审批、模型、自动化和系统管理
-│   ├── web/                  # React 前端：工作台与各 Harness 配置页面
+│   ├── web/                  # React 前端：办公 Harness 与各配置页面
 │   └── worker/               # 执行面：OpenHands 适配、沙箱后端、工具审计、队列任务
 ├── packages/core/agentplatform/
 │   ├── blueprint.py          # Harness 配置核心：Hook、Policy、Skill、Memory、Context、Swarm、Eval

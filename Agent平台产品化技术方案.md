@@ -1,13 +1,13 @@
 # Triad 技术方案
 
-Triad 是一个自托管、单机可运行的个人 Agent Harness 工作台：在浏览器里完成会话、任务执行、工具接入、权限审批、记忆与技能管理、评测分析等全部工作；执行内核基于 OpenHands，模型走 OpenAI / Anthropic 兼容接口，数据保存在本地 PostgreSQL 与对象存储中。
+Triad 是一个自托管、单机可运行、面向办公与审计优化的办公 Harness：在浏览器里完成会话、任务执行、工具接入、权限审批、记忆与技能管理、评测分析等全部工作；执行内核基于 OpenHands，模型走 OpenAI / Anthropic 兼容接口，数据保存在本地 PostgreSQL 与对象存储中。
 
 ## 1. 范围
 
 - **控制面**：账号与角色、会话、运行、审批、自动化、模型配置、用量统计、操作日志、Harness 配置（Hook、Policy、Skill、Memory、Context、Swarm、Eval）。
 - **执行面**：Worker 运行 OpenHands 智能体，订阅任务、装配 Harness、执行工具与沙箱操作，并把过程事件写入事件流。
 - **工具接入**：mcp-gateway 统一接入内置工具、办公工具与企业 MCP 服务，提供服务端鉴权、授权范围、结果截断与调用审计。
-- **前端**：React 工作台，覆盖对话、审批、自动化、用量、运行分析与各类 Harness 配置页面。
+- **前端**：React 办公 Harness，覆盖对话、审批、自动化、用量、运行分析与各类配置页面。
 
 ## 2. 架构原则
 
@@ -30,7 +30,7 @@ Triad 是一个自托管、单机可运行的个人 Agent Harness 工作台：�
 ## 4. 模块划分
 
 ```text
-apps/web                  Web 工作台
+apps/web                  Web 前端（办公 Harness）
 apps/api                  控制面：鉴权、会话、运行、审批、模型、自动化、管理
 apps/worker               执行面：OpenHands 适配、沙箱后端、工具审计与队列任务
 packages/core/agentplatform

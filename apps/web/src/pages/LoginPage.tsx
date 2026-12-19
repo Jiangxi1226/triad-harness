@@ -325,7 +325,7 @@ export function LoginPage() {
               </Form.Item>
               <Button className="login-submit" type="primary" htmlType="submit" block size="large" loading={loading}>
                 <span>
-                  {loading ? "正在进入" : "进入工作台"}
+                  {loading ? "正在进入" : "进入 Triad"}
                   <span className="login-arrow" aria-hidden>→</span>
                 </span>
               </Button>
